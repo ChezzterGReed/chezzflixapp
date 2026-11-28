@@ -913,7 +913,7 @@ export function Player({ server, media, onClose: finishClose, onPlayNext, onSwit
         <div data-nopause className="pop absolute bottom-60 right-12 z-[25] w-80 overflow-hidden rounded-2xl bg-[#17171c]/95 shadow-2xl ring-1 ring-white/10 backdrop-blur-xl">
           <div className="relative aspect-video overflow-hidden"><img src={imageUrl(server, next.type === 'movie' ? next.art ?? next.thumb : next.thumb, 640, 360)} alt="" className={`size-full object-cover transition-all duration-500 ${settings.hideSpoilers && isSpoilerRisk(next) ? 'scale-110 blur-lg brightness-90' : ''}`} />
             <div className="absolute inset-0 bg-linear-to-t from-black/80 to-transparent" />
-            <div className="absolute bottom-3 left-4 right-4"><div className="text-xs font-bold uppercase tracking-widest text-white/60">Up next{countdown !== null ? ` · ${Math.max(0, countdown)}s` : ''}</div>
+            <div className="absolute bottom-3 left-4 right-4"><div className="text-xs font-bold uppercase tracking-widest text-white/70">Up next{countdown !== null ? ` · ${Math.max(0, countdown)}s` : ''}</div>
               <div className="truncate font-bold">{[episodeLabel(next), next.title].filter(Boolean).join(' · ')}</div></div></div>
           <div className="flex gap-2 p-3">
             <button onClick={goNext} className={`flex flex-1 items-center justify-center gap-2 rounded-full bg-white py-2.5 text-sm font-bold text-black transition hover:scale-[1.04] hover:bg-accent hover:ring-accent active:scale-95 ${nextSel === 0 ? 'scale-105 ring-4 ring-accent' : 'ring-2 ring-white/40'}`}><Play size={15} fill="currentColor" />Play now</button>
@@ -926,7 +926,7 @@ export function Player({ server, media, onClose: finishClose, onPlayNext, onSwit
       <div className={`absolute inset-0 transition-opacity duration-300 ${lifted && !closing && (controls || paused || panel || levelPanel !== null || stylePanel !== null || morePanel !== null) ? 'opacity-100' : 'pointer-events-none opacity-0'}`}>
         <div data-nopause className="absolute inset-x-0 top-0 flex items-start gap-4 bg-linear-to-b from-black/80 to-transparent px-8 pb-16 pt-6">
           <button onClick={close} aria-label="Back" className="grid size-11 shrink-0 place-items-center rounded-full bg-white/10 backdrop-blur transition hover:bg-white/25"><ArrowLeft size={22} /></button>
-          <div className="min-w-0 flex-1 pt-0.5"><div className="truncate text-xl font-bold">{title}</div><div className="truncate text-sm text-white/65">{subtitle}</div>
+          <div className="min-w-0 flex-1 pt-0.5"><div className="truncate text-xl font-bold">{title}</div><div className="truncate text-sm text-white/75">{subtitle}</div>
             {plan && <div className={`mt-2 inline-block rounded-full px-3.5 py-1 text-xs font-bold ring-1 ${KIND_STYLE[plan.kind]}`}>{plan.summary}</div>}</div>
           <Clock className="shrink-0 pt-1 text-xl font-semibold text-white/90" />
         </div>
@@ -956,10 +956,10 @@ export function Player({ server, media, onClose: finishClose, onPlayNext, onSwit
 
         {levelPanel !== null && (
           <div data-nopause data-menu onMouseEnter={() => clearTimeout(menuLeave.current)} onMouseLeave={() => { menuLeave.current = window.setTimeout(() => { setPanel(null); setLevelPanel(null) }, 1000) }} className="pop absolute bottom-32 right-24 w-[24rem] rounded-2xl bg-[#17171c]/95 p-2.5 shadow-2xl ring-1 ring-white/10 backdrop-blur-xl">
-            <div className="px-3 pb-1 pt-1.5 text-[0.68rem] font-bold uppercase tracking-[0.2em] text-white/40">Volume boost</div>
+            <div className="px-3 pb-1 pt-1.5 text-[0.68rem] font-bold uppercase tracking-[0.2em] text-white/65">Volume boost</div>
             {levelRows.map((r, i) => (
               <div key={r.label} onMouseEnter={() => setLevelPanel(i)} className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 transition-colors ${levelPanel === i ? 'bg-white text-black' : 'hover:bg-white/10'}`}>
-                <button onClick={() => { setLevelPanel(i); r.act() }} className="min-w-0 flex-1 text-left"><span className="block text-sm font-bold">{r.label}</span><span className={`block truncate text-xs ${levelPanel === i ? 'text-black/55' : 'text-white/45'}`}>{r.hint}</span></button>
+                <button onClick={() => { setLevelPanel(i); r.act() }} className="min-w-0 flex-1 text-left"><span className="block text-sm font-bold">{r.label}</span><span className={`block truncate text-xs ${levelPanel === i ? 'text-black/55' : 'text-white/65'}`}>{r.hint}</span></button>
                 {i === boostRow ? (
                   <span className="flex shrink-0 items-center gap-1.5">
                     <button aria-label="Quieter by 1 dB" disabled={typeof level.boost === 'number' && level.boost <= MIN_BOOST} onClick={() => nudgeBoost(-1)} className={`grid size-8 place-items-center rounded-full text-lg font-bold transition active:scale-90 disabled:opacity-30 ${levelPanel === i ? 'bg-black/10 hover:bg-black/20' : 'bg-white/10 hover:bg-white/25'}`}>−</button>
@@ -976,7 +976,7 @@ export function Player({ server, media, onClose: finishClose, onPlayNext, onSwit
 
         {morePanel !== null && (
           <div data-nopause data-menu className="pop absolute bottom-32 right-8 w-[24rem] max-w-[92vw] rounded-2xl bg-[#17171c]/95 p-2.5 shadow-2xl ring-1 ring-white/10 backdrop-blur-xl">
-            <div className="px-3 pb-1 pt-1.5 text-[0.68rem] font-bold uppercase tracking-[0.2em] text-white/40">More</div>
+            <div className="px-3 pb-1 pt-1.5 text-[0.68rem] font-bold uppercase tracking-[0.2em] text-white/65">More</div>
             {moreRows.map((r, i) => (
               <div key={r.label} onMouseEnter={() => setMorePanel(i)} className={`rounded-xl px-3 py-2.5 transition-colors ${morePanel === i ? 'bg-white text-black' : 'hover:bg-white/10'}`}>
                 <div className="flex items-center gap-3">
@@ -985,7 +985,7 @@ export function Player({ server, media, onClose: finishClose, onPlayNext, onSwit
                   <span className="min-w-[6.4rem] text-center text-xs font-bold tabular-nums">{r.value}</span>
                   <button aria-label={`${r.label}: next`} onClick={() => r.step(1)} className={`grid size-8 place-items-center rounded-full text-lg font-bold transition active:scale-90 ${morePanel === i ? 'bg-black/10 hover:bg-black/20' : 'bg-white/10 hover:bg-white/25'}`}>›</button>
                 </div>
-                <div className={`mt-0.5 text-xs ${morePanel === i ? 'text-black/55' : 'text-white/40'}`}>{r.hint}</div>
+                <div className={`mt-0.5 text-xs ${morePanel === i ? 'text-black/55' : 'text-white/65'}`}>{r.hint}</div>
               </div>
             ))}
           </div>
@@ -993,7 +993,7 @@ export function Player({ server, media, onClose: finishClose, onPlayNext, onSwit
 
         {stylePanel !== null && (
           <div data-nopause data-menu className="pop absolute bottom-32 right-8 w-[22rem] max-w-[92vw] rounded-2xl bg-[#17171c]/95 p-2.5 shadow-2xl ring-1 ring-white/10 backdrop-blur-xl">
-            <div className="px-3 pb-1 pt-1.5 text-[0.68rem] font-bold uppercase tracking-[0.2em] text-white/40">Subtitle style</div>
+            <div className="px-3 pb-1 pt-1.5 text-[0.68rem] font-bold uppercase tracking-[0.2em] text-white/65">Subtitle style</div>
             {styleRows.map((r, i) => (
               <div key={r.key} onMouseEnter={() => setStylePanel(i)} className={`flex items-center gap-3 rounded-xl px-3 py-2.5 transition-colors ${stylePanel === i ? 'bg-white text-black' : 'hover:bg-white/10'}`}>
                 <span className="flex-1 text-sm font-bold">{r.label}</span>
@@ -1002,7 +1002,7 @@ export function Player({ server, media, onClose: finishClose, onPlayNext, onSwit
                 <button aria-label={`${r.label}: next`} onClick={() => stepStyle(i, 1)} className={`grid size-8 place-items-center rounded-full text-lg font-bold transition active:scale-90 ${stylePanel === i ? 'bg-black/10 hover:bg-black/20' : 'bg-white/10 hover:bg-white/25'}`}>›</button>
               </div>
             ))}
-            <div className="px-3 pb-1 pt-1.5 text-xs text-white/45">Applies to plain-text subtitles. Styled (.ass) ones keep their own look.</div>
+            <div className="px-3 pb-1 pt-1.5 text-xs text-white/65">Applies to plain-text subtitles. Styled (.ass) ones keep their own look.</div>
           </div>
         )}
 
@@ -1011,7 +1011,7 @@ export function Player({ server, media, onClose: finishClose, onPlayNext, onSwit
             {[{ t: 'Audio', rows: audio },
               { t: 'Subtitles', rows: [{ id: -1, label: 'Off', on: activeSub === null }, ...subs, { id: -2, label: 'Subtitle style…', on: false }] }].map((c, col) => (
               <div key={c.t} className="min-w-0 flex-1 max-h-[min(60vh,28rem)] overflow-y-auto overscroll-contain [scrollbar-width:thin]">
-                <div className="px-3 pb-1 pt-1 text-[0.68rem] font-bold uppercase tracking-[0.2em] text-white/40">{c.t}</div>
+                <div className="px-3 pb-1 pt-1 text-[0.68rem] font-bold uppercase tracking-[0.2em] text-white/65">{c.t}</div>
                 {c.rows.map((r, idx) => (
                   <button key={r.id} ref={panel.col === col && panel.idx === idx ? (el) => el?.scrollIntoView({ block: 'nearest' }) : undefined} onClick={() => choose(col as 0 | 1, idx)}
                     className={`flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm font-semibold transition-colors hover:bg-white/10 ${panel.col === col && panel.idx === idx ? 'bg-white text-black hover:bg-white' : ''}`}>
@@ -1027,7 +1027,7 @@ export function Player({ server, media, onClose: finishClose, onPlayNext, onSwit
       {/* The cinematic cover: black fades in over the UI, holds while the video loads, then lifts */}
       {!lifted || coverOn ? (
         <div className={`pointer-events-none absolute inset-0 z-30 grid place-items-center bg-black transition-opacity ease-in-out ${coverOn ? 'opacity-100' : 'opacity-0'}`} style={{ transitionDuration: `${FADE_MS}ms` }}>
-          <Loader2 className={`animate-spin text-white/40 transition-opacity duration-700 ${black && !ready && !closing ? 'opacity-100 delay-[1200ms]' : 'opacity-0'}`} size={40} />
+          <Loader2 className={`animate-spin text-white/65 transition-opacity duration-700 ${black && !ready && !closing ? 'opacity-100 delay-[1200ms]' : 'opacity-0'}`} size={40} />
         </div>
       ) : null}
 
@@ -1041,7 +1041,7 @@ export function Player({ server, media, onClose: finishClose, onPlayNext, onSwit
       {sleepDone && !closing && (
         <div data-nopause className="pop absolute left-1/2 top-1/2 z-[60] w-[min(420px,92vw)] -translate-x-1/2 -translate-y-1/2 rounded-3xl bg-[#17171c]/95 p-7 text-center shadow-2xl ring-1 ring-white/10 backdrop-blur-xl">
           <div className="text-xl font-extrabold">Sleep timer</div>
-          <p className="mt-2 text-sm text-white/65">Playback was paused. Press OK to keep watching, or Back to leave.</p>
+          <p className="mt-2 text-sm text-white/75">Playback was paused. Press OK to keep watching, or Back to leave.</p>
           <button onClick={wakeFromSleep} className="mt-5 rounded-full bg-white px-8 py-2.5 font-bold text-black transition hover:scale-105">Keep watching</button>
         </div>
       )}

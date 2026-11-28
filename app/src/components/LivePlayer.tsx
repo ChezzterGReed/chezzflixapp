@@ -204,10 +204,10 @@ export function LivePlayer({ channels, start, onClose }: Props) {
 
         {/* Tuning / error cover */}
         <div className={`pointer-events-none absolute inset-0 grid place-items-center bg-black transition-opacity duration-300 ${status === 'playing' && !leaving ? 'opacity-0' : 'opacity-100'}`}>
-          {status === 'tuning' && !leaving && <div className="text-center"><Loader2 className="mx-auto animate-spin text-white/60" size={44} /><div className="mt-4 text-sm uppercase tracking-[0.3em] text-white/50">Tuning</div></div>}
+          {status === 'tuning' && !leaving && <div className="text-center"><Loader2 className="mx-auto animate-spin text-white/70" size={44} /><div className="mt-4 text-sm uppercase tracking-[0.3em] text-white/70">Tuning</div></div>}
           {status === 'error' && !leaving && (
             <div className="max-w-md -translate-y-10 text-center"><TriangleAlert className="mx-auto text-amber-300" size={44} />
-              <p className="mt-3 text-white/70">This channel isn’t working right now. Still trying; or pick another channel.</p>{why && <p className="mt-2 text-xs text-white/35">{why}</p>}</div>
+              <p className="mt-3 text-white/70">This channel isn’t working right now. Still trying; or pick another channel.</p>{why && <p className="mt-2 text-xs text-white/65">{why}</p>}</div>
           )}
         </div>
 
@@ -223,7 +223,7 @@ export function LivePlayer({ channels, start, onClose }: Props) {
               {ch.logo ? <img src={ch.logo} alt="" className="max-h-full max-w-full object-contain" onError={(e) => { e.currentTarget.style.display = 'none' }} /> : <span className="text-3xl font-extrabold tabular-nums">{idx + 1}</span>}
             </div>
             <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-3 text-sm font-bold uppercase tracking-[0.2em] text-white/60"><span className="tabular-nums">{idx + 1}</span><span className="truncate">{ch.name}</span>{ch.quality && <span className="rounded bg-white/15 px-1.5 py-0.5 text-[0.65rem] tracking-wider">{ch.quality.toUpperCase()}</span>}</div>
+              <div className="flex items-center gap-3 text-sm font-bold uppercase tracking-[0.2em] text-white/70"><span className="tabular-nums">{idx + 1}</span><span className="truncate">{ch.name}</span>{ch.quality && <span className="rounded bg-white/15 px-1.5 py-0.5 text-[0.65rem] tracking-wider">{ch.quality.toUpperCase()}</span>}</div>
               <div className="truncate text-3xl font-extrabold tracking-tight">{onNow?.t ?? ch.groups.join(' · ')}</div>
               {onNow && <div className="mt-2 h-1 max-w-xl overflow-hidden rounded-full bg-white/20"><div className="h-full rounded-full bg-accent" style={{ width: `${pct}%` }} /></div>}
               {onNext && <div className="mt-2 truncate text-lg text-white/70">Next · {clock(onNext.s)} · {onNext.t}</div>}
@@ -231,7 +231,7 @@ export function LivePlayer({ channels, start, onClose }: Props) {
             {mode === 'native' && status === 'playing' && (
               <button onClick={openTracks} className={`${banner ? 'pointer-events-auto' : 'pointer-events-none'} flex shrink-0 items-center gap-2 rounded-full px-4 py-2.5 text-sm font-semibold transition ${inputMode === 'key' && ctl ? 'scale-105 bg-white text-black' : 'bg-white/15 hover:bg-white/25'}`}><Captions size={18} />Audio & subtitles{inputMode === 'key' && ctl && <span className="rounded bg-black/10 px-1.5 text-xs font-bold">OK</span>}</button>
             )}
-            {onNow && <div className="shrink-0 text-right text-sm text-white/60">{clock(onNow.s)} – {clock(onNow.e)}<div className="text-xs">{Math.max(0, Math.round((onNow.e - at) / 60000))} min left</div></div>}
+            {onNow && <div className="shrink-0 text-right text-sm text-white/70">{clock(onNow.s)} – {clock(onNow.e)}<div className="text-xs">{Math.max(0, Math.round((onNow.e - at) / 60000))} min left</div></div>}
           </div>
         </div>
 
@@ -240,14 +240,14 @@ export function LivePlayer({ channels, start, onClose }: Props) {
             <div data-nopause className="pop flex gap-2 rounded-2xl bg-[#17171c]/95 p-3 shadow-2xl ring-1 ring-white/10 backdrop-blur-xl">
               {([['Audio', tracks.filter((t) => t.type === 'audio')], ['Subtitles', tracks.filter((t) => t.type === 'sub')]] as const).map(([name, list]) => (
                 <div key={name} className="min-w-0 flex-1">
-                  <div className="px-3 pb-1 pt-1 text-[0.68rem] font-bold uppercase tracking-[0.2em] text-white/40">{name}</div>
+                  <div className="px-3 pb-1 pt-1 text-[0.68rem] font-bold uppercase tracking-[0.2em] text-white/65">{name}</div>
                   <div className="max-h-[40vh] overflow-y-auto overscroll-contain">
                     {name === 'Subtitles' && (
                       <Focusable onEnter={() => pickTrack('off')} title="Subtitles off">
                         <div className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-semibold transition-colors group-hover/f:bg-white/10 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black"><span className="flex-1">Off</span>{!list.some((t) => t.selected) && <Check size={16} />}</div>
                       </Focusable>
                     )}
-                    {list.length === 0 && <div className="px-3 py-2.5 text-sm text-white/45">{name === 'Audio' ? 'Nothing to choose' : 'None in this stream'}</div>}
+                    {list.length === 0 && <div className="px-3 py-2.5 text-sm text-white/65">{name === 'Audio' ? 'Nothing to choose' : 'None in this stream'}</div>}
                     {list.map((t) => (
                       <Focusable key={`${t.type}-${t.id}`} onEnter={() => pickTrack(t)} title={trackName(t)}>
                         <div className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-semibold transition-colors group-hover/f:bg-white/10 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black"><span className="flex-1 truncate">{trackName(t)}</span>{t.selected && <Check size={16} />}</div>

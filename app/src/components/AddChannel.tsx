@@ -66,7 +66,7 @@ export function Pill({ active, onEnter, children }: { active?: boolean; onEnter:
 export function Btn({ children, onEnter, primary, focusKey, disabled }: { children: ReactNode; onEnter: () => void; primary?: boolean; focusKey?: string; disabled?: boolean }) {
   return (
     <Focusable focusKey={focusKey} onEnter={disabled ? undefined : onEnter}>
-      <div className={`flex items-center gap-2 rounded-full px-6 py-2.5 text-[0.95rem] font-bold transition-all ${disabled ? 'bg-white/5 text-white/30' : primary ? 'bg-white text-black group-data-[hl=true]/f:scale-105 group-data-[hl=true]/f:shadow-[0_0_0_3px_var(--accent)]' : 'bg-white/12 group-hover/f:bg-white/20 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black'}`}>{children}</div>
+      <div className={`flex items-center gap-2 rounded-full px-6 py-2.5 text-[0.95rem] font-bold transition-all ${disabled ? 'bg-white/5 text-white/65' : primary ? 'bg-white text-black group-data-[hl=true]/f:scale-105 group-data-[hl=true]/f:shadow-[0_0_0_3px_var(--accent)]' : 'bg-white/12 group-hover/f:bg-white/20 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black'}`}>{children}</div>
     </Focusable>
   )
 }
@@ -174,11 +174,11 @@ export function AddChannel({ server, sections, existing, onClose, onCreate }: Pr
             <>
               <div className="mb-3"><NameField focusKey="add-filter" value={filter} onChange={(v) => { setFilter(v); if (v) setLetter(''); setLimit(PAGE) }} placeholder="Filter shows…" /></div>
               {shows && <LetterBar letters={letters} value={filter ? '' : letter} onPick={(l) => { setLetter(l); setFilter(''); setLimit(PAGE) }} />}
-              {!shows ? <div className="grid place-items-center py-16"><Loader2 className="animate-spin text-white/50" size={30} /></div>
+              {!shows ? <div className="grid place-items-center py-16"><Loader2 className="animate-spin text-white/70" size={30} /></div>
                 : <>
                   {filtered.slice(0, limit).map((m) => <CheckRow key={m.ratingKey} label={m.title} sub={m.year ? String(m.year) : undefined} on={pickedShows.some((x) => x.ratingKey === m.ratingKey)} onEnter={() => toggleShow(m)} right="add-next" />)}
                   {filtered.length > limit && <div className="pt-2"><Btn onEnter={() => setLimit((l) => l + PAGE)}>Show more ({filtered.length - limit} left)</Btn></div>}
-                  {filtered.length === 0 && <p className="py-10 text-center text-white/50">No shows match.</p>}
+                  {filtered.length === 0 && <p className="py-10 text-center text-white/70">No shows match.</p>}
                 </>}
             </>
           )}
@@ -189,16 +189,16 @@ export function AddChannel({ server, sections, existing, onClose, onCreate }: Pr
             <div className="space-y-6 px-1 py-2">
               {pickedShows.length > 1 && (
                 <div><div className="mb-2 font-bold">Episodes per show, each turn</div><div className="flex flex-wrap gap-2">{[1, 2, 3, 4, 5].map((n) => <Pill key={n} active={perBlock === n} onEnter={() => setPerBlock(n)}>{n}</Pill>)}</div>
-                  <p className="mt-2 text-sm text-white/50">{perBlock} episode{perBlock > 1 ? 's' : ''} of one show, then the next show, and so on around the list.</p></div>
+                  <p className="mt-2 text-sm text-white/70">{perBlock} episode{perBlock > 1 ? 's' : ''} of one show, then the next show, and so on around the list.</p></div>
               )}
               <div><div className="mb-2 font-bold">Episode order</div><div className="flex flex-wrap gap-2"><Pill active={episodeOrder === 'ordered'} onEnter={() => setEpisodeOrder('ordered')}>In order</Pill><Pill active={episodeOrder === 'random'} onEnter={() => setEpisodeOrder('random')}>Random</Pill></div>
-                <p className="mt-2 text-sm text-white/50">Every episode plays before any repeats. Each show picks up where it left off.</p></div>
+                <p className="mt-2 text-sm text-white/70">Every episode plays before any repeats. Each show picks up where it left off.</p></div>
             </div>
           )}
 
           {step === 'movies' && (
             <>
-              {!genres ? <div className="grid place-items-center py-16"><Loader2 className="animate-spin text-white/50" size={30} /></div>
+              {!genres ? <div className="grid place-items-center py-16"><Loader2 className="animate-spin text-white/70" size={30} /></div>
                 : <>
                   {decades && (
                     <div className="mb-4 px-1">
@@ -208,12 +208,12 @@ export function AddChannel({ server, sections, existing, onClose, onCreate }: Pr
                         <Pill active={pickedYears === 'recent'} onEnter={() => setPickedYears('recent')}>Recently released</Pill>
                         {decades.map((d) => <Pill key={d} active={pickedYears === d} onEnter={() => setPickedYears(d)}>{d}s</Pill>)}
                       </div>
-                      <p className="mt-2 text-sm text-white/50">{pickedYears === 'recent' ? 'Movies released in the past year, counted from when the guide is built.' : 'Optional. Combine with genres below, or use it on its own.'}</p>
+                      <p className="mt-2 text-sm text-white/70">{pickedYears === 'recent' ? 'Movies released in the past year, counted from when the guide is built.' : 'Optional. Combine with genres below, or use it on its own.'}</p>
                     </div>
                   )}
-                  <p className="px-2 pb-2 text-sm text-white/50">Pick one or two genres for a focused channel. With several, all their movies are mixed together.</p>
+                  <p className="px-2 pb-2 text-sm text-white/70">Pick one or two genres for a focused channel. With several, all their movies are mixed together.</p>
                   {genres.map((g) => <CheckRow key={g} label={g} on={pickedGenres.includes(g)} onEnter={() => toggleGenre(g)} right="add-next" />)}
-                  {genres.length === 0 && <p className="py-10 text-center text-white/50">No genres found in your movie libraries.</p>}
+                  {genres.length === 0 && <p className="py-10 text-center text-white/70">No genres found in your movie libraries.</p>}
                 </>}
             </>
           )}
@@ -222,12 +222,12 @@ export function AddChannel({ server, sections, existing, onClose, onCreate }: Pr
 
           {step === 'movieOpts' && (
             <div className="px-1 py-2"><div className="mb-2 font-bold">Movie order</div><div className="flex flex-wrap gap-2"><Pill active={movieOrder === 'release'} onEnter={() => setMovieOrder('release')}>Release date</Pill><Pill active={movieOrder === 'random'} onEnter={() => setMovieOrder('random')}>Random</Pill></div>
-              <p className="mt-2 text-sm text-white/50">Every movie plays before any repeats.</p></div>
+              <p className="mt-2 text-sm text-white/70">Every movie plays before any repeats.</p></div>
           )}
 
           {step === 'name' && (
             <div className="px-1 py-2"><NameField value={name} onChange={setName} placeholder={suggestedName || 'Channel name'} />
-              <p className="mt-3 px-1 text-sm text-white/50">Leave it empty to use “{suggestedName || 'Channel'}”.</p></div>
+              <p className="mt-3 px-1 text-sm text-white/70">Leave it empty to use “{suggestedName || 'Channel'}”.</p></div>
           )}
         </div>
 
@@ -252,7 +252,7 @@ export function RatingPicker({ value, onChange, right }: { value: string[]; onCh
   const toggle = (id: string) => onChange(value.includes(id) ? value.filter((x) => x !== id) : [...value, id])
   return (
     <>
-      <p className="px-2 pb-2 text-sm text-white/50">Only movies with the ratings you tick will play. Leave all unticked for every rating.</p>
+      <p className="px-2 pb-2 text-sm text-white/70">Only movies with the ratings you tick will play. Leave all unticked for every rating.</p>
       <CheckRow label="All ratings" sub={value.length ? undefined : 'no filter'} on={value.length === 0} onEnter={() => onChange([])} right={right} />
       {RATING_OPTIONS.map((r) => <CheckRow key={r.id} label={r.label} sub={r.hint} on={value.includes(r.id)} onEnter={() => toggle(r.id)} right={right} />)}
     </>

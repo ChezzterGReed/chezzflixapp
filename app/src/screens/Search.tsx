@@ -70,7 +70,7 @@ export function Search({ server, token, sections, onOpen }: { server: PlexServer
     <div ref={page} className="px-[var(--gutter)] pb-24 pt-14">
       <Focusable focusKey="search-field" onEnter={() => input.current?.focus()} title="Search">
         <div className="relative mb-10 max-w-3xl">
-          <SearchIcon size={28} className="absolute left-0 top-1/2 -translate-y-1/2 text-white/50" />
+          <SearchIcon size={28} className="absolute left-0 top-1/2 -translate-y-1/2 text-white/70" />
           <input ref={input} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search movies and shows" enterKeyHint="search"
             onKeyDown={(e) => {
               if (e.key === 'ArrowDown' || e.key === 'ArrowUp') e.currentTarget.blur()   // leave the text field; the remote then moves focus as usual
@@ -79,8 +79,8 @@ export function Search({ server, token, sections, onOpen }: { server: PlexServer
             className="w-full border-b-2 border-white/15 bg-transparent py-4 pl-12 text-[2rem] font-bold tracking-tight outline-none transition-colors placeholder:text-white/25 focus:border-accent group-data-[hl=true]/f:border-accent" />
         </div>
       </Focusable>
-      {local === undefined && <p className="text-white/45">{canRequest ? 'Start typing to search your library and find titles to request.' : 'Start typing to search your libraries.'}</p>}
-      {local && available.length === 0 && requestable.length === 0 && <p className="text-white/55">Nothing matches “{q}”. Check the spelling or try a shorter title.</p>}
+      {local === undefined && <p className="text-white/65">{canRequest ? 'Start typing to search your library and find titles to request.' : 'Start typing to search your libraries.'}</p>}
+      {local && available.length === 0 && requestable.length === 0 && <p className="text-white/70">Nothing matches “{q}”. Check the spelling or try a shorter title.</p>}
       {available.length > 0 && (
         <section>
           <h2 className="mb-5 text-[1.3rem] font-bold tracking-tight">Available to watch</h2>
@@ -92,7 +92,7 @@ export function Search({ server, token, sections, onOpen }: { server: PlexServer
       {requestable.length > 0 && (
         <section className={available.length > 0 ? 'mt-14' : ''}>
           <h2 className="text-[1.3rem] font-bold tracking-tight">Request something</h2>
-          <p className="mb-5 mt-1 text-sm text-white/50">{available.length === 0 && local ? `Nothing in your library matches “${q}”, but you can request it.` : 'Not in your library yet. Request it and it will be added.'}</p>
+          <p className="mb-5 mt-1 text-sm text-white/70">{available.length === 0 && local ? `Nothing in your library matches “${q}”, but you can request it.` : 'Not in your library yet. Request it and it will be added.'}</p>
           <div className={grid}>
             {requestable.map((r) => <div key={`${r.type}:${r.tmdbId}`} data-grid-cell className="[--card-w:100%]"><RequestCard item={r} onEnter={() => setRequesting(r)} onFocus={scroll} /></div>)}
           </div>

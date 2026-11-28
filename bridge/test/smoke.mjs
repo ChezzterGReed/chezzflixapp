@@ -52,6 +52,8 @@ try {
   const icon = vs[0].stream_icon; assert.ok(!icon.includes('tok')); assert.equal((await get(icon)).body, 'JPEG')
   assert.equal((await get(icon.replace(/\/img\/[^?]+/, '/img/nope'))).r.status, 403)
   const pl = (await get(`${B}/get.php?username=u&password=p&type=m3u_plus`)).body; assert.match(pl, /^#EXTM3U/); assert.match(pl, /\/movie\/u\/p\/11\.mkv/)
+  assert.equal((await get(`${B}/playlist/u/p/playlist.m3u`)).body, pl)
+  assert.equal((await get(`${B}/playlist/u/bad/playlist.m3u`)).r.status, 401)
   console.log('all checks passed')
 } catch (e) { failed = true; console.error(e) }
 bridge.kill(); plex.close(); process.exit(failed ? 1 : 0)

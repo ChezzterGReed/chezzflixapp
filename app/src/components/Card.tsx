@@ -64,7 +64,7 @@ export function PosterCard({ focusKey, m, server, onEnter, onFocus, leftEdge, fr
       </div>
       <div className="mt-2.5 px-0.5 opacity-70 transition-opacity group-data-[hl=true]/f:opacity-100 group-hover/f:opacity-100">
         <div className="truncate text-[0.95rem] font-semibold leading-tight">{title}</div>
-        <div className="mt-0.5 truncate text-[0.8rem] text-white/60">{sub}</div>
+        <div className="mt-0.5 truncate text-[0.8rem] text-white/70">{sub}</div>
       </div>
     </Focusable>
   )
@@ -90,7 +90,7 @@ export function LandscapeCard({ m, server, onEnter, onFocus, leftEdge }: { m: Pl
         <PinMark m={m} />
         <Progress p={progressOf(m)} />
       </div>
-      {m.viewOffset ? <div className="mt-2 px-0.5 text-[0.78rem] text-white/55">{formatLeft(m)}</div> : null}
+      {m.viewOffset ? <div className="mt-2 px-0.5 text-[0.78rem] text-white/70">{formatLeft(m)}</div> : null}
     </Focusable>
   )
 }

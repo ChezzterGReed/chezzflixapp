@@ -16,11 +16,11 @@ In the IPTV app, add a provider of type **Xtream Codes** with:
 
 | Field | Value |
 |---|---|
-| Server / URL | `http://<machine running the bridge>:8080` |
+| Server / URL | `http://<machine running the bridge>:8787` |
 | Username | your `BRIDGE_USER` |
 | Password | your `BRIDGE_PASS` |
 
-Apps that only take a playlist can use `http://<host>:8080/get.php?username=USER&password=PASS&type=m3u_plus` (movies only).
+Apps that only take a playlist file can use `http://<host>:8787/playlist/USER/PASS/playlist.m3u` (movies only; `get.php?username=USER&password=PASS&type=m3u_plus` gives the same list).
 
 Without Docker: `PLEX_URL=... PLEX_TOKEN=... BRIDGE_PASS=... node server.mjs` (Node 20 or newer).
 

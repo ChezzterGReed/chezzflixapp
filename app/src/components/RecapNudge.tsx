@@ -53,7 +53,7 @@ export function RecapNudge({ server, target, prev, days, onSkip, onNever, onPlay
           <div className="pop text-center">
             <div className="mx-auto mb-5 grid size-14 place-items-center rounded-full bg-white/10"><RotateCcw size={26} /></div>
             <div className="text-[1.7rem] font-extrabold tracking-tight">Welcome back to {showName}</div>
-            <p className="mx-auto mt-2 max-w-md text-white/65">It’s been {days} day{days === 1 ? '' : 's'} since you last watched. Want a quick recap of {episodeLabel(prev)} before {episodeLabel(target)}?</p>
+            <p className="mx-auto mt-2 max-w-md text-white/75">It’s been {days} day{days === 1 ? '' : 's'} since you last watched. Want a quick recap of {episodeLabel(prev)} before {episodeLabel(target)}?</p>
             <div className="mt-7 flex flex-wrap justify-center gap-3">
               <Focusable focusKey="nudge-recap" onEnter={watchRecap} title="Watch recap">
                 <div className="rounded-full bg-white px-7 py-3 text-[1rem] font-bold text-black transition-all group-data-[hl=true]/f:scale-105 group-data-[hl=true]/f:shadow-[0_0_0_3px_var(--accent)]">Watch recap</div>
@@ -76,7 +76,7 @@ export function RecapNudge({ server, target, prev, days, onSkip, onNever, onPlay
       {stage === 'card' && (
         <div className="fade-in fixed inset-0 z-[77] grid place-items-center bg-black text-center">
           <div>
-            <div className="text-sm font-bold uppercase tracking-[0.35em] text-white/50">Now Playing</div>
+            <div className="text-sm font-bold uppercase tracking-[0.35em] text-white/70">Now Playing</div>
             <div className="mt-4 text-[2.4rem] font-extrabold tracking-tight">{showName}</div>
             <div className="mt-1 text-xl text-white/70">{episodeLabel(target)} · {target.title}</div>
           </div>

@@ -45,9 +45,9 @@ export function BrowseIndex({ server, sections, tab, kind, anime, section, onBac
       <BackButton onBack={onBack} label={section ? `Back to ${section.title}` : 'Back'} />
       <div className="fade-up mb-8">
         <h1 className="text-[2.6rem] font-extrabold tracking-[-0.03em]">{kind === 'genres' ? 'Genres' : 'Collections'}</h1>
-        <p className="mt-1 text-white/55">{section ? section.title : TAB_NAME[tab]}</p>
+        <p className="mt-1 text-white/70">{section ? section.title : TAB_NAME[tab]}</p>
       </div>
-      {empty && <p className="py-12 text-white/55">{kind === 'genres' ? 'No genres found.' : 'No collections found here.'}</p>}
+      {empty && <p className="py-12 text-white/70">{kind === 'genres' ? 'No genres found.' : 'No collections found here.'}</p>}
       {kind === 'genres' ? (
         <div className="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(220px,1fr))]">
           {loading ? Array.from({ length: 12 }, (_, i) => <div key={i} className="skeleton aspect-[16/9] rounded-2xl" />)

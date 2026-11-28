@@ -24,7 +24,7 @@ const ring = 'group-data-[hl=true]/f:ring-2 group-data-[hl=true]/f:ring-white'
 function Row({ label, hint, children, onEnter }: { label: ReactNode; hint?: string; children: ReactNode; onEnter?: () => void }) {
   const inner = (
     <div className={`flex items-center gap-4 rounded-xl px-4 py-3.5 transition-colors ${onEnter ? `group-hover/f:bg-white/8 group-data-[hl=true]/f:bg-white/15 ${ring}` : ''}`}>
-      <div className="min-w-0 flex-1"><div className="font-semibold">{label}</div>{hint && <div className="text-sm text-white/55">{hint}</div>}</div>
+      <div className="min-w-0 flex-1"><div className="font-semibold">{label}</div>{hint && <div className="text-sm text-white/70">{hint}</div>}</div>
       {children}
     </div>
   )
@@ -41,7 +41,7 @@ function Toggle({ label, hint, on, onChange }: { label: string; hint?: string; o
 function Pill({ active, onEnter, children, title }: { active?: boolean; onEnter: () => void; children: ReactNode; title?: string }) {
   return (
     <Focusable onEnter={onEnter} title={title}>
-      <div className={`flex items-center gap-1.5 whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition-colors group-hover/f:bg-white/20 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black ${active ? 'bg-accent text-black' : 'bg-white/8 text-white/65'}`}>{children}</div>
+      <div className={`flex items-center gap-1.5 whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition-colors group-hover/f:bg-white/20 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black ${active ? 'bg-accent text-black' : 'bg-white/8 text-white/75'}`}>{children}</div>
     </Focusable>
   )
 }
@@ -67,13 +67,13 @@ function TextField({ value, onChange, placeholder, suffix }: { value: string; on
             onKeyDown={(e) => { if (e.key === 'Enter' || e.key === 'Escape') { e.stopPropagation(); e.currentTarget.blur() } else if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') e.stopPropagation() }}
             className="absolute inset-0 w-full bg-transparent outline-none placeholder:text-white/25" />
         </span>
-        {suffix && <span className="text-xl font-extrabold tracking-[0.12em] text-white/40">{suffix}</span>}
+        {suffix && <span className="text-xl font-extrabold tracking-[0.12em] text-white/65">{suffix}</span>}
       </div>
     </Focusable>
   )
 }
 
-const Heading = ({ children }: { children: ReactNode }) => <div className="mb-1 mt-5 px-4 text-[0.68rem] font-bold uppercase tracking-[0.2em] text-white/40 first:mt-0">{children}</div>
+const Heading = ({ children }: { children: ReactNode }) => <div className="mb-1 mt-5 px-4 text-[0.68rem] font-bold uppercase tracking-[0.2em] text-white/65 first:mt-0">{children}</div>
 
 // ---------------- panels ----------------
 function Appearance({ profileName, profileThumb }: { profileName: string; profileThumb?: string }) {
@@ -83,7 +83,7 @@ function Appearance({ profileName, profileThumb }: { profileName: string; profil
       <Heading>Service name — only for {profileName}</Heading>
       <div className="px-4 py-2">
         <TextField value={settings.brand} onChange={(v) => update({ brand: v })} placeholder="CHEZZ" suffix="FLIX" />
-        <p className="mt-2 text-sm text-white/55">Your profile will see the app as <b className="tracking-widest text-white">{brandName(settings)}</b>.</p>
+        <p className="mt-2 text-sm text-white/70">Your profile will see the app as <b className="tracking-widest text-white">{brandName(settings)}</b>.</p>
       </div>
       {isTvDevice && (
         <>
@@ -92,7 +92,7 @@ function Appearance({ profileName, profileThumb }: { profileName: string; profil
             <Pill active={settings.layout !== 'minimal'} onEnter={() => update({ layout: 'classic' })}>Classic</Pill>
             <Pill active={settings.layout === 'minimal'} onEnter={() => update({ layout: 'minimal' })}>Minimal</Pill>
           </div>
-          <p className="px-4 pb-3 text-sm text-white/55">{settings.layout === 'minimal' ? 'Made for TVs: the artwork fills the screen, one row of titles along the bottom, and tabs across the top. Move onto a title to see its details.' : 'The full layout: a side menu, a banner, and rows of titles.'}</p>
+          <p className="px-4 pb-3 text-sm text-white/70">{settings.layout === 'minimal' ? 'Made for TVs: the artwork fills the screen, one row of titles along the bottom, and tabs across the top. Move onto a title to see its details.' : 'The full layout: a side menu, a banner, and rows of titles.'}</p>
           {settings.layout === 'minimal' && (
             <>
               <Toggle label="Movies, TV Shows and Anime rows" hint="A short row of each at the end of Home. Select the row's name to open that whole section" on={settings.minimalTypeRows} onChange={(v) => update({ minimalTypeRows: v })} />
@@ -106,14 +106,14 @@ function Appearance({ profileName, profileThumb }: { profileName: string; profil
         <Pill active={settings.infoStyle === 'full'} onEnter={() => update({ infoStyle: 'full' })}>Full</Pill>
         <Pill active={settings.infoStyle === 'minimal'} onEnter={() => update({ infoStyle: 'minimal' })}>Minimal</Pill>
       </div>
-      <p className="px-4 pb-3 text-sm text-white/55">{settings.infoStyle === 'minimal' ? 'The poster, with the play button, description and details beside it. No big background picture.' : 'A cinematic page with a large background picture and the title logo.'} Applies to movies and shows.</p>
+      <p className="px-4 pb-3 text-sm text-white/70">{settings.infoStyle === 'minimal' ? 'The poster, with the play button, description and details beside it. No big background picture.' : 'A cinematic page with a large background picture and the title logo.'} Applies to movies and shows.</p>
       <Toggle label="Use my profile picture as the logo" hint="Shown at the top of the menu instead of the letter tile" on={settings.avatarLogo} onChange={(v) => update({ avatarLogo: v })} />
-      <div className="flex items-center gap-3 px-4 pb-2 text-sm text-white/55"><Avatar name={profileName} thumb={profileThumb} size={28} />Preview of the logo style on the menu</div>
+      <div className="flex items-center gap-3 px-4 pb-2 text-sm text-white/70"><Avatar name={profileName} thumb={profileThumb} size={28} />Preview of the logo style on the menu</div>
       <Toggle label="Navigation sounds" hint="A small blip as you move around the screen" on={settings.navSounds} onChange={(v) => update({ navSounds: v })} />
       <Toggle label="Screensaver" hint="After a few quiet minutes (and nothing playing), drift through backgrounds from your server. Any button brings the app back" on={settings.screensaver} onChange={(v) => update({ screensaver: v })} />
       {settings.screensaver && (
         <>
-          <div className="px-4 pt-2 text-sm font-semibold text-white/60">Start after</div>
+          <div className="px-4 pt-2 text-sm font-semibold text-white/70">Start after</div>
           <div className="flex flex-wrap gap-2 px-4 py-2">{[5, 10, 15, 30].map((n) => <Pill key={n} active={settings.screensaverMins === n} onEnter={() => update({ screensaverMins: n })}>{n} min</Pill>)}</div>
         </>
       )}
@@ -122,7 +122,7 @@ function Appearance({ profileName, profileThumb }: { profileName: string; profil
       {/* Options that belong to one season only show while that season is on (add future ones the same way). */}
       {settings.seasonal && currentSeason() === 'christmas' && (
         <>
-          <div className="px-4 pt-2 text-sm font-semibold text-white/60">December look</div>
+          <div className="px-4 pt-2 text-sm font-semibold text-white/70">December look</div>
           <div className="flex flex-wrap gap-2 px-4 py-2">
             <Pill active={settings.holidayStyle === 'frost'} onEnter={() => update({ holidayStyle: 'frost' })}>Icy · snowflakes and frost</Pill>
             <Pill active={settings.holidayStyle === 'festive'} onEnter={() => update({ holidayStyle: 'festive' })}>Festive · red and green</Pill>
@@ -156,7 +156,7 @@ function Playback() {
       {isAndroid ? (
         <>
           <Heading>Player</Heading>
-          <p className="px-4 pb-2 text-sm text-white/55">Chezzflix plays your original files directly with Android's own player, using your device's hardware decoders. If something can't play that way, it falls back to Plex repackaging it and says so in the corner.</p>
+          <p className="px-4 pb-2 text-sm text-white/70">Chezzflix plays your original files directly with Android's own player, using your device's hardware decoders. If something can't play that way, it falls back to Plex repackaging it and says so in the corner.</p>
         </>
       ) : (
         <>
@@ -165,27 +165,27 @@ function Playback() {
             <Pill active={settings.player === 'app'} onEnter={() => update({ player: 'app' })}>Built-in player</Pill>
             {inTauri && <Pill active={settings.player === 'mpv'} onEnter={() => update({ player: 'mpv' })}>mpv (separate window)</Pill>}
           </div>
-          <p className="px-4 pb-2 text-sm text-white/55">{inTauri ? 'In the desktop app, the built-in mpv engine plays your original files inside the window — MKV, DTS, TrueHD and image subtitles included — with no transcoding.' : 'In a browser, the player direct-plays what it can and falls back to Direct Stream or Transcoding, and says which in the corner.'} {inTauri ? 'The external option opens mpv in its own window instead.' : ''}</p>
+          <p className="px-4 pb-2 text-sm text-white/70">{inTauri ? 'In the desktop app, the built-in mpv engine plays your original files inside the window — MKV, DTS, TrueHD and image subtitles included — with no transcoding.' : 'In a browser, the player direct-plays what it can and falls back to Direct Stream or Transcoding, and says which in the corner.'} {inTauri ? 'The external option opens mpv in its own window instead.' : ''}</p>
         </>
       )}
       <Heading>Skipping</Heading>
-      <div className="px-4 pt-2 text-sm font-semibold text-white/60">Skip back</div>
+      <div className="px-4 pt-2 text-sm font-semibold text-white/70">Skip back</div>
       <div className="flex flex-wrap gap-2 px-4 py-2">{SEEK_BACK.map((n) => <Pill key={n} active={settings.seekBack === n} onEnter={() => update({ seekBack: n })}>{n} sec</Pill>)}</div>
-      <div className="px-4 pt-2 text-sm font-semibold text-white/60">Skip forward</div>
+      <div className="px-4 pt-2 text-sm font-semibold text-white/70">Skip forward</div>
       <div className="flex flex-wrap gap-2 px-4 py-2">{SEEK_FWD.map((n) => <Pill key={n} active={settings.seekForward === n} onEnter={() => update({ seekForward: n })}>{n} sec</Pill>)}</div>
-      <p className="px-4 pb-2 text-sm text-white/55">Used by the back and forward buttons and by Left and Right on the remote while the controls are hidden.</p>
+      <p className="px-4 pb-2 text-sm text-white/70">Used by the back and forward buttons and by Left and Right on the remote while the controls are hidden.</p>
       {inTauri && <>
         <Heading>Volume</Heading>
         <Toggle label="Auto volume leveling" hint="Measures how loud each title is and applies one steady boost to all of it, so quiet movies don't need the TV turned way up. Remembered per movie and show." on={settings.autoLevel} onChange={(v) => update({ autoLevel: v })} />
         <Toggle label="Offer to fix loud or quiet titles" hint="With auto leveling off, it still listens in the background; if a title needs more than 5 dB of change, a small prompt asks if you'd like it adjusted" on={!settings.quietHintOff} onChange={(v) => update({ quietHintOff: !v })} />
         {!isAndroid && <Toggle label="Dialogue boost for surround" hint="On 5.1 and 7.1 audio, lifts the center channel where dialogue lives, so voices stand out from effects." on={settings.dialogueBoost} onChange={(v) => update({ dialogueBoost: v })} />}
-        <p className="px-4 pb-2 text-sm text-white/55">{isAndroid ? 'Auto leveling can be switched on or off while watching, and you can set the boost amount yourself, from the player\'s volume button. Dolby and DTS sent straight to a receiver can\'t be adjusted.' : 'Both can be switched on or off while watching, and you can set the boost amount yourself, from the player\'s volume button.'}</p>
+        <p className="px-4 pb-2 text-sm text-white/70">{isAndroid ? 'Auto leveling can be switched on or off while watching, and you can set the boost amount yourself, from the player\'s volume button. Dolby and DTS sent straight to a receiver can\'t be adjusted.' : 'Both can be switched on or off while watching, and you can set the boost amount yourself, from the player\'s volume button.'}</p>
       </>}
       <Heading>Episodes</Heading>
       <Toggle label="Offer a recap after a long break" hint="Before an episode you haven't seen, if it's been a while since the one before it, offer a quick recap of that episode. Never for rewatches" on={settings.recapNudge} onChange={(v) => update({ recapNudge: v })} />
       {settings.recapNudge && (
         <>
-          <div className="px-4 pt-2 text-sm font-semibold text-white/60">Counts as a long break after</div>
+          <div className="px-4 pt-2 text-sm font-semibold text-white/70">Counts as a long break after</div>
           <div className="flex flex-wrap items-center gap-2 px-4 py-2">
             <Pill onEnter={() => update({ recapNudgeDays: Math.max(RECAP_GAP_MIN, settings.recapNudgeDays - 1) })} title="One day less">−</Pill>
             <span className="min-w-[5.5rem] text-center text-sm font-bold tabular-nums">{settings.recapNudgeDays} day{settings.recapNudgeDays === 1 ? '' : 's'}</span>
@@ -196,7 +196,7 @@ function Playback() {
       <Toggle label="Autoplay next episode" hint="Continue to the next episode after a short countdown" on={settings.autoplayNext} onChange={(v) => update({ autoplayNext: v })} />
       {settings.autoplayNext && (
         <>
-          <div className="px-4 pt-2 text-sm font-semibold text-white/60">Next episode countdown</div>
+          <div className="px-4 pt-2 text-sm font-semibold text-white/70">Next episode countdown</div>
           <div className="flex flex-wrap gap-2 px-4 py-2">{[10, 5, 3, 0].map((n) => <Pill key={n} active={settings.nextCountdown === n} onEnter={() => update({ nextCountdown: n })}>{n === 0 ? 'Instant' : `${n} sec`}</Pill>)}</div>
         </>
       )}
@@ -233,7 +233,7 @@ function SubtitleStyle() {
       <Toggle label="Background box" hint="A dark box behind the text, easier to read over bright scenes" on={s.subBackground} onChange={(v) => update({ subBackground: v })} />
       <div className="px-4 pt-1 text-sm font-semibold text-white/80">Position</div>
       <div className="flex flex-wrap gap-2 px-4 py-2">{([[-4, 'Lowest'], [-2, 'Lower'], [0, 'Default'], [3, 'Higher'], [6, 'High'], [10, 'Higher still'], [15, 'Highest']] as [number, string][]).map(([v, l]) => <Pill key={v} active={s.subLift === v} onEnter={() => update({ subLift: v })}>{l}</Pill>)}</div>
-      <p className="px-4 pb-3 text-sm text-white/55">Applies to plain-text subtitles (.srt and similar). Styled subtitles (.ass) and picture-based ones keep the look they were made with.</p>
+      <p className="px-4 pb-3 text-sm text-white/70">Applies to plain-text subtitles (.srt and similar). Styled subtitles (.ass) and picture-based ones keep the look they were made with.</p>
     </>
   )
 }
@@ -248,9 +248,9 @@ function GuideSettings() {
       <div className="flex gap-2 px-4 py-2">
         {[12, 18, 24].map((h) => <Pill key={h} active={settings.guideHours === h} onEnter={() => update({ guideHours: h })}>{h} hours</Pill>)}
       </div>
-      <p className="px-4 pb-3 text-sm text-white/55">How far ahead the guide is built. It is created when you open the TV Guide and topped up as you watch, never in the background.</p>
+      <p className="px-4 pb-3 text-sm text-white/70">How far ahead the guide is built. It is created when you open the TV Guide and topped up as you watch, never in the background.</p>
       <Heading>Channels</Heading>
-      <p className="px-4 pb-2 text-sm text-white/55">{settings.channels.length ? `${settings.channels.length} channel${settings.channels.length === 1 ? '' : 's'} on this device. Add, rename or delete them from the TV Guide.` : 'No channels yet. Open the TV Guide to add some.'}</p>
+      <p className="px-4 pb-2 text-sm text-white/70">{settings.channels.length ? `${settings.channels.length} channel${settings.channels.length === 1 ? '' : 's'} on this device. Add, rename or delete them from the TV Guide.` : 'No channels yet. Open the TV Guide to add some.'}</p>
       <Row label="Reset the guide" hint="Forget the current schedule; the next time you open the guide it builds a fresh one" onEnter={() => { resetGuide(); setDone(true); setTimeout(() => setDone(false), 3000) }}>
         <span className={`rounded-full px-5 py-2.5 text-sm font-semibold ${done ? 'bg-accent text-black' : 'bg-white/12'}`}>{done ? 'Done ✓' : 'Reset'}</span>
       </Row>
@@ -299,14 +299,14 @@ function LiveSettings() {
   const remove = () => { update({ liveUrl: '', liveEpgUrl: '' }); setUrl(''); setEpg(''); setMsg(undefined); void loadLive('') }
   return (
     <>
-      <p className="px-4 pb-3 text-sm text-white/55">Watch channels from an M3U playlist you already have. Live TV appears in the menu once one is added, and goes away if you remove it. Chezzflix doesn’t provide any channels.</p>
+      <p className="px-4 pb-3 text-sm text-white/70">Watch channels from an M3U playlist you already have. Live TV appears in the menu once one is added, and goes away if you remove it. Chezzflix doesn’t provide any channels.</p>
       <Heading>Playlist address</Heading>
       <div className="px-4 py-2"><AddressField value={url} onChange={(v) => { setUrl(v); setMsg(undefined) }} placeholder="https://example.com/channels.m3u" /></div>
       <Heading>Guide addresses (optional)</Heading>
       <div className="px-4 py-2"><AddressField value={epg} onChange={(v) => { setEpg(v); setMsg(undefined) }} placeholder={live.epgUrl && has ? 'Using the guides named in the playlist' : 'XMLTV guides, separated by spaces, e.g. https://example.com/guide.xml.gz'} /></div>
       <div className="flex flex-wrap items-center gap-3 px-4 py-3">
         <Focusable onEnter={() => { if (!busy && url.trim() && (changed || !has)) void save() }} title="Add playlist">
-          <div className={`flex items-center gap-2 rounded-full px-6 py-2.5 text-sm font-bold transition-colors group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black ${url.trim() && (changed || !has) ? 'bg-accent text-black' : 'bg-white/12 text-white/50'}`}>{busy && <Loader2 size={16} className="animate-spin" />}{has && !changed ? 'Saved' : has ? 'Save changes' : 'Add playlist'}</div>
+          <div className={`flex items-center gap-2 rounded-full px-6 py-2.5 text-sm font-bold transition-colors group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black ${url.trim() && (changed || !has) ? 'bg-accent text-black' : 'bg-white/12 text-white/70'}`}>{busy && <Loader2 size={16} className="animate-spin" />}{has && !changed ? 'Saved' : has ? 'Save changes' : 'Add playlist'}</div>
         </Focusable>
         {has && (
           <Focusable onEnter={() => { void loadLive(settings.liveUrl, true).then(() => loadEpg(settings.liveEpgUrl, true)); setMsg({ ok: true, text: 'Refreshing…' }) }} title="Refresh now">
@@ -318,9 +318,9 @@ function LiveSettings() {
             <div className="flex items-center gap-2 rounded-full bg-white/12 px-5 py-2.5 text-sm font-semibold text-red-300 transition-colors group-hover/f:bg-white/25 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-red-700"><Trash2 size={15} />Remove</div>
           </Focusable>
         )}
-        <span className={`min-w-0 text-sm ${msg ? (msg.ok ? 'text-emerald-300' : 'text-red-300') : 'text-white/45'}`}>{msg?.text ?? (has && live.status === 'ready' ? `${live.channels.length} channels${live.epgStatus === 'ready' ? ', guide loaded' : live.epgStatus === 'none' ? ', no guide' : ''}` : '')}</span>
+        <span className={`min-w-0 text-sm ${msg ? (msg.ok ? 'text-emerald-300' : 'text-red-300') : 'text-white/65'}`}>{msg?.text ?? (has && live.status === 'ready' ? `${live.channels.length} channels${live.epgStatus === 'ready' ? ', guide loaded' : live.epgStatus === 'none' ? ', no guide' : ''}` : '')}</span>
       </div>
-      <p className="px-4 pb-3 text-sm text-white/55">The address is saved with your settings, so it follows you to your other devices when settings sync is on. The playlist is read by the app itself and refreshed every 12 hours. Channels play straight from their own sources; nothing goes through your Plex server.</p>
+      <p className="px-4 pb-3 text-sm text-white/70">The address is saved with your settings, so it follows you to your other devices when settings sync is on. The playlist is read by the app itself and refreshed every 12 hours. Channels play straight from their own sources; nothing goes through your Plex server.</p>
     </>
   )
 }
@@ -339,12 +339,12 @@ function ContinueStyle() {
         <Pill active={settings.continueOpen !== 'episode'} onEnter={() => update({ continueOpen: 'play' })}>Start playing it</Pill>
         <Pill active={settings.continueOpen === 'episode'} onEnter={() => update({ continueOpen: 'episode' })}>Open the show at that episode</Pill>
       </div>
-      <p className="px-4 pb-3 text-sm text-white/55">{settings.continueStyle === 'poster' ? 'Shows appear as their poster, with the season and episode underneath.' : 'Each tile is a wide picture from the episode or movie you were watching.'}</p>
+      <p className="px-4 pb-3 text-sm text-white/70">{settings.continueStyle === 'poster' ? 'Shows appear as their poster, with the season and episode underneath.' : 'Each tile is a wide picture from the episode or movie you were watching.'}</p>
       <div className="px-4 pt-1 text-sm font-semibold text-white/80">How far back to look</div>
       <div className="flex flex-wrap gap-2 px-4 py-2">
         {([[30, '1 month'], [90, '3 months'], [180, '6 months'], [365, '1 year']] as const).map(([d, label]) => <Pill key={d} active={settings.continueDays === d} onEnter={() => update({ continueDays: d })}>{label}</Pill>)}
       </div>
-      <p className="px-4 pb-3 text-sm text-white/55">Titles you haven't watched within this time drop off Continue Watching. Pinned titles always stay.</p>
+      <p className="px-4 pb-3 text-sm text-white/70">Titles you haven't watched within this time drop off Continue Watching. Pinned titles always stay.</p>
     </>
   )
 }
@@ -355,7 +355,7 @@ function Libraries({ sections }: { sections: PlexSection[] }) {
   const toggle = (k: string) => update({ hiddenLibraries: hidden.has(k) ? settings.hiddenLibraries.filter((x) => x !== k) : [...settings.hiddenLibraries, k] })
   return (
     <>
-      <p className="px-4 pb-3 text-sm text-white/55">Choose which libraries show up in the menu and on Home. Hidden libraries stay on your server and can be turned back on any time.</p>
+      <p className="px-4 pb-3 text-sm text-white/70">Choose which libraries show up in the menu and on Home. Hidden libraries stay on your server and can be turned back on any time.</p>
       {sections.map((s) => <Toggle key={s.key} label={s.title} hint={s.type === 'movie' ? 'Movies' : 'TV shows'} on={!hidden.has(s.key)} onChange={() => toggle(s.key)} />)}
     </>
   )
@@ -394,7 +394,7 @@ function HomeEditor({ server, sections }: { server: PlexServer; sections: PlexSe
 
   return (
     <>
-      <p className="px-4 pb-3 text-sm text-white/55">Each tab has its own layout. Turn rows on or off, reorder them, and add your own from genres, playlists and collections.</p>
+      <p className="px-4 pb-3 text-sm text-white/70">Each tab has its own layout. Turn rows on or off, reorder them, and add your own from genres, playlists and collections.</p>
       <div className="flex flex-wrap gap-2 px-4 pb-3">
         {(Object.keys(TAB_LABEL) as HomeTab[]).filter((t) => t !== 'foryou').map((t) => <Pill key={t} active={tab === t} onEnter={() => setTab(t)}>{TAB_LABEL[t]}</Pill>)}
       </div>
@@ -421,7 +421,7 @@ function HomeEditor({ server, sections }: { server: PlexServer; sections: PlexSe
       </div>
       {adding && (
         <div className="fade-in flex flex-wrap gap-2 rounded-2xl bg-white/5 p-4">
-          {choices.length === 0 ? <span className="text-sm text-white/50">Nothing found on your server for this.</span>
+          {choices.length === 0 ? <span className="text-sm text-white/70">Nothing found on your server for this.</span>
             : choices.map((c) => <Pill key={c.ref} onEnter={() => add(adding, c.ref, c.title)}>{c.title}</Pill>)}
         </div>
       )}
@@ -449,13 +449,13 @@ function TmdbKey() {
             onBlur={check}
             onKeyDown={(e) => { if (e.key === 'Enter' || e.key === 'Escape') { e.stopPropagation(); e.currentTarget.blur() } else if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') e.stopPropagation() }}
             className="min-w-0 flex-1 bg-transparent font-mono text-sm outline-none placeholder:text-white/30" />
-          <span className={`shrink-0 text-xs font-bold ${status === 'ok' ? 'text-emerald-300' : status === 'bad' ? 'text-red-300' : 'text-white/40'}`}>
+          <span className={`shrink-0 text-xs font-bold ${status === 'ok' ? 'text-emerald-300' : status === 'bad' ? 'text-red-300' : 'text-white/65'}`}>
             {status === 'checking' ? 'Checking…' : status === 'ok' ? 'Connected' : status === 'bad' ? 'Key not accepted' : tmdbShared ? 'Shared' : settings.tmdbKey ? '' : 'Not set'}
           </span>
         </div>
       </Focusable>
-      <p className="mt-2 text-sm text-white/55">The Trending tab uses TMDB's weekly trending lists, then shows only titles that are in your library. Get a free key at themoviedb.org → Settings → API.</p>
-      <p className="mt-2 text-xs text-white/40">This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+      <p className="mt-2 text-sm text-white/70">The Trending tab uses TMDB's weekly trending lists, then shows only titles that are in your library. Get a free key at themoviedb.org → Settings → API.</p>
+      <p className="mt-2 text-xs text-white/65">This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
     </div>
   )
 }
@@ -480,7 +480,7 @@ function Recommendations() {
   return (
     <>
       <Toggle label="Personalized recommendations" hint="Adds Recommended for you and Because you watched… to Home, and a For You tab" on={settings.recs} onChange={(v) => update({ recs: v })} />
-      <div className="mx-4 mt-3 rounded-2xl bg-white/5 p-5 text-[0.92rem] leading-relaxed text-white/65 ring-1 ring-white/10">
+      <div className="mx-4 mt-3 rounded-2xl bg-white/5 p-5 text-[0.92rem] leading-relaxed text-white/75 ring-1 ring-white/10">
         <div className="mb-1.5 font-bold text-white">How it works</div>
         Chezzflix looks at what <b className="text-white">this profile</b> has watched or is watching, and notices the genres, release years, people and ratings you gravitate to. Things you're partway through and things you watched lately count the most. It then picks unwatched titles from your own library that fit.
         <div className="mt-2">It's worked out on this device from your Plex watch history. Nothing extra is sent anywhere. Hold OK or right-click a recommended title and choose <b className="text-white">Not interested</b> to tune it.</div>
@@ -489,7 +489,7 @@ function Recommendations() {
       <Row label="Hidden from recommendations" hint={hidden ? `${hidden} title${hidden === 1 ? '' : 's'} you marked "Not interested"` : 'Nothing hidden'} onEnter={hidden ? () => update({ notInterested: {} }) : undefined}>
         {hidden > 0 && <span className="rounded-full bg-white/12 px-5 py-2.5 text-sm font-semibold">Show again</span>}
       </Row>
-      <p className="px-4 pt-2 text-sm text-white/45">New profiles start from the genres picked during setup, then learn from what's watched.</p>
+      <p className="px-4 pt-2 text-sm text-white/65">New profiles start from the genres picked during setup, then learn from what's watched.</p>
     </>
   )
 }
@@ -514,16 +514,16 @@ function Requests({ token }: { token: string }) {
               onChange={(e) => { update({ overseerrUrl: e.target.value.trim() }); setStatus({ kind: 'idle' }) }}
               onKeyDown={(e) => { if (e.key === 'Enter' || e.key === 'Escape') { e.stopPropagation(); e.currentTarget.blur() } else if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') e.stopPropagation() }}
               className="min-w-0 flex-1 bg-transparent font-mono text-sm outline-none placeholder:text-white/30" />
-            <span className="shrink-0 text-xs font-bold text-white/40">{overseerrShared && !ownOverseerrUrl ? 'Shared' : settings.overseerrUrl ? '' : 'Not set'}</span>
+            <span className="shrink-0 text-xs font-bold text-white/65">{overseerrShared && !ownOverseerrUrl ? 'Shared' : settings.overseerrUrl ? '' : 'Not set'}</span>
           </div>
         </Focusable>
         <div className="mt-3 flex items-center gap-4">
           <Focusable onEnter={() => status.kind !== 'checking' && test()} title="Test connection">
             <div className="flex items-center gap-2 rounded-full bg-white/12 px-5 py-2.5 text-sm font-semibold transition-colors group-hover/f:bg-white/25 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black">{status.kind === 'checking' && <Loader2 size={16} className="animate-spin" />}Test connection</div>
           </Focusable>
-          <span className={`min-w-0 text-sm ${status.kind === 'ok' ? 'text-emerald-300' : status.kind === 'bad' ? 'text-red-300' : 'text-white/45'}`}>{status.text}</span>
+          <span className={`min-w-0 text-sm ${status.kind === 'ok' ? 'text-emerald-300' : status.kind === 'bad' ? 'text-red-300' : 'text-white/65'}`}>{status.text}</span>
         </div>
-        <p className="mt-3 text-sm text-white/55">Requests are sent with your own Plex sign-in, so they count as yours. If that isn't possible, Chezzflix shows a QR code that opens the title on {settings.overseerrUrl ? new URL(normalizeBase(settings.overseerrUrl)).host : 'the request page'} instead.</p>
+        <p className="mt-3 text-sm text-white/70">Requests are sent with your own Plex sign-in, so they count as yours. If that isn't possible, Chezzflix shows a QR code that opens the title on {settings.overseerrUrl ? new URL(normalizeBase(settings.overseerrUrl)).host : 'the request page'} instead.</p>
         {!settings.tmdbKey && <p className="mt-2 text-sm text-amber-200/80">Finding titles to request also needs a TMDB key (Settings → Content).</p>}
       </div>
     </>
@@ -545,19 +545,19 @@ function WhatsNew({ current, onClose }: { current: string; onClose: () => void }
           <Focusable focusKey="wn-close" onEnter={onClose} title="Close"><div className="grid size-9 place-items-center rounded-full transition-colors group-hover/f:bg-white/10 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black"><X size={18} /></div></Focusable>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto p-6">
-          {!list && !failed && <div className="grid place-items-center py-12"><Loader2 className="animate-spin text-white/50" size={30} /></div>}
-          {failed && <p className="text-white/60">Couldn’t load the release notes right now. Check your connection and try again.</p>}
+          {!list && !failed && <div className="grid place-items-center py-12"><Loader2 className="animate-spin text-white/70" size={30} /></div>}
+          {failed && <p className="text-white/70">Couldn’t load the release notes right now. Check your connection and try again.</p>}
           {list?.map((r, n) => (
             <div key={r.version} className={n ? 'mt-7 border-t border-white/8 pt-6' : ''}>
               <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                 <span className="text-lg font-extrabold">Version {r.version}</span>
                 {r.name && <span className="font-semibold text-accent">{r.name}</span>}
                 {r.version === current && <span className="rounded-full bg-white/12 px-2.5 py-0.5 text-xs font-bold uppercase tracking-wide text-white/70">Installed</span>}
-                {r.date && <span className="text-sm text-white/40">{new Date(r.date).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' })}</span>}
+                {r.date && <span className="text-sm text-white/65">{new Date(r.date).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' })}</span>}
               </div>
               <div className="mt-2 space-y-1.5 text-[0.95rem] leading-relaxed text-white/70">
                 {lines(r.details).map((l, i) => /^[-*•]\s/.test(l) ? <div key={i} className="flex gap-2.5"><span className="mt-2 size-1.5 shrink-0 rounded-full bg-accent" /><span>{l.replace(/^[-*•]\s+/, '')}</span></div> : <p key={i}>{l}</p>)}
-                {!r.details && <p className="text-white/40">No notes for this version.</p>}
+                {!r.details && <p className="text-white/65">No notes for this version.</p>}
               </div>
             </div>
           ))}
@@ -613,7 +613,7 @@ function About({ server }: { server: PlexServer }) {
         </Row>
       )}
       <Row label="Install on another TV" hint="Open the Downloader app on a Fire TV, Shield or Onn and type this code"><span className="rounded-xl bg-white/10 px-4 py-2 font-mono text-lg font-extrabold tracking-[0.2em]">2090862</span></Row>
-      <p className="px-4 pt-2 text-sm text-white/45">Chezzflix checks for updates when it opens and installs them only when you say so.</p>
+      <p className="px-4 pt-2 text-sm text-white/65">Chezzflix checks for updates when it opens and installs them only when you say so.</p>
     </>
   )
 }
@@ -680,15 +680,15 @@ export function SettingsModal({ server, token, sections, profileName, profileThu
     <Layer onClose={onClose} className="absolute left-1/2 top-1/2 h-[min(680px,90vh)] w-[min(980px,95vw)] -translate-x-1/2 -translate-y-1/2">
       <div className="pop flex h-full overflow-hidden rounded-3xl bg-surface shadow-2xl ring-1 ring-white/10">
         <aside className="flex w-60 shrink-0 flex-col border-r border-white/8 bg-black/20 p-4 max-sm:w-16">
-          <div className="mb-5 flex items-center gap-3 px-2 pt-1"><Avatar name={profileName} thumb={profileThumb} size={40} /><div className="min-w-0 max-sm:hidden"><div className="truncate font-bold">{profileName}</div><div className="text-xs text-white/45">Settings</div></div></div>
+          <div className="mb-5 flex items-center gap-3 px-2 pt-1"><Avatar name={profileName} thumb={profileThumb} size={40} /><div className="min-w-0 max-sm:hidden"><div className="truncate font-bold">{profileName}</div><div className="text-xs text-white/65">Settings</div></div></div>
           <div className="space-y-1">
             {PANELS.map((p) => (
               <Focusable key={p.id} focusKey={`set-${p.id}`} onEnter={() => setPanel(p.id)} title={p.label}>
-                <div className={`flex items-center gap-3 rounded-xl px-3.5 py-3 text-[0.95rem] font-semibold transition-colors group-hover/f:bg-white/10 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black ${panel === p.id ? 'bg-accent/20 text-accent' : 'text-white/60'}`}><p.icon size={20} /><span className="max-sm:hidden">{p.label}</span>{p.id === 'about' && updatePending && <UpdateDot className="ml-auto" />}</div>
+                <div className={`flex items-center gap-3 rounded-xl px-3.5 py-3 text-[0.95rem] font-semibold transition-colors group-hover/f:bg-white/10 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black ${panel === p.id ? 'bg-accent/20 text-accent' : 'text-white/70'}`}><p.icon size={20} /><span className="max-sm:hidden">{p.label}</span>{p.id === 'about' && updatePending && <UpdateDot className="ml-auto" />}</div>
               </Focusable>
             ))}
           </div>
-          <div className="mt-auto max-sm:hidden"><Focusable onEnter={onClose} title="Close"><div className="flex items-center gap-3 rounded-xl px-3.5 py-3 text-[0.95rem] font-semibold text-white/60 transition-colors group-hover/f:bg-white/10 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black"><X size={20} />Close</div></Focusable></div>
+          <div className="mt-auto max-sm:hidden"><Focusable onEnter={onClose} title="Close"><div className="flex items-center gap-3 rounded-xl px-3.5 py-3 text-[0.95rem] font-semibold text-white/70 transition-colors group-hover/f:bg-white/10 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black"><X size={20} />Close</div></Focusable></div>
         </aside>
         <PanelBox key={panel} elRef={panelEl}>
           <h2 className="mb-5 flex items-center gap-2.5 px-4 text-2xl font-extrabold tracking-tight"><Type className="hidden" />{PANELS.find((p) => p.id === panel)!.label}</h2>
@@ -702,7 +702,7 @@ export function SettingsModal({ server, token, sections, profileName, profileThu
           {panel === 'live' && <LiveSettings />}
           {panel === 'requests' && <Requests token={token} />}
           {panel === 'about' && <About server={server} />}
-          <div className="mt-6 rounded-xl bg-white/5 px-4 py-3 text-sm text-white/55">Connected to <b className="text-white">{server.name}</b>. These settings belong to <b className="text-white">{profileName}</b>.</div>
+          <div className="mt-6 rounded-xl bg-white/5 px-4 py-3 text-sm text-white/70">Connected to <b className="text-white">{server.name}</b>. These settings belong to <b className="text-white">{profileName}</b>.</div>
         </PanelBox>
       </div>
     </Layer>

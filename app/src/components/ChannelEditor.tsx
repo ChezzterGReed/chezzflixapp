@@ -60,11 +60,11 @@ function ContentPicker({ kind, server, sections, exclude, onPick, onClose }: { k
         <div className="min-h-0 flex-1 overflow-y-auto p-4">
           {kind !== 'genres' && <div className="mb-3"><NameField focusKey="cp-filter" value={filter} onChange={(v) => { setFilter(v); if (v) setLetter(''); setLimit(PAGE) }} placeholder={`Filter ${kind}…`} /></div>}
           {kind !== 'genres' && list && <LetterBar letters={letters} value={filter ? '' : letter} onPick={(l) => { setLetter(l); setFilter(''); setLimit(PAGE) }} />}
-          {!list ? <div className="grid place-items-center py-16"><Loader2 className="animate-spin text-white/50" size={30} /></div>
+          {!list ? <div className="grid place-items-center py-16"><Loader2 className="animate-spin text-white/70" size={30} /></div>
             : <>
               {shown.slice(0, limit).map((x) => <CheckRow key={x.id} label={x.label} sub={x.sub} on={picked.has(x.id)} onEnter={() => toggle(x.id)} />)}
               {shown.length > limit && <div className="pt-2"><Btn onEnter={() => setLimit((l) => l + PAGE)}>Show more ({shown.length - limit} left)</Btn></div>}
-              {shown.length === 0 && <p className="py-10 text-center text-white/50">{list.length ? 'Nothing matches.' : 'Nothing left to add.'}</p>}
+              {shown.length === 0 && <p className="py-10 text-center text-white/70">{list.length ? 'Nothing matches.' : 'Nothing left to add.'}</p>}
             </>}
         </div>
         <div className="flex shrink-0 items-center gap-3 border-t border-white/8 px-6 py-4">
@@ -111,12 +111,12 @@ export function ChannelEditor({ channel, server, sections, onChange, onClose }: 
   }
   useEffect(() => { const t = setTimeout(() => setFocus('ce-done'), 150); return () => clearTimeout(t) }, [])
 
-  const heading = (t: string) => <div className="mb-1 mt-5 px-1 text-[0.7rem] font-bold uppercase tracking-[0.2em] text-white/45">{t}</div>
+  const heading = (t: string) => <div className="mb-1 mt-5 px-1 text-[0.7rem] font-bold uppercase tracking-[0.2em] text-white/65">{t}</div>
   return (
     <Layer onClose={onClose} scrim="bg-black/70 backdrop-blur-sm" className="absolute left-1/2 top-1/2 flex max-h-[88vh] w-[min(700px,94vw)] -translate-x-1/2 -translate-y-1/2 flex-col">
       <div className="pop flex max-h-[88vh] flex-col overflow-hidden rounded-3xl bg-[#17171c]/95 shadow-[0_30px_80px_-10px_rgba(0,0,0,.9)] ring-1 ring-white/10">
         <div className="flex shrink-0 items-center gap-3 border-b border-white/8 px-6 py-4">
-          <h2 className="min-w-0 flex-1 truncate text-xl font-extrabold tracking-tight">{channel.number} · {channel.name}<span className="font-semibold text-white/45"> · content</span></h2>
+          <h2 className="min-w-0 flex-1 truncate text-xl font-extrabold tracking-tight">{channel.number} · {channel.name}<span className="font-semibold text-white/65"> · content</span></h2>
           <Focusable onEnter={onClose} title="Close"><div className="grid size-9 place-items-center rounded-full transition-colors group-hover/f:bg-white/10 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black"><X size={18} /></div></Focusable>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto p-4 pt-1">
@@ -124,7 +124,7 @@ export function ChannelEditor({ channel, server, sections, onChange, onClose }: 
             {heading('How it plays')}
             <div className="flex flex-wrap items-center gap-2 px-1 pb-1">
               <Pill active={channel.episodeOrder !== 'random'} onEnter={() => onChange({ episodeOrder: 'ordered' })}>In order</Pill><Pill active={channel.episodeOrder === 'random'} onEnter={() => onChange({ episodeOrder: 'random' })}>Random</Pill>
-              {shows.length > 1 && <><span className="mx-1 text-white/30">|</span>{[1, 2, 3, 4, 5].map((n) => <Pill key={n} active={(channel.perBlock ?? 1) === n} onEnter={() => onChange({ perBlock: n })}>{n} per turn</Pill>)}</>}
+              {shows.length > 1 && <><span className="mx-1 text-white/65">|</span>{[1, 2, 3, 4, 5].map((n) => <Pill key={n} active={(channel.perBlock ?? 1) === n} onEnter={() => onChange({ perBlock: n })}>{n} per turn</Pill>)}</>}
             </div>
             {heading(`Shows (${onShows.length})`)}
             {shows.map((s) => {

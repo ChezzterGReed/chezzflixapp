@@ -1,10 +1,11 @@
 @import "tailwindcss";
-@import "@fontsource-variable/plus-jakarta-sans";
-@import "@fontsource/familjen-grotesk/700.css";
+
+/* Asap (SIL Open Font License, see assets/fonts/Asap-OFL.txt): the app's one text face. It tops out at Bold (700). */
+@font-face { font-family: "Asap"; src: url("./assets/fonts/Asap-Variable.woff2") format("woff2"); font-weight: 400 700; font-style: normal; font-display: swap; }
 
 @theme {
-  --font-display: "Familjen Grotesk", "Plus Jakarta Sans Variable", sans-serif;
-  --font-sans: "Plus Jakarta Sans Variable", system-ui, sans-serif;
+  --font-display: "Asap", system-ui, sans-serif;
+  --font-sans: "Asap", system-ui, sans-serif;
   --color-bg: #0a0a0d;
   --color-surface: #141418;
   --color-surface-2: #1d1d23;

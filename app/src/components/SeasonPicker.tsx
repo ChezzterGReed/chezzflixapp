@@ -31,12 +31,12 @@ export function SeasonPicker({ server, show, value, onSave, onClose }: { server:
     <Layer onClose={onClose} z="z-[60]" scrim="bg-black/70 backdrop-blur-sm" className="absolute left-1/2 top-1/2 flex max-h-[88vh] w-[min(520px,94vw)] -translate-x-1/2 -translate-y-1/2 flex-col">
       <div className="pop flex max-h-[88vh] flex-col overflow-hidden rounded-3xl bg-[#17171c]/95 shadow-[0_30px_80px_-10px_rgba(0,0,0,.9)] ring-1 ring-white/10">
         <div className="flex shrink-0 items-center gap-3 border-b border-white/8 px-6 py-4">
-          <h2 className="min-w-0 flex-1 truncate text-xl font-extrabold tracking-tight">{show.title}<span className="font-semibold text-white/45"> · seasons</span></h2>
+          <h2 className="min-w-0 flex-1 truncate text-xl font-extrabold tracking-tight">{show.title}<span className="font-semibold text-white/65"> · seasons</span></h2>
           <Focusable onEnter={onClose} title="Close"><div className="grid size-9 place-items-center rounded-full transition-colors group-hover/f:bg-white/10 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black"><X size={18} /></div></Focusable>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto p-4">
-          {!all ? <div className="grid place-items-center py-14"><Loader2 className="animate-spin text-white/50" size={30} /></div>
-            : all.length === 0 ? <p className="py-10 text-center text-white/50">Couldn’t read this show’s seasons.</p>
+          {!all ? <div className="grid place-items-center py-14"><Loader2 className="animate-spin text-white/70" size={30} /></div>
+            : all.length === 0 ? <p className="py-10 text-center text-white/70">Couldn’t read this show’s seasons.</p>
             : <>
               <div className="mb-2 flex gap-2 px-1">
                 <Btn onEnter={() => setPicked(defaultSet(all))}>All seasons</Btn>
@@ -46,7 +46,7 @@ export function SeasonPicker({ server, show, value, onSave, onClose }: { server:
             </>}
         </div>
         <div className="flex shrink-0 items-center gap-3 border-t border-white/8 px-6 py-4">
-          <span className="min-w-0 flex-1 truncate text-sm text-white/55">{picked.size ? describeSeasons([...picked]) : 'Pick at least one season'}</span>
+          <span className="min-w-0 flex-1 truncate text-sm text-white/70">{picked.size ? describeSeasons([...picked]) : 'Pick at least one season'}</span>
           <Btn onEnter={onClose}>Cancel</Btn>
           <Btn primary focusKey="sp-save" disabled={!picked.size} onEnter={save}>Save</Btn>
         </div>
@@ -75,8 +75,8 @@ export function SeasonsList({ server, shows, sel, onSel, onNone }: { server: Ple
   const multi = shows.filter((s) => (counts?.[s.key] ?? 0) > 1)
   return (
     <>
-      <p className="px-2 pb-2 text-sm text-white/55">Every season plays unless you choose otherwise (specials are left out). Pick a show to change which seasons.</p>
-      {!counts ? <div className="grid place-items-center py-14"><Loader2 className="animate-spin text-white/50" size={30} /></div>
+      <p className="px-2 pb-2 text-sm text-white/70">Every season plays unless you choose otherwise (specials are left out). Pick a show to change which seasons.</p>
+      {!counts ? <div className="grid place-items-center py-14"><Loader2 className="animate-spin text-white/70" size={30} /></div>
         : multi.map((s) => (
           <Focusable key={s.key} onEnter={() => setEditing(s)} title={`${s.title}: choose seasons`}>
             <div className="flex items-center gap-3 rounded-xl px-3.5 py-3 transition-colors group-hover/f:bg-white/10 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black">

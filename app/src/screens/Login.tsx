@@ -69,7 +69,7 @@ export function Login({ onToken }: { onToken: (t: string) => void }) {
       <div className="fade-up w-[min(540px,100%)] rounded-[2rem] bg-white/[0.045] p-9 text-center shadow-[0_40px_120px_-30px_rgba(0,0,0,.9)] ring-1 ring-white/12 backdrop-blur-2xl sm:p-12">
         <BrandMark />
         <h1 className="mt-9 text-[2rem] font-extrabold leading-tight tracking-[-0.03em]">Sign in with Plex</h1>
-        <p className="mx-auto mt-2 max-w-sm text-[0.98rem] text-white/60">Link this device to your Plex account from your phone or computer. It only takes a moment.</p>
+        <p className="mx-auto mt-2 max-w-sm text-[0.98rem] text-white/70">Link this device to your Plex account from your phone or computer. It only takes a moment.</p>
 
         <ol className="mx-auto mt-8 max-w-sm space-y-3.5 text-left text-[0.98rem]">
           <li className="flex items-center gap-3.5"><span className="grid size-7 shrink-0 place-items-center rounded-full bg-accent text-sm font-extrabold text-black">1</span><span className="text-white/80">On another device, go to <b className="text-white">plex.tv/link</b></span></li>
@@ -92,7 +92,7 @@ export function Login({ onToken }: { onToken: (t: string) => void }) {
             </Focusable>
           </div>
         ) : (
-          <div className="mt-7 flex items-center justify-center gap-2.5 text-sm text-white/55">
+          <div className="mt-7 flex items-center justify-center gap-2.5 text-sm text-white/70">
             <span className="relative flex size-2.5"><span className="absolute inline-flex size-full animate-ping rounded-full bg-accent opacity-70" /><span className="relative inline-flex size-2.5 rounded-full bg-accent" /></span>
             {browserOpen ? 'Finish signing in in your browser…' : 'Waiting for you to enter the code…'}
           </div>
@@ -101,7 +101,7 @@ export function Login({ onToken }: { onToken: (t: string) => void }) {
         {/* Android TV boxes usually have no web browser, so there the code on another device is the way in. */}
         {!ANDROID && (
           <>
-            <div className="my-8 flex items-center gap-4 text-xs font-semibold uppercase tracking-[0.2em] text-white/30"><i className="h-px flex-1 bg-white/10" />or<i className="h-px flex-1 bg-white/10" /></div>
+            <div className="my-8 flex items-center gap-4 text-xs font-semibold uppercase tracking-[0.2em] text-white/65"><i className="h-px flex-1 bg-white/10" />or<i className="h-px flex-1 bg-white/10" /></div>
 
             <Focusable focusKey="login-browser" onEnter={signInHere}>
               <div className="mx-auto inline-flex items-center gap-2.5 rounded-full bg-white/10 px-6 py-3.5 text-[0.98rem] font-semibold transition-all group-hover/f:bg-white/20 group-data-[hl=true]/f:scale-105 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black">

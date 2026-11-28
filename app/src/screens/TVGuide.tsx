@@ -210,9 +210,9 @@ export function TVGuide({ server, sections, scope, tune, onLeave, onOpenInfo }: 
   if (!channels.length) {
     body = (
       <div className="mx-auto mt-16 max-w-xl text-center">
-        <Radio size={46} className="mx-auto text-white/30" />
+        <Radio size={46} className="mx-auto text-white/65" />
         <h2 className="mt-5 text-2xl font-extrabold">No channels yet</h2>
-        <p className="mt-2 text-white/55">Turn your library into live TV: channels of shows or movies that are always on, so you can jump in wherever they are.</p>
+        <p className="mt-2 text-white/70">Turn your library into live TV: channels of shows or movies that are always on, so you can jump in wherever they are.</p>
       </div>
     )
   } else if (loading) {
@@ -220,7 +220,7 @@ export function TVGuide({ server, sections, scope, tune, onLeave, onOpenInfo }: 
       <div className="mx-auto mt-20 max-w-md text-center">
         <Loader2 className="mx-auto animate-spin text-accent" size={42} />
         <h2 className="mt-6 text-2xl font-extrabold">Building your guide…</h2>
-        <p className="mt-2 text-white/55">{guide.total ? `Channel ${Math.min(guide.done + 1, guide.total)} of ${guide.total}` : 'Getting started'}</p>
+        <p className="mt-2 text-white/70">{guide.total ? `Channel ${Math.min(guide.done + 1, guide.total)} of ${guide.total}` : 'Getting started'}</p>
         {slow && (
           <div className="fade-in mt-8">
             <p className="text-white/70">This is taking longer than expected. You can leave and come back: the guide keeps building in the background.</p>
@@ -244,11 +244,11 @@ export function TVGuide({ server, sections, scope, tune, onLeave, onOpenInfo }: 
             {cur ? <>
               <div className="truncate text-[1.45rem] font-extrabold leading-tight">{cur.title}</div>
               {cur.sub && <div className="truncate text-white/70">{cur.sub}</div>}
-              <p className="clamp-2 mt-1.5 text-[0.9rem] leading-snug text-white/65">{summary}</p>
-              <div className="mt-2 text-sm font-semibold text-white/55">
+              <p className="clamp-2 mt-1.5 text-[0.9rem] leading-snug text-white/75">{summary}</p>
+              <div className="mt-2 text-sm font-semibold text-white/70">
                 {clock(cur.start)} – {clock(cur.end)} · {cur.start <= now && now < cur.end ? <span className="text-accent">On now · {until(cur.end - now)} left</span> : cur.start > now ? `Starts in ${until(cur.start - now)}` : 'Aired'}
               </div>
-            </> : <div className="text-white/50">Nothing scheduled.</div>}
+            </> : <div className="text-white/70">Nothing scheduled.</div>}
           </div>
         </div>
 
@@ -274,10 +274,10 @@ export function TVGuide({ server, sections, scope, tune, onLeave, onOpenInfo }: 
                       <div onPointerDown={() => { selRef.current = { row, t: selRef.current.t }; setSel(selRef.current); setChan(true) }} onContextMenu={() => { selRef.current = { row, t: selRef.current.t }; setChan(true) }}
                         className={`sticky left-0 z-[6] flex shrink-0 items-center gap-3 px-4 transition-colors ${sel.row === row && chan ? 'bg-white text-black group-data-[hl=true]/f:shadow-[inset_0_0_0_3px_var(--accent)]' : sel.row === row ? 'bg-[#26262f]' : 'bg-[#16161d]'}`} style={{ width: CH_W, boxShadow: ch.accent ? `inset 3px 0 0 ${ch.accent}` : undefined }}>
                         {ch.seasonal ? <SeasonIcon size={26} /> : <span className={`text-xl font-extrabold tabular-nums ${sel.row === row && chan ? 'text-black' : 'text-white/90'}`}>{ch.number}</span>}
-                        <span className="min-w-0 flex-1 text-sm font-semibold leading-tight" style={{ color: ch.accent }}><span className={ch.accent ? '' : sel.row === row && chan ? 'text-black' : 'text-white/65'}>{ch.name}</span></span>
+                        <span className="min-w-0 flex-1 text-sm font-semibold leading-tight" style={{ color: ch.accent }}><span className={ch.accent ? '' : sel.row === row && chan ? 'text-black' : 'text-white/75'}>{ch.name}</span></span>
                       </div>
                       <div className="relative" style={{ width: span }}>
-                        {slots.length === 0 && <div className="absolute inset-y-0 left-4 flex items-center text-sm text-white/40">Nothing to schedule: this channel has no playable content.</div>}
+                        {slots.length === 0 && <div className="absolute inset-y-0 left-4 flex items-center text-sm text-white/65">Nothing to schedule: this channel has no playable content.</div>}
                         {slots.map((s) => {
                           const left = Math.max(0, ((s.start - origin) / MIN) * PPM)
                           const right = Math.min(span, ((s.end - origin) / MIN) * PPM)
@@ -289,7 +289,7 @@ export function TVGuide({ server, sections, scope, tune, onLeave, onOpenInfo }: 
                               {/* The text stays pinned to the left edge of the visible guide while the block scrolls past, until the block is gone */}
                               <div className="sticky w-fit px-3" style={{ left: CH_W + 2, maxWidth: Math.min(Math.max(8, right - left - 4), 380) }}>
                                 <div className="flex items-center gap-1.5 truncate text-[0.98rem] font-bold">{s.start < origin && <span className="opacity-60">◂</span>}<span className="truncate">{s.title}</span></div>
-                                <div className={`truncate text-xs ${on ? 'text-black/60' : 'text-white/50'}`}>{s.sub}</div>
+                                <div className={`truncate text-xs ${on ? 'text-black/60' : 'text-white/70'}`}>{s.sub}</div>
                               </div>
                               {s.start <= now && now < s.end && <div className={`absolute inset-x-0 bottom-0 h-[3px] overflow-hidden rounded-b-lg ${on ? 'bg-black/20' : 'bg-white/10'}`}><div className="h-full bg-accent" style={{ width: `${((now - s.start) / (s.end - s.start)) * 100}%` }} /></div>}
                             </div>
@@ -303,7 +303,7 @@ export function TVGuide({ server, sections, scope, tune, onLeave, onOpenInfo }: 
             </div>
           </div>
         </Focusable>
-        <p className="mt-2 shrink-0 px-1 text-xs text-white/40">OK tunes a channel · hold OK for channel options · {settings.guideZap === 'sides' ? 'Left and Right change channels while watching · Up or Down for audio and volume' : 'Up and Down change channels while watching · Left or Right for audio and volume'}</p>
+        <p className="mt-2 shrink-0 px-1 text-xs text-white/65">OK tunes a channel · hold OK for channel options · {settings.guideZap === 'sides' ? 'Left and Right change channels while watching · Up or Down for audio and volume' : 'Up and Down change channels while watching · Left or Right for audio and volume'}</p>
       </>
     )
   }
@@ -324,7 +324,7 @@ export function TVGuide({ server, sections, scope, tune, onLeave, onOpenInfo }: 
       {menu && (
         <Layer onClose={() => setMenu(undefined)} scrim="bg-black/55 backdrop-blur-sm" className="absolute left-1/2 top-1/2 w-[min(380px,92vw)] -translate-x-1/2 -translate-y-1/2">
           <div className="pop overflow-hidden rounded-3xl bg-[#17171c]/95 p-2 shadow-[0_30px_80px_-10px_rgba(0,0,0,.9)] ring-1 ring-white/10">
-            <div className="px-3.5 pb-2 pt-3"><div className="truncate text-[1.02rem] font-bold">{menu.seasonal ? '' : `${menu.number} · `}{menu.name}</div><div className="text-sm text-white/55">{menu.seasonal ? 'Seasonal channel · built from this season’s list' : 'Channel options'}</div></div>
+            <div className="px-3.5 pb-2 pt-3"><div className="truncate text-[1.02rem] font-bold">{menu.seasonal ? '' : `${menu.number} · `}{menu.name}</div><div className="text-sm text-white/70">{menu.seasonal ? 'Seasonal channel · built from this season’s list' : 'Channel options'}</div></div>
             {!menu.seasonal && <MenuItem icon={<ListChecks size={20} />} label="Edit content" onEnter={() => { setEditing(menu.id); setMenu(undefined) }} />}
             {!menu.seasonal && userChannels.length > 1 && <MenuItem icon={<ArrowUpDown size={20} />} label="Change order" onEnter={() => { setReorder(menu.id); setMenu(undefined) }} />}
             <MenuItem icon={<Languages size={20} />} label="Preferences" onEnter={() => { setPrefsFor(menu); setMenu(undefined) }} />
@@ -360,14 +360,14 @@ function ReorderChannels({ channels, start, onClose, onSave }: { channels: Chann
   useEffect(() => { const t = setTimeout(() => setFocus(`ro-down-${start ?? ids[0]}`), 80); return () => clearTimeout(t) }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const arrow = (key: string, icon: React.ReactNode, label: string, off: boolean, onEnter: () => void) => (
     <Focusable focusKey={key} onEnter={off ? undefined : onEnter} title={label}>
-      <div className={`grid size-11 place-items-center rounded-full transition-colors ${off ? 'bg-white/5 text-white/25' : 'bg-white/12 group-hover/f:bg-white/20 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black'}`}>{icon}</div>
+      <div className={`grid size-11 place-items-center rounded-full transition-colors ${off ? 'bg-white/5 text-white/65' : 'bg-white/12 group-hover/f:bg-white/20 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black'}`}>{icon}</div>
     </Focusable>
   )
   return (
     <Layer onClose={onClose} scrim="bg-black/60 backdrop-blur-sm" className="absolute left-1/2 top-1/2 w-[min(520px,94vw)] -translate-x-1/2 -translate-y-1/2">
       <div className="pop rounded-3xl bg-[#17171c]/95 p-5 shadow-[0_30px_80px_-10px_rgba(0,0,0,.9)] ring-1 ring-white/10">
         <div className="text-lg font-bold">Change channel order</div>
-        <p className="mb-3 text-sm text-white/55">Use the arrows to move a channel, then save. Channels are numbered in this order.</p>
+        <p className="mb-3 text-sm text-white/70">Use the arrows to move a channel, then save. Channels are numbered in this order.</p>
         <div className="max-h-[56vh] space-y-1.5 overflow-y-auto pr-1 [scrollbar-width:none]">
           {ids.map((id, i) => (
             <div key={id} className="flex items-center gap-3 rounded-2xl bg-white/[0.06] py-1.5 pl-4 pr-2">
@@ -418,10 +418,10 @@ function Suggestions({ server, sections, existing, genres, onClose, onAdd }: { s
     <Layer onClose={onClose} scrim="bg-black/70 backdrop-blur-sm" className="absolute left-1/2 top-1/2 w-[min(720px,94vw)] -translate-x-1/2 -translate-y-1/2">
       <div className="pop max-h-[88vh] overflow-y-auto rounded-3xl bg-[#17171c]/95 p-6 shadow-[0_30px_80px_-10px_rgba(0,0,0,.9)] ring-1 ring-white/10">
         <div className="flex items-center gap-3 text-xl font-extrabold"><Sparkles className="text-accent" size={22} />Want some channels to start with?</div>
-        <p className="mt-1 text-sm text-white/55">Based on what you watch and the genres you picked. Untick any you don’t want.</p>
+        <p className="mt-1 text-sm text-white/70">Based on what you watch and the genres you picked. Untick any you don’t want.</p>
         <div className="mt-4">
-          {!list ? <div className="grid place-items-center py-10"><Loader2 className="animate-spin text-white/50" size={28} /></div>
-            : list.length === 0 ? <p className="py-8 text-center text-white/55">Nothing to suggest right now. You can add channels yourself.</p>
+          {!list ? <div className="grid place-items-center py-10"><Loader2 className="animate-spin text-white/70" size={28} /></div>
+            : list.length === 0 ? <p className="py-8 text-center text-white/70">Nothing to suggest right now. You can add channels yourself.</p>
             : list.map((s) => <CheckRow key={s.id} label={s.label} sub={s.hint} below on={on.has(s.id)} onEnter={() => toggle(s.id)} />)}
         </div>
         <div className="mt-5 flex gap-2.5">
@@ -447,13 +447,13 @@ function GuideDefaults({ onClose }: { onClose: () => void }) {
     <Layer onClose={onClose} scrim="bg-black/70 backdrop-blur-sm" className="absolute left-1/2 top-1/2 w-[min(720px,94vw)] -translate-x-1/2 -translate-y-1/2">
       <div className="pop max-h-[88vh] overflow-y-auto rounded-3xl bg-[#17171c]/95 p-6 shadow-[0_30px_80px_-10px_rgba(0,0,0,.9)] ring-1 ring-white/10">
         <div className="flex items-center gap-3 text-xl font-extrabold"><SlidersHorizontal className="text-accent" size={22} />Guide settings</div>
-        <p className="mt-1 text-sm text-white/55">Defaults for every channel. Each channel can override them from its options (hold OK on a channel).</p>
+        <p className="mt-1 text-sm text-white/70">Defaults for every channel. Each channel can override them from its options (hold OK on a channel).</p>
         <div className="mt-5 space-y-5">
           <div><div className="mb-2 font-bold">Subtitles</div><div className="flex gap-2"><Pill active={settings.guideSubs === 'off'} onEnter={() => update({ guideSubs: 'off' })}>Off</Pill><Pill active={settings.guideSubs === 'on'} onEnter={() => update({ guideSubs: 'on' })}>On</Pill></div></div>
           {settings.guideSubs === 'on' && <div><div className="mb-2 font-bold">Subtitle language</div>{langPills(settings.guideSubLang, (v) => update({ guideSubLang: v || 'en' }), 'English')}</div>}
-          <div><div className="mb-2 font-bold">Offer to fix loud or quiet programs</div><div className="flex gap-2"><Pill active={settings.guideLeveling} onEnter={() => update({ guideLeveling: true })}>On</Pill><Pill active={!settings.guideLeveling} onEnter={() => update({ guideLeveling: false })}>Off</Pill></div><p className="mt-2 text-sm text-white/50">Listens to each program in the background. If one needs more than 5 dB of change to sound right, a small prompt asks whether to adjust it; say Yes and that program keeps its new level. Nothing changes without asking. Turn it off and everything plays at its normal volume. Dolby and DTS sent straight to a receiver can’t be adjusted.</p></div>
-          <div><div className="mb-2 font-bold">Report long viewing to Plex (experimental)</div><div className="flex gap-2"><Pill active={settings.guideSession} onEnter={() => update({ guideSession: true })}>On</Pill><Pill active={!settings.guideSession} onEnter={() => update({ guideSession: false })}>Off</Pill></div><p className="mt-2 text-sm text-white/50">After 15 minutes on a program longer than 35 minutes, the guide tells Plex you are watching it, like any normal stream, in case the connection is being dropped for looking idle. Plex will show it as playing and may keep a resume position or history entry for that title. Off by default.</p></div>
-          <div><div className="mb-2 font-bold">Remote while watching</div><div className="flex gap-2"><Pill active={settings.guideZap !== 'sides'} onEnter={() => update({ guideZap: 'updown' })}>Up / Down change channel</Pill><Pill active={settings.guideZap === 'sides'} onEnter={() => update({ guideZap: 'sides' })}>Left / Right change channel</Pill></div><p className="mt-2 text-sm text-white/50">The other two arrows bring up the player controls.</p></div>
+          <div><div className="mb-2 font-bold">Offer to fix loud or quiet programs</div><div className="flex gap-2"><Pill active={settings.guideLeveling} onEnter={() => update({ guideLeveling: true })}>On</Pill><Pill active={!settings.guideLeveling} onEnter={() => update({ guideLeveling: false })}>Off</Pill></div><p className="mt-2 text-sm text-white/70">Listens to each program in the background. If one needs more than 5 dB of change to sound right, a small prompt asks whether to adjust it; say Yes and that program keeps its new level. Nothing changes without asking. Turn it off and everything plays at its normal volume. Dolby and DTS sent straight to a receiver can’t be adjusted.</p></div>
+          <div><div className="mb-2 font-bold">Report long viewing to Plex (experimental)</div><div className="flex gap-2"><Pill active={settings.guideSession} onEnter={() => update({ guideSession: true })}>On</Pill><Pill active={!settings.guideSession} onEnter={() => update({ guideSession: false })}>Off</Pill></div><p className="mt-2 text-sm text-white/70">After 15 minutes on a program longer than 35 minutes, the guide tells Plex you are watching it, like any normal stream, in case the connection is being dropped for looking idle. Plex will show it as playing and may keep a resume position or history entry for that title. Off by default.</p></div>
+          <div><div className="mb-2 font-bold">Remote while watching</div><div className="flex gap-2"><Pill active={settings.guideZap !== 'sides'} onEnter={() => update({ guideZap: 'updown' })}>Up / Down change channel</Pill><Pill active={settings.guideZap === 'sides'} onEnter={() => update({ guideZap: 'sides' })}>Left / Right change channel</Pill></div><p className="mt-2 text-sm text-white/70">The other two arrows bring up the player controls.</p></div>
           <div><div className="mb-2 font-bold">Audio language</div>{langPills(settings.guideAudioLang, (v) => update({ guideAudioLang: v }), 'Whatever the file plays by default')}</div>
         </div>
         <div className="mt-6"><Btn primary focusKey="gd-done" onEnter={onClose}>Done</Btn></div>
@@ -470,7 +470,7 @@ function Prefs({ channel, onChange, onClose }: { channel: Channel; onChange: (p:
     <Layer onClose={onClose} scrim="bg-black/70 backdrop-blur-sm" className="absolute left-1/2 top-1/2 w-[min(720px,94vw)] -translate-x-1/2 -translate-y-1/2">
       <div className="pop max-h-[88vh] overflow-y-auto rounded-3xl bg-[#17171c]/95 p-6 shadow-[0_30px_80px_-10px_rgba(0,0,0,.9)] ring-1 ring-white/10">
         <div className="flex items-center gap-3 text-xl font-extrabold"><Languages className="text-accent" size={22} />{channel.seasonal ? '' : `${channel.number} · `}{channel.name}: preferences</div>
-        <p className="mt-1 text-sm text-white/55">For example: an anime channel with Japanese audio and English subtitles, another with English audio and no subtitles. “Default” uses the guide settings.</p>
+        <p className="mt-1 text-sm text-white/70">For example: an anime channel with Japanese audio and English subtitles, another with English audio and no subtitles. “Default” uses the guide settings.</p>
         <div className="mt-5 space-y-5">
           <div><div className="mb-2 font-bold">Audio language</div>{langPills(p.audioLang, (v) => set({ audioLang: v }), 'Default')}</div>
           <div><div className="mb-2 font-bold">Subtitles</div>
@@ -494,11 +494,11 @@ function ProgramInfo({ server, slot, channel, now, onClose, onOpen, onTune, onOp
         <div className="flex gap-5">
           {slot.th && <img src={imageUrl(server, slot.th, 240, 360)} alt="" draggable={false} className="h-40 w-[6.6rem] shrink-0 rounded-xl bg-surface object-cover" />}
           <div className="min-w-0 flex-1">
-            <div className="text-xs font-bold uppercase tracking-[0.2em] text-white/45">{channel ? `${channel.seasonal ? '' : `${channel.number} · `}${channel.name}` : ''}</div>
+            <div className="text-xs font-bold uppercase tracking-[0.2em] text-white/65">{channel ? `${channel.seasonal ? '' : `${channel.number} · `}${channel.name}` : ''}</div>
             <div className="mt-1 text-2xl font-extrabold leading-tight">{slot.title}</div>
             {slot.sub && <div className="mt-0.5 text-white/70">{slot.sub}</div>}
-            <div className="mt-2 text-sm font-semibold text-white/55">{clock(slot.start)} – {clock(slot.end)} · {airing ? <span className="text-accent">On now · {until(slot.end - now)} left</span> : slot.start > now ? `Starts in ${until(slot.start - now)}` : 'Aired'}</div>
-            <p className="clamp-3 mt-3 text-[0.95rem] leading-relaxed text-white/65">{summary}</p>
+            <div className="mt-2 text-sm font-semibold text-white/70">{clock(slot.start)} – {clock(slot.end)} · {airing ? <span className="text-accent">On now · {until(slot.end - now)} left</span> : slot.start > now ? `Starts in ${until(slot.start - now)}` : 'Aired'}</div>
+            <p className="clamp-3 mt-3 text-[0.95rem] leading-relaxed text-white/75">{summary}</p>
           </div>
         </div>
         <div className="mt-5 flex flex-wrap gap-2.5">

@@ -31,7 +31,7 @@ export function UpdatePrompt() {
         <div className="min-w-0 flex-1">
           <div className="font-bold">{u.status === 'installing' ? 'Restarting…' : busy ? `Updating to ${u.version}` : `Version ${u.version} is ready`}</div>
           {!busy && splitNotes(u.notes).name && <p className="mt-1 text-sm font-semibold text-white/70">{splitNotes(u.notes).name}</p>}
-          {!busy && <p className="mt-1 text-xs text-white/40">You have {u.current}.</p>}
+          {!busy && <p className="mt-1 text-xs text-white/65">You have {u.current}.</p>}
         </div>
       </div>
       {busy

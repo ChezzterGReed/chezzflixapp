@@ -7,7 +7,7 @@ import { SORTS, type SortKey } from '../lib/plex'
 function Pill({ active, onEnter, children, title }: { active?: boolean; onEnter: () => void; children: React.ReactNode; title?: string }) {
   return (
     <Focusable onEnter={onEnter} title={title}>
-      <div className={`flex items-center gap-1.5 whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition-colors group-hover/f:bg-white/20 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black ${active ? 'bg-accent text-black' : 'bg-white/8 text-white/65'}`}>{children}</div>
+      <div className={`flex items-center gap-1.5 whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition-colors group-hover/f:bg-white/20 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black ${active ? 'bg-accent text-black' : 'bg-white/8 text-white/75'}`}>{children}</div>
     </Focusable>
   )
 }

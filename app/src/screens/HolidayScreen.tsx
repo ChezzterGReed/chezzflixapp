@@ -62,7 +62,7 @@ export function HolidayScreen({ server, sections, id, show, onBack, onPlayList, 
         {heist && <div className="mb-4 inline-flex items-center gap-2 rounded-full bg-accent px-3.5 py-1 text-[0.8rem] font-extrabold uppercase tracking-[0.16em] text-black"><Trophy size={14} />The Halloween Heist</div>}
         <h1 className="font-display text-[clamp(2.2rem,4.4vw,3.8rem)] uppercase leading-none tracking-[0.1em]">{title}</h1>
         <div className="mt-4 h-[3px] w-20 rounded-full bg-accent" />
-        <p className="mt-4 text-white/60">{sub}</p>
+        <p className="mt-4 text-white/70">{sub}</p>
         {!show && (
           <>
             <p className="mt-4 max-w-[40rem] text-[1.05rem] leading-relaxed text-white/75">Every {holidayName(id).replace(' Episodes', '').toLowerCase()} episode on your server, gathered from your shows. Pick a show to see its episodes and play them in order, or tune in to catch them live on their own channel.</p>
@@ -88,7 +88,7 @@ export function HolidayScreen({ server, sections, id, show, onBack, onPlayList, 
             })}
         </div>
       )}
-      {!show && shows && shows.length === 0 && <p className="py-16 text-white/55">No shows with {holidayName(id).toLowerCase()} on your server yet.</p>}
+      {!show && shows && shows.length === 0 && <p className="py-16 text-white/70">No shows with {holidayName(id).toLowerCase()} on your server yet.</p>}
 
       {show && (
         <div className="grid gap-x-4 gap-y-8 [grid-template-columns:repeat(auto-fill,minmax(var(--land-w),1fr))]">

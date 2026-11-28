@@ -45,7 +45,7 @@ export function Row({ title, items, server, variant = 'poster', onSelect, themed
     <FocusContext.Provider value={focusKey}>
       <section ref={ref} className="group/row relative mb-9">
         <h2 className={`${subtitle ? 'mb-0.5' : 'mb-3'} px-[var(--gutter)] text-[1.35rem] font-bold tracking-tight ${themed ? 'text-accent drop-shadow-[0_0_14px_var(--accent)]' : ''}`}>{themed && <SeasonIcon size={26} className="mr-2 inline-block -translate-y-0.5" />}{title}</h2>
-        {subtitle && <p className="mb-3 px-[var(--gutter)] text-sm text-white/45">{subtitle}</p>}
+        {subtitle && <p className="mb-3 px-[var(--gutter)] text-sm text-white/65">{subtitle}</p>}
         <div className="relative">
           <div ref={track} className="flex gap-4 overflow-x-auto px-[var(--gutter)] py-5 -my-5">
             {holiday && holidayEntries(holiday).map((e, idx) => <HolidayCard key={e.key} entry={e} row={holiday} server={server} onEnter={() => onHoliday?.(e.action)} onFocus={focusReveal} leftEdge={idx === 0} />)}

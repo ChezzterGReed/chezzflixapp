@@ -19,7 +19,7 @@ export function ResumePrompt({ server, item, onContinue, onRestart, onClose }: {
         {art && <div className="relative aspect-[16/6] overflow-hidden"><img src={imageUrl(server, art, 760, 285)} alt="" draggable={false} className="size-full object-cover" /><div className="absolute inset-0 bg-linear-to-t from-[#17171c] via-[#17171c]/30 to-transparent" /></div>}
         <div className={`p-6 ${art ? '-mt-10 relative' : ''}`}>
           <div className="truncate text-xl font-extrabold tracking-tight">{title}</div>
-          {sub && <div className="truncate text-sm text-white/60">{sub}</div>}
+          {sub && <div className="truncate text-sm text-white/70">{sub}</div>}
           <p className="mt-3 text-white/75">You stopped at <b className="text-white">{hms(item.viewOffset ?? 0)}</b>.</p>
           <div className="mt-5 flex flex-wrap gap-3">
             <Focusable focusKey="resume-continue" onEnter={onContinue} title="Continue">

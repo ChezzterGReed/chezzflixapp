@@ -58,7 +58,7 @@ export function TabBanner({ tab, server, visible, anime, picks: all, rotate, top
         <div className="fade-up max-w-xl min-w-0">
           <h1 className="font-display text-[clamp(2.8rem,5.2vw,4.8rem)] uppercase leading-none tracking-[0.12em]">{title}</h1>
           <div className="mt-4 h-[3px] w-20 rounded-full bg-accent" />
-          <p className="mt-4 text-[1.02rem] text-white/65">{look.tagline}</p>
+          <p className="mt-4 text-[1.02rem] text-white/75">{look.tagline}</p>
           <div className="mt-4 flex flex-wrap gap-2">
             {shown.map((s) => <span key={s.label} className={`rounded-full px-3.5 py-1.5 text-sm font-semibold ring-1 ${look.chip}`}><b className="font-extrabold tabular-nums">{s.value.toLocaleString()}</b> {s.label}</span>)}
             {tab === 'foryou' && topGenres.slice(0, 3).map((g) => <span key={g} className="rounded-full bg-white/10 px-3.5 py-1.5 text-sm font-semibold text-white/80 ring-1 ring-white/15">{g}</span>)}
@@ -88,7 +88,7 @@ export function TabBanner({ tab, server, visible, anime, picks: all, rotate, top
                 <Focusable focusKey="hero-another" onEnter={() => setI((x) => (x + 1) % picks.length)} onArrow={up} title="Next pick">
                   <div className="grid size-11 place-items-center rounded-full bg-white/15 transition-all duration-200 group-hover/f:bg-white/25 group-data-[hl=true]/f:scale-105 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black group-data-[hl=true]/f:shadow-[0_0_0_3px_var(--accent)]"><ArrowRight size={19} /></div>
                 </Focusable>
-                <span className="ml-1 text-sm font-semibold tabular-nums text-white/50">{(i % picks.length) + 1} / {picks.length}</span>
+                <span className="ml-1 text-sm font-semibold tabular-nums text-white/70">{(i % picks.length) + 1} / {picks.length}</span>
                 </>
               )}
             </div>

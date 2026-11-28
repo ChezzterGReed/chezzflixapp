@@ -109,7 +109,7 @@ function MRow({ idx, row, active, server, continueWide, onShow, onTitle, onUp, o
         <div className="flex h-[2.7rem] items-center px-[var(--mg)]">
           {onTitle
             ? <Focusable focusKey={`mtitle-${idx}`} onEnter={onTitle} title={row.title} onFocus={() => onShow(row.items[0], idx)} onArrow={(d) => { if (d === 'up' && idx === 0) return onUp() }}>
-                <div className="flex items-center gap-1.5 rounded-full px-4 py-1 text-[1.25rem] font-bold tracking-tight transition-colors group-hover/f:bg-white/15 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black">{themed && <SeasonIcon size={24} className="-translate-y-px" />}<span className={themed ? 'text-accent group-data-[hl=true]/f:text-black' : ''}>{row.title}</span>{row.seasonal && <span className="ml-1 text-[0.9rem] font-semibold text-white/55 group-data-[hl=true]/f:text-black/60">See all {row.seasonal.total}</span>}<span className="text-white/50 group-data-[hl=true]/f:text-black/60">›</span></div>
+                <div className="flex items-center gap-1.5 rounded-full px-4 py-1 text-[1.25rem] font-bold tracking-tight transition-colors group-hover/f:bg-white/15 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black">{themed && <SeasonIcon size={24} className="-translate-y-px" />}<span className={themed ? 'text-accent group-data-[hl=true]/f:text-black' : ''}>{row.title}</span>{row.seasonal && <span className="ml-1 text-[0.9rem] font-semibold text-white/70 group-data-[hl=true]/f:text-black/60">See all {row.seasonal.total}</span>}<span className="text-white/70 group-data-[hl=true]/f:text-black/60">›</span></div>
               </Focusable>
             : <h2 className={`flex items-center gap-1.5 px-4 text-[1.25rem] font-bold tracking-tight ${themed ? 'text-accent' : 'text-white/90'}`}>{themed && <SeasonIcon size={24} className="-translate-y-px" />}{row.title}</h2>}
         </div>
@@ -309,7 +309,7 @@ export function MinimalHome({ server, sections, anime, tab, hero, rows, rotate, 
             ? <div className="flex gap-4 px-[var(--mg)] pt-12">{Array.from({ length: 8 }, (_, i) => <div key={i} className="skeleton h-[var(--mh)] aspect-[2/3] shrink-0 rounded-2xl" />)}</div>
             : (
               <div className="transition-transform duration-[380ms] ease-out" style={{ transform: `translateY(calc(var(--mrow) * ${-active}))` }}>
-                {all.length === 0 && <p className="px-[var(--mg)] pt-10 text-white/60">Nothing to show here yet.</p>}
+                {all.length === 0 && <p className="px-[var(--mg)] pt-10 text-white/70">Nothing to show here yet.</p>}
                 {all.map((r, i) => (
                   <MRow key={r.id} onHoliday={onHoliday} idx={i} row={r} active={active} server={server} continueWide={continueWide}
                     onPick={pick} onShow={(it, ri) => { setSeen(it); setActive(ri) }} onUp={upFromFirstRow}

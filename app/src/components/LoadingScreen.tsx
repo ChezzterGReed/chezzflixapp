@@ -60,10 +60,10 @@ export function LoadingScreen({ visible }: { visible: boolean }) {
       <div className="load-glow absolute inset-x-0 bottom-0 h-[78%]" />
       <div className="relative z-10 grid h-full place-items-center">
         <div className="px-6 text-center">
-          <div className="mb-5 flex justify-center font-display text-[clamp(3rem,10vw,8rem)] uppercase leading-none tracking-[0.14em]">
+          <div className="mb-5 flex justify-center font-display text-[clamp(3rem,10vw,8rem)] uppercase leading-none tracking-[0.08em] [-webkit-text-stroke:0.035em_currentColor] [paint-order:stroke_fill]">
             <SwapText text={brand} id="loading" intro stagger={70} />
           </div>
-          <div key={i} className="fade-in h-5 text-sm tracking-wide text-white/50">{MESSAGES[i]}</div>
+          <div key={i} className="fade-in h-9 text-xl font-medium tracking-wide text-white/90">{MESSAGES[i]}</div>
         </div>
       </div>
     </div>

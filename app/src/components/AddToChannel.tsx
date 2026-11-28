@@ -62,7 +62,7 @@ export function AddToChannel({ server, items, channels, onSave, onClose }: Props
     <Layer onClose={step === 'choose' || step === 'done' ? onClose : () => setStep('choose')} scrim="bg-black/70 backdrop-blur-sm" className="absolute left-1/2 top-1/2 w-[min(620px,94vw)] -translate-x-1/2 -translate-y-1/2">
       <div className="pop max-h-[88vh] overflow-y-auto rounded-3xl bg-[#17171c]/95 p-6 shadow-[0_30px_80px_-10px_rgba(0,0,0,.9)] ring-1 ring-white/10">
         <div className="flex items-center gap-3">
-          <h2 className="flex-1 truncate text-xl font-extrabold tracking-tight">{title} <span className="font-semibold text-white/45">· {label}</span></h2>
+          <h2 className="flex-1 truncate text-xl font-extrabold tracking-tight">{title} <span className="font-semibold text-white/65">· {label}</span></h2>
           <Focusable onEnter={onClose} title="Close"><div className="grid size-9 place-items-center rounded-full transition-colors group-hover/f:bg-white/10 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black"><X size={18} /></div></Focusable>
         </div>
 
@@ -99,7 +99,7 @@ export function AddToChannel({ server, items, channels, onSave, onClose }: Props
 
         {step === 'done' && (
           <div className="mt-5 flex items-center gap-4"><span className="grid size-12 place-items-center rounded-full bg-accent text-black"><Check size={26} strokeWidth={3} /></span>
-            <div className="min-w-0 flex-1"><div className="font-bold">On “{added}”</div><div className="text-sm text-white/55">{note ? `${note}. ` : ''}It will appear in the TV Guide the next time you open it.</div></div>
+            <div className="min-w-0 flex-1"><div className="font-bold">On “{added}”</div><div className="text-sm text-white/70">{note ? `${note}. ` : ''}It will appear in the TV Guide the next time you open it.</div></div>
             <Btn primary focusKey="atc-done" onEnter={onClose}>Done</Btn></div>
         )}
       </div>

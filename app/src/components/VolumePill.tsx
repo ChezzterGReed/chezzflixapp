@@ -25,7 +25,7 @@ export function VolumePill({ note, gain, ids, active, onAct, hint }: { note: Not
     <div className="flex max-w-[min(780px,94vw)] items-center gap-4 rounded-3xl bg-black/75 px-5 py-3 text-sm font-semibold text-white shadow-xl ring-1 ring-white/10 backdrop-blur-md">
       <div className="min-w-0">
         <div className="tabular-nums">{text}</div>
-        {sub && <div className="mt-0.5 text-xs font-medium text-white/60">{sub}</div>}
+        {sub && <div className="mt-0.5 text-xs font-medium text-white/70">{sub}</div>}
       </div>
       {ids.length > 0 && (
         <span className="flex shrink-0 items-center gap-1.5">

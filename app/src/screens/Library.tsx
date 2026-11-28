@@ -232,7 +232,7 @@ export function Library({ server, token, section, onOpen, onShuffle, onBrowse, o
       <div className={`fade-up mb-8 flex flex-wrap items-start justify-between gap-x-6 gap-y-5 ${railOn ? 'mr-12' : ''}`}>
         <div>
           <h1 className="text-[2.6rem] font-extrabold tracking-[-0.03em]">{section.title}</h1>
-          <p className="mt-1 text-white/55">{loading && !items.length ? '\u00a0' : count}</p>
+          <p className="mt-1 text-white/70">{loading && !items.length ? '\u00a0' : count}</p>
           <div className="mt-4 flex flex-wrap gap-2">
             <Focusable onEnter={() => update({ unwatchedOnly: { ...settings.unwatchedOnly, [section.key]: !unwatched } })} title="Show unwatched only" leftToRail>
               <div className={`${toolBtn} ${unwatched ? 'bg-accent text-black' : 'bg-white/8 text-white/80'}`}>{unwatched ? <EyeOff size={15} /> : <Eye size={15} />}{unwatched ? 'Unwatched only' : 'All titles'}</div>
@@ -272,7 +272,7 @@ export function Library({ server, token, section, onOpen, onShuffle, onBrowse, o
         ))}
         {loading && win.last >= rowsTotal - 1 && Array.from({ length: items.length ? 6 : 18 }, (_, i) => <div key={'s' + i} className="skeleton aspect-[2/3] rounded-xl" />)}
       </div>
-      {!loading && items.length === 0 && <p className="py-16 text-white/55">{year ? `Nothing from ${year} here. Try another year.` : (unwatched ? 'Nothing unwatched here. You\'ve seen it all!' : 'This library is empty.')}</p>}
+      {!loading && items.length === 0 && <p className="py-16 text-white/70">{year ? `Nothing from ${year} here. Try another year.` : (unwatched ? 'Nothing unwatched here. You\'ve seen it all!' : 'This library is empty.')}</p>}
       <div ref={sentinel} className="h-px" />
       {sel.bar}
     </div>

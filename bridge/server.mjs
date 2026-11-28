@@ -182,6 +182,13 @@ http.createServer(async (req, res) => {
       return pipeFrom(part.key, req, res, req.method === 'HEAD')
     }
 
+    // The same playlist at an address that ends in .m3u (for apps that insist on a file name): /playlist/USER/PASS/playlist.m3u
+    const pl = url.pathname.match(/^\/playlist\/([^/]+)\/([^/]+)\/[^/]+\.m3u8?$/)
+    if (pl) {
+      if (!authed(decodeURIComponent(pl[1]), decodeURIComponent(pl[2]))) return send(res, 401, { error: 'unauthorized' })
+      return send(res, 200, m3u(await library(), base), 'audio/x-mpegurl')
+    }
+
     const isApi = url.pathname === '/player_api.php' || url.pathname === '/get.php' || url.pathname === '/xmltv.php'
     if (isApi) {
       if (!authed(q.get('username'), q.get('password'))) return send(res, 401, { user_info: { auth: 0 } })
@@ -203,7 +210,8 @@ http.createServer(async (req, res) => {
     }
     send(res, 404, { error: 'not found' })
   } catch (e) {
-    console.error(e.message)
-    if (!res.headersSent) send(res, 502, { error: 'Plex did not answer' }); else res.destroy()
+    const why = `${e.message}${e.cause?.code ? ` (${e.cause.code})` : ''}`
+    console.error(`[bridge] could not read Plex at ${PLEX}: ${why}`)
+    if (!res.headersSent) send(res, 502, { error: `The bridge could not get an answer from Plex at ${PLEX}: ${why}` }); else res.destroy()
   }
 }).listen(PORT, () => console.log(`Chezzflix Bridge on :${PORT}  (Xtream login: ${USER} / ${PASS})`))

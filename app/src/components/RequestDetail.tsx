@@ -12,7 +12,7 @@ const STATE_TEXT: Record<RequestState, string> = { none: '', pending: 'Requested
 function Pill({ children, onEnter, on, disabled }: { children: React.ReactNode; onEnter: () => void; on?: boolean; disabled?: boolean }) {
   return (
     <Focusable onEnter={() => !disabled && onEnter()}>
-      <div className={`whitespace-nowrap rounded-full px-5 py-2.5 text-[0.95rem] font-semibold transition-colors group-hover/f:bg-white/20 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black ${disabled ? 'bg-white/5 text-white/30' : on ? 'bg-accent text-black' : 'bg-white/10 text-white/70'}`}>{children}</div>
+      <div className={`whitespace-nowrap rounded-full px-5 py-2.5 text-[0.95rem] font-semibold transition-colors group-hover/f:bg-white/20 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black ${disabled ? 'bg-white/5 text-white/65' : on ? 'bg-accent text-black' : 'bg-white/10 text-white/70'}`}>{children}</div>
     </Focusable>
   )
 }
@@ -89,7 +89,7 @@ export function RequestDetail({ item, base, plexToken, tmdbKey, onClose }: Props
 
             {phase !== 'qr' && showSeasons && !requested && (
               <div className="mt-8">
-                <div className="mb-3 text-sm font-bold uppercase tracking-[0.18em] text-white/45">Seasons</div>
+                <div className="mb-3 text-sm font-bold uppercase tracking-[0.18em] text-white/65">Seasons</div>
                 <div className="flex flex-wrap gap-2.5">
                   <Pill on={picked === 'all'} onEnter={() => setPicked('all')}>{free.length === seasons.length ? 'All seasons' : 'All remaining'}</Pill>
                   {seasons.map((s) => (
@@ -106,7 +106,7 @@ export function RequestDetail({ item, base, plexToken, tmdbKey, onClose }: Props
                 <div className="pop flex items-center gap-4">
                   <span className="grid size-14 place-items-center rounded-full bg-accent text-black"><Check size={28} strokeWidth={3} /></span>
                   <div><div className="text-xl font-extrabold">{state === 'available' ? 'Available now' : state === 'processing' ? 'On its way' : 'Requested'}</div>
-                    <div className="text-white/60">{state === 'available' ? 'Look for it in your library.' : "It'll show up in your library once it's ready."}</div></div>
+                    <div className="text-white/70">{state === 'available' ? 'Look for it in your library.' : "It'll show up in your library once it's ready."}</div></div>
                 </div>
               ) : phase === 'qr' ? null : (
                 <>
@@ -117,7 +117,7 @@ export function RequestDetail({ item, base, plexToken, tmdbKey, onClose }: Props
                   </Focusable>
                   {note && <p className="mt-4 max-w-md text-red-300">{note}</p>}
                   <Focusable focusKey="request-phone" onEnter={() => { setWhy(undefined); setPhase('qr') }} title="Use my phone instead">
-                    <div className="mt-4 inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold text-white/55 transition-colors group-hover/f:text-white group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black"><Smartphone size={16} />Use my phone instead</div>
+                    <div className="mt-4 inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold text-white/70 transition-colors group-hover/f:text-white group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black"><Smartphone size={16} />Use my phone instead</div>
                   </Focusable>
                 </>
               )}
@@ -130,7 +130,7 @@ export function RequestDetail({ item, base, plexToken, tmdbKey, onClose }: Props
                   <div className="text-2xl font-extrabold tracking-tight">Finish on your phone</div>
                   <p className="mt-2 text-white/70">Scan this with your phone's camera. It opens this title on the request page — sign in with Plex and press Request.</p>
                   {why && <p className="mt-3 text-sm text-amber-200/80">{why}</p>}
-                  <p className="mt-3 break-all text-xs text-white/40">{url.replace(normalizeBase(base), new URL(normalizeBase(base)).host)}</p>
+                  <p className="mt-3 break-all text-xs text-white/65">{url.replace(normalizeBase(base), new URL(normalizeBase(base)).host)}</p>
                   <Focusable focusKey="request-qr-back" onEnter={() => setPhase('idle')} title="Back to request">
                     <div className="mt-5 inline-block rounded-full bg-white/12 px-5 py-2.5 text-sm font-semibold transition-colors group-hover/f:bg-white/25 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black">Back</div>
                   </Focusable>

@@ -15,7 +15,7 @@ export function TrendingBanner({ server, posters, count, loading }: { server: Pl
         <div className="fade-up max-w-xl">
           <h1 className="font-display text-[clamp(2.8rem,5.2vw,4.8rem)] uppercase leading-none tracking-[0.12em]">Trending</h1>
           <div className="mt-4 h-[3px] w-20 rounded-full bg-accent" />
-          <p className="mt-4 text-[1.02rem] text-white/65">
+          <p className="mt-4 text-[1.02rem] text-white/75">
             {loading ? 'Checking what everyone’s watching…' : count > 0 ? `${count} of this week’s most-watched titles are on your server.` : 'What’s popular right now, matched to your library.'}
           </p>
         </div>

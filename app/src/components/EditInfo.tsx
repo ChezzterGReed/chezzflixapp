@@ -21,7 +21,7 @@ function Field({ focusKey, label, value, onChange, placeholder, multiline, onSub
   const cls = 'w-full bg-transparent text-[1rem] font-medium outline-none placeholder:text-white/30'
   return (
     <div className="mb-4">
-      {label && <div className="mb-1.5 px-1 text-[0.72rem] font-bold uppercase tracking-[0.18em] text-white/45">{label}</div>}
+      {label && <div className="mb-1.5 px-1 text-[0.72rem] font-bold uppercase tracking-[0.18em] text-white/65">{label}</div>}
       <Focusable focusKey={focusKey} onEnter={() => el.current?.focus()} title={label ?? placeholder}>
         <div className="rounded-2xl bg-white/[0.07] px-4 py-3 ring-1 ring-white/10 transition-all group-data-[hl=true]/f:ring-2 group-data-[hl=true]/f:ring-accent">
           {multiline
@@ -43,10 +43,10 @@ function TagList({ id, title, hint, values, onChange, suggestions = [] }: { id: 
     .sort((a, b) => Number(b.toLowerCase().startsWith(q)) - Number(a.toLowerCase().startsWith(q)) || a.localeCompare(b)).slice(0, 8)
   return (
     <div className="mb-7">
-      <div className="mb-1 px-1 text-[0.72rem] font-bold uppercase tracking-[0.18em] text-white/45">{title}</div>
-      {hint && <div className="mb-2 px-1 text-sm text-white/40">{hint}</div>}
+      <div className="mb-1 px-1 text-[0.72rem] font-bold uppercase tracking-[0.18em] text-white/65">{title}</div>
+      {hint && <div className="mb-2 px-1 text-sm text-white/65">{hint}</div>}
       <div className="mb-3 flex flex-wrap gap-2">
-        {values.length === 0 && <span className="px-1 text-sm text-white/35">None</span>}
+        {values.length === 0 && <span className="px-1 text-sm text-white/65">None</span>}
         {values.map((v) => (
           <Focusable key={v} onEnter={() => onChange(values.filter((x) => x !== v))} title={`Remove ${v}`}>
             <div className="flex items-center gap-1.5 rounded-full bg-white/12 py-1.5 pl-3.5 pr-2.5 text-sm font-semibold transition-colors group-hover/f:bg-white/22 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black">{v}<X size={14} /></div>
@@ -59,7 +59,7 @@ function TagList({ id, title, hint, values, onChange, suggestions = [] }: { id: 
       </div>
       {offer.length > 0 && (
         <div className="-mt-1 flex flex-wrap gap-2">
-          {offer.map((s) => <Focusable key={s} onEnter={() => { onChange([...values, s]); setText('') }} title={`Add ${s}`}><div className="rounded-full bg-white/6 px-3 py-1 text-xs font-semibold text-white/65 transition-colors group-hover/f:bg-white/15 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black">+ {s}</div></Focusable>)}
+          {offer.map((s) => <Focusable key={s} onEnter={() => { onChange([...values, s]); setText('') }} title={`Add ${s}`}><div className="rounded-full bg-white/6 px-3 py-1 text-xs font-semibold text-white/75 transition-colors group-hover/f:bg-white/15 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black">+ {s}</div></Focusable>)}
         </div>
       )}
     </div>
@@ -79,7 +79,7 @@ function ImagePicker({ server, item, kind, onChanged }: { server: PlexServer; it
   const wide = kind === 'arts'
   return (
     <div>
-      <p className="mb-4 px-1 text-sm text-white/50">Pick one and it is used straight away. Plex keeps your choice when it refreshes the title.</p>
+      <p className="mb-4 px-1 text-sm text-white/70">Pick one and it is used straight away. Plex keeps your choice when it refreshes the title.</p>
       <div className="mb-5 flex items-start gap-2">
         <div className="flex-1"><Field focusKey="img-url" value={url} onChange={setUrl} placeholder="Add from a web address (https://…)" onSubmit={() => url.trim() && run(async () => { await addImageFromUrl(server, item, kind, url.trim()); setUrl('') })} /></div>
         <Btn focusKey="img-url-add" disabled={!url.trim() || busy} onEnter={() => run(async () => { await addImageFromUrl(server, item, kind, url.trim()); setUrl('') })}><Plus size={16} />Add</Btn>
@@ -87,8 +87,8 @@ function ImagePicker({ server, item, kind, onChanged }: { server: PlexServer; it
         <input ref={file} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) run(() => addImageFromFile(server, item, kind, f)) }} />
       </div>
       {error && <p className="mb-3 rounded-xl bg-red-500/15 px-4 py-2.5 text-sm text-red-200">{error}</p>}
-      {!list ? <div className="grid place-items-center py-16"><Loader2 className="animate-spin text-white/50" size={30} /></div>
-        : list.length === 0 ? <p className="py-10 text-center text-white/50">Plex has nothing to offer here yet. Add one above.</p>
+      {!list ? <div className="grid place-items-center py-16"><Loader2 className="animate-spin text-white/70" size={30} /></div>
+        : list.length === 0 ? <p className="py-10 text-center text-white/70">Plex has nothing to offer here yet. Add one above.</p>
         : (
           <div className={`grid gap-3 ${wide ? 'grid-cols-2' : 'grid-cols-4'} ${busy ? 'pointer-events-none opacity-60' : ''}`}>
             {list.map((c) => (
@@ -160,16 +160,16 @@ export function EditInfo({ server, item, onClose, onSaved }: Props) {
     <Layer onClose={close} className="absolute left-1/2 top-1/2 h-[min(720px,90vh)] w-[min(920px,95vw)] -translate-x-1/2 -translate-y-1/2">
       <div className="pop flex h-full overflow-hidden rounded-3xl bg-surface shadow-2xl ring-1 ring-white/10">
         <aside className="flex w-48 shrink-0 flex-col gap-1 border-r border-white/8 bg-black/20 p-4">
-          <div className="mb-3 px-2 pt-1"><div className="text-xs font-bold uppercase tracking-[0.2em] text-white/40">Edit</div><div className="mt-1 line-clamp-3 text-[0.95rem] font-bold leading-snug">{showing}</div></div>
+          <div className="mb-3 px-2 pt-1"><div className="text-xs font-bold uppercase tracking-[0.2em] text-white/65">Edit</div><div className="mt-1 line-clamp-3 text-[0.95rem] font-bold leading-snug">{showing}</div></div>
           {tabs.map(([id, label]) => (
             <Focusable key={id} focusKey={`edit-tab-${id}`} onEnter={() => setTab(id)} title={label}>
-              <div className={`rounded-xl px-3.5 py-3 text-[0.95rem] font-semibold transition-colors group-hover/f:bg-white/10 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black ${tab === id ? 'bg-accent/20 text-accent' : 'text-white/60'}`}>{label}</div>
+              <div className={`rounded-xl px-3.5 py-3 text-[0.95rem] font-semibold transition-colors group-hover/f:bg-white/10 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black ${tab === id ? 'bg-accent/20 text-accent' : 'text-white/70'}`}>{label}</div>
             </Focusable>
           ))}
         </aside>
         <div className="flex min-w-0 flex-1 flex-col">
           <div className="min-h-0 flex-1 overflow-y-auto p-6">
-            {!m ? (error ? <p className="text-red-200">{error}</p> : <div className="grid place-items-center py-24"><Loader2 className="animate-spin text-white/50" size={32} /></div>) : <>
+            {!m ? (error ? <p className="text-red-200">{error}</p> : <div className="grid place-items-center py-24"><Loader2 className="animate-spin text-white/70" size={32} /></div>) : <>
               {tab === 'details' && (
                 <>
                   <Field focusKey="edit-title" label="Title" value={fields.title} onChange={(v) => setFields((f) => ({ ...f, title: v }))} />

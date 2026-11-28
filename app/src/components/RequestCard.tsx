@@ -23,7 +23,7 @@ export function RequestCard({ item, onEnter, onFocus }: { item: RequestItem; onE
       </div>
       <div className="mt-2.5 px-0.5 opacity-70 transition-opacity group-data-[hl=true]/f:opacity-100 group-hover/f:opacity-100">
         <div className="truncate text-[0.95rem] font-semibold leading-tight">{item.title}</div>
-        <div className="mt-0.5 truncate text-[0.8rem] text-white/60">{[item.year, item.type === 'tv' ? 'Series' : 'Movie'].filter(Boolean).join(' · ')} · Not in your library</div>
+        <div className="mt-0.5 truncate text-[0.8rem] text-white/70">{[item.year, item.type === 'tv' ? 'Series' : 'Movie'].filter(Boolean).join(' · ')} · Not in your library</div>
       </div>
     </Focusable>
   )

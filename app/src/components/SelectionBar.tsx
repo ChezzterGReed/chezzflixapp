@@ -32,7 +32,7 @@ export function SelectionBar({ active, count, noun, actions, note, onCancel }: {
       {open && (
         <Layer onClose={() => setOpen(false)} scrim="bg-black/55 backdrop-blur-sm" className="absolute left-1/2 top-1/2 w-[min(400px,92vw)] -translate-x-1/2 -translate-y-1/2">
           <div className="pop overflow-hidden rounded-3xl bg-[#17171c]/95 p-2 shadow-[0_30px_80px_-10px_rgba(0,0,0,.9)] ring-1 ring-white/10">
-            <div className="px-3.5 pb-2 pt-3"><div className="text-[1.02rem] font-bold">{count} {noun} selected</div><div className="text-sm text-white/55">What would you like to do?</div></div>
+            <div className="px-3.5 pb-2 pt-3"><div className="text-[1.02rem] font-bold">{count} {noun} selected</div><div className="text-sm text-white/70">What would you like to do?</div></div>
             <div className="space-y-0.5">
               {actions.map((a) => (
                 <Focusable key={a.label} onEnter={a.disabled ? undefined : done(a.onEnter)} title={a.label}>

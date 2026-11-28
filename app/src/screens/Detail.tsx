@@ -29,7 +29,7 @@ import {
 function Pill({ children, onEnter, active, focusKey, onArrow }: { children: React.ReactNode; onEnter: () => void; active?: boolean; focusKey?: string; onArrow?: (d: 'left' | 'right' | 'up' | 'down') => boolean | void }) {
   return (
     <Focusable focusKey={focusKey} onEnter={onEnter} onArrow={onArrow} onFocus={(el) => reveal(el, { block: 'center' })}>
-      <div className={`whitespace-nowrap rounded-full px-5 py-2 text-[0.92rem] font-semibold transition-colors group-hover/f:bg-white/20 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black ${active ? 'bg-accent text-black' : 'bg-white/8 text-white/60'}`}>{children}</div>
+      <div className={`whitespace-nowrap rounded-full px-5 py-2 text-[0.92rem] font-semibold transition-colors group-hover/f:bg-white/20 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black ${active ? 'bg-accent text-black' : 'bg-white/8 text-white/70'}`}>{children}</div>
     </Focusable>
   )
 }
@@ -45,11 +45,11 @@ function SeasonSelect({ seasons, season, onPick, onArrow }: { seasons: PlexMedia
   const round = 'grid size-10 place-items-center rounded-full transition-colors group-hover/f:bg-white/20 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black'
   return (
     <>
-      <Focusable focusKey="season-prev" onEnter={() => step(-1)} onArrow={onArrow} title="Previous season"><div className={`${round} ${at > 0 ? 'bg-white/10' : 'bg-white/5 text-white/25'}`}><ChevronLeft size={20} /></div></Focusable>
+      <Focusable focusKey="season-prev" onEnter={() => step(-1)} onArrow={onArrow} title="Previous season"><div className={`${round} ${at > 0 ? 'bg-white/10' : 'bg-white/5 text-white/65'}`}><ChevronLeft size={20} /></div></Focusable>
       <Focusable focusKey="season-select" onEnter={() => setOpen(true)} onArrow={onArrow} title="Choose a season">
         <div className="flex items-center gap-2 whitespace-nowrap rounded-full bg-accent px-5 py-2 text-[0.92rem] font-semibold text-black transition-colors group-hover/f:bg-accent/85 group-data-[hl=true]/f:bg-white">{cur?.title ?? 'Seasons'}<ChevronDown size={16} /></div>
       </Focusable>
-      <Focusable focusKey="season-next" onEnter={() => step(1)} onArrow={onArrow} title="Next season"><div className={`${round} ${at >= 0 && at < seasons.length - 1 ? 'bg-white/10' : 'bg-white/5 text-white/25'}`}><ChevronRight size={20} /></div></Focusable>
+      <Focusable focusKey="season-next" onEnter={() => step(1)} onArrow={onArrow} title="Next season"><div className={`${round} ${at >= 0 && at < seasons.length - 1 ? 'bg-white/10' : 'bg-white/5 text-white/65'}`}><ChevronRight size={20} /></div></Focusable>
       {open && (
         <Layer onClose={() => { setOpen(false); setTimeout(() => setFocus('season-select'), 30) }} scrim="bg-black/60 backdrop-blur-sm" className="absolute left-1/2 top-1/2 w-[min(360px,92vw)] -translate-x-1/2 -translate-y-1/2">
           <div className="pop rounded-3xl bg-[#17171c]/95 p-2 shadow-[0_30px_80px_-10px_rgba(0,0,0,.9)] ring-1 ring-white/10">
@@ -82,12 +82,12 @@ function Episode({ ep, server, spoiler, onReveal, onRevealShow, onPlay, onRecap,
             </div>
             <div className="min-w-0 flex-1 py-1">
               <div className="flex items-baseline gap-3">
-                <span className="text-[0.85rem] font-bold tabular-nums text-white/45">{ep.index}</span>
+                <span className="text-[0.85rem] font-bold tabular-nums text-white/65">{ep.index}</span>
                 <h4 className="truncate text-[1.05rem] font-bold">{ep.title}</h4>
                 {isWatched(ep) && <Check size={16} className="shrink-0 text-accent" />}
-                <span className="ml-auto shrink-0 text-sm text-white/50">{p > 0 ? formatLeft(ep) : formatRuntime(ep.duration)}</span>
+                <span className="ml-auto shrink-0 text-sm text-white/70">{p > 0 ? formatLeft(ep) : formatRuntime(ep.duration)}</span>
               </div>
-              <p className={`clamp-3 mt-1.5 text-[0.92rem] leading-relaxed text-white/60 transition-all duration-500 ${spoiler ? 'select-none blur-[6px]' : ''}`}>{ep.summary}</p>
+              <p className={`clamp-3 mt-1.5 text-[0.92rem] leading-relaxed text-white/70 transition-all duration-500 ${spoiler ? 'select-none blur-[6px]' : ''}`}>{ep.summary}</p>
             </div>
           </div>
         </Focusable>
@@ -362,12 +362,12 @@ export function Detail({ ratingKey, server, token, focusEpisode, onClose, onPlay
               </div>
 
               <dl className="mt-8 grid max-w-[40rem] grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-[0.9rem]">
-                {cast.length > 0 && <><dt className="text-white/45">Starring</dt><dd className="text-white/80">{cast.slice(0, 4).map((c) => c.tag).join(', ')}</dd></>}
-                {(m.Genre?.length ?? 0) > 0 && <><dt className="text-white/45">Genres</dt><dd className="text-white/80">{m.Genre!.map((g) => g.tag).join(', ')}</dd></>}
-                {m.studio && <><dt className="text-white/45">Studio</dt><dd className="text-white/80">{m.studio}</dd></>}
+                {cast.length > 0 && <><dt className="text-white/65">Starring</dt><dd className="text-white/80">{cast.slice(0, 4).map((c) => c.tag).join(', ')}</dd></>}
+                {(m.Genre?.length ?? 0) > 0 && <><dt className="text-white/65">Genres</dt><dd className="text-white/80">{m.Genre!.map((g) => g.tag).join(', ')}</dd></>}
+                {m.studio && <><dt className="text-white/65">Studio</dt><dd className="text-white/80">{m.studio}</dd></>}
                 {(m.Collection?.length ?? 0) > 0 && (
                   <>
-                    <dt className="pt-1.5 text-white/45">Part of</dt>
+                    <dt className="pt-1.5 text-white/65">Part of</dt>
                     <dd className="flex flex-wrap gap-2">
                       {m.Collection!.map((c) => (
                         <Focusable key={c.tag} onEnter={() => onCollection(c.tag, m.librarySectionID)} title={c.tag}>
@@ -415,7 +415,7 @@ export function Detail({ ratingKey, server, token, focusEpisode, onClose, onPlay
                       {c.thumb && <img src={imageUrl(server, c.thumb, 160, 160)} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" onError={(e) => (e.currentTarget.style.display = 'none')} />}
                     </div>
                     <div className="mt-2 truncate text-sm font-semibold">{c.tag}</div>
-                    <div className="truncate text-xs text-white/45">{c.role}</div>
+                    <div className="truncate text-xs text-white/65">{c.role}</div>
                   </div>
                   </Focusable>
                 ))}
@@ -439,7 +439,7 @@ export function Detail({ ratingKey, server, token, focusEpisode, onClose, onPlay
           <Layer onClose={() => setAsk(undefined)} className="absolute left-1/2 top-1/2 w-[min(460px,92vw)] -translate-x-1/2 -translate-y-1/2">
             <div className="pop rounded-3xl bg-[#17171c]/95 p-6 shadow-[0_30px_80px_-10px_rgba(0,0,0,.9)] ring-1 ring-white/10">
               <div className="text-xl font-extrabold leading-snug tracking-tight">{q}</div>
-              <div className="mt-2 text-sm text-white/65">{detail}</div>
+              <div className="mt-2 text-sm text-white/75">{detail}</div>
               <div className="mt-5 flex gap-3">
                 <Focusable focusKey="ask-yes" onEnter={() => { setAsk(undefined); void yes() }} title="Yes">
                   <div className="rounded-full bg-white px-8 py-2.5 font-bold text-black transition-all group-data-[hl=true]/f:scale-105 group-data-[hl=true]/f:shadow-[0_0_0_3px_var(--accent)]">Yes</div>
@@ -457,7 +457,7 @@ export function Detail({ ratingKey, server, token, focusEpisode, onClose, onPlay
         <Layer onClose={() => setConfirmShow(false)} className="absolute left-1/2 top-1/2 w-[min(440px,92vw)] -translate-x-1/2 -translate-y-1/2">
           <div className="pop rounded-3xl bg-[#17171c]/95 p-6 shadow-[0_30px_80px_-10px_rgba(0,0,0,.9)] ring-1 ring-white/10">
             <div className="text-xl font-extrabold tracking-tight">Reveal the whole show?</div>
-            <div className="mt-2 text-sm text-white/65">This removes the spoiler blur from every episode of {m?.title}, for good. Other shows keep their blur.</div>
+            <div className="mt-2 text-sm text-white/75">This removes the spoiler blur from every episode of {m?.title}, for good. Other shows keep their blur.</div>
             <div className="mt-5 flex gap-3">
               <Focusable onEnter={() => { update({ spoilerFreeShows: { ...settings.spoilerFreeShows, [showKey]: true } }); setConfirmShow(false) }} title="Yes, reveal it all">
                 <div className="rounded-full bg-white px-6 py-2.5 font-bold text-black transition-all group-data-[hl=true]/f:scale-105 group-data-[hl=true]/f:shadow-[0_0_0_3px_var(--accent)]">Yes, reveal it all</div>
@@ -472,7 +472,7 @@ export function Detail({ ratingKey, server, token, focusEpisode, onClose, onPlay
       {picker?.anchor === 'modal' && (
         <Layer onClose={() => setPicker(undefined)} className="absolute left-1/2 top-1/2 w-[min(420px,92vw)] -translate-x-1/2 -translate-y-1/2">
           <div className="pop overflow-hidden rounded-3xl bg-[#17171c]/95 p-2 shadow-[0_30px_80px_-10px_rgba(0,0,0,.9)] ring-1 ring-white/10">
-            <div className="px-3.5 pb-2 pt-3"><div className="truncate text-[1.02rem] font-bold">{picker.title}</div><div className="text-sm text-white/55">Choose a version to play</div></div>
+            <div className="px-3.5 pb-2 pt-3"><div className="truncate text-[1.02rem] font-bold">{picker.title}</div><div className="text-sm text-white/70">Choose a version to play</div></div>
             <VersionRows prefix="vermodal" versions={picker.versions} onPick={pickVersion} />
           </div>
         </Layer>

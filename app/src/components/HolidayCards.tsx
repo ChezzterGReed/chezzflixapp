@@ -26,7 +26,7 @@ export function holidayEntries(row: HolidayRowData): { key: string; action: Holi
 function Deco({ id }: { id: HolidayId }) {
   if (id === 'halloween') return (
     <>
-      <svg aria-hidden viewBox="0 0 60 60" className="pointer-events-none absolute left-0 top-0 w-14 text-white/30" fill="none" stroke="currentColor" strokeWidth="1.200" strokeLinecap="round"><path d="M0 0L58 0M0 0L0 58M0 0L52 26M0 0L40 40M0 0L26 52M14 0Q12 12 0 14M28 0Q22 22 0 28M42 0Q32 32 0 42" /></svg>
+      <svg aria-hidden viewBox="0 0 60 60" className="pointer-events-none absolute left-0 top-0 w-14 text-white/65" fill="none" stroke="currentColor" strokeWidth="1.200" strokeLinecap="round"><path d="M0 0L58 0M0 0L0 58M0 0L52 26M0 0L40 40M0 0L26 52M14 0Q12 12 0 14M28 0Q22 22 0 28M42 0Q32 32 0 42" /></svg>
       <Pumpkin size={34} className="pointer-events-none absolute right-2 top-1.5 rotate-6 drop-shadow-lg" />
       <Ghost size={30} className="pointer-events-none absolute bottom-2 left-2 -rotate-6 drop-shadow-lg" />
       <Bat size={14} className="pointer-events-none absolute left-14 top-2 opacity-90" />
@@ -88,7 +88,7 @@ export function HolidayCard({ entry, row, server, minimal, focusKey, onEnter, on
           <div className="absolute inset-0 grid place-content-center justify-items-center gap-1.5 text-center">
             <div className="text-3xl font-extrabold leading-none">→</div>
             <div className="font-display text-[1.5rem] uppercase leading-none tracking-[0.1em]">Explore all</div>
-            <div className="text-[0.82rem] font-semibold text-white/65">{row.all.length} show{row.all.length === 1 ? '' : 's'}</div>
+            <div className="text-[0.82rem] font-semibold text-white/75">{row.all.length} show{row.all.length === 1 ? '' : 's'}</div>
           </div>
         )}
       </div>

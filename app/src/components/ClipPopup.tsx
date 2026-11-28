@@ -146,7 +146,7 @@ function NativeClip({ server, media, segments, heading, subheading, onClose, onF
           <div className="mt-4 flex items-center gap-4">
             <div className="min-w-0 flex-1">
               <div className="truncate text-xl font-bold">{heading}</div>
-              {subheading && <div className="truncate text-sm text-white/65">{subheading}</div>}
+              {subheading && <div className="truncate text-sm text-white/75">{subheading}</div>}
             </div>
             <Focusable focusKey="clip-mute" onEnter={() => setMuted((m) => !m)} title={muted ? 'Unmute' : 'Mute'}>
               <div className="grid size-11 place-items-center rounded-full bg-white/15 transition-colors group-hover/f:bg-white/30 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black">{muted ? <VolumeX size={20} /> : <Volume2 size={20} />}</div>
@@ -159,7 +159,7 @@ function NativeClip({ server, media, segments, heading, subheading, onClose, onF
 
         {/* Black cover: up while the clip loads, between recap clips, and when leaving */}
         <div className={`pointer-events-none absolute inset-0 grid place-items-center bg-black transition-opacity ease-in-out ${!lifted || cut || leaving ? 'opacity-100' : 'opacity-0'}`} style={{ transitionDuration: cut ? '380ms' : '500ms' }}>
-          {!lifted && !leaving && <Loader2 className="animate-spin text-white/40" size={40} />}
+          {!lifted && !leaving && <Loader2 className="animate-spin text-white/65" size={40} />}
         </div>
       </div>
     </Layer>
@@ -270,7 +270,7 @@ function WebClip({ server, media, segments, heading, subheading, onClose, onFini
         <div className="flex items-center gap-4 px-6 pb-5 pt-3">
           <div className="min-w-0 flex-1">
             <div className="truncate text-lg font-bold">{heading}</div>
-            {subheading && <div className="truncate text-sm text-white/55">{subheading}</div>}
+            {subheading && <div className="truncate text-sm text-white/70">{subheading}</div>}
           </div>
           <Focusable focusKey="clip-mute" onEnter={() => setMuted((m) => !m)} title={muted ? 'Unmute' : 'Mute'}>
             <div className="grid size-11 place-items-center rounded-full bg-white/10 transition-colors group-hover/f:bg-white/25 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black">{muted ? <VolumeX size={20} /> : <Volume2 size={20} />}</div>

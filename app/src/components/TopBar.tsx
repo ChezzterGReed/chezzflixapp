@@ -32,7 +32,7 @@ function goDown(id?: TopTab) {
 function Tab({ id, active, icon, label, onEnter, round }: { id: TopTab; active: boolean; icon?: ReactNode; label?: string; onEnter: () => void; round?: boolean }) {
   return (
     <Focusable focusKey={`mtab-${id}`} onEnter={onEnter} title={label ?? id} onArrow={(d) => { if (d === 'down') { goDown(id); return false } if (d === 'up') return false; if (d === 'left' && id === 'search') { setFocus('mprofile'); return false } }}>
-      <div className={`flex h-12 items-center justify-center gap-2 rounded-full text-[1.02rem] font-semibold transition-colors duration-200 group-hover/f:bg-white/15 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black ${round ? 'w-12' : 'px-6'} ${active ? 'bg-[color-mix(in_srgb,var(--accent)_45%,transparent)] text-white' : 'text-white/65'}`}>
+      <div className={`flex h-12 items-center justify-center gap-2 rounded-full text-[1.02rem] font-semibold transition-colors duration-200 group-hover/f:bg-white/15 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black ${round ? 'w-12' : 'px-6'} ${active ? 'bg-[color-mix(in_srgb,var(--accent)_45%,transparent)] text-white' : 'text-white/75'}`}>
         {icon}{label}
       </div>
     </Focusable>

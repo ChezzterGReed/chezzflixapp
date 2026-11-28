@@ -47,7 +47,7 @@ function RemoteCard({ item, extra, onEnter, onLongPress, selecting, checked }: {
       </div>
       <div className="mt-2.5 px-0.5 opacity-70 transition-opacity group-data-[hl=true]/f:opacity-100 group-hover/f:opacity-100">
         <div className="truncate text-[0.95rem] font-semibold leading-tight">{item.title}</div>
-        <div className="mt-0.5 truncate text-[0.8rem] text-white/60">{[item.year, item.type === 'show' ? 'Series' : 'Movie', extra].filter(Boolean).join(' · ')}</div>
+        <div className="mt-0.5 truncate text-[0.8rem] text-white/70">{[item.year, item.type === 'show' ? 'Series' : 'Movie', extra].filter(Boolean).join(' · ')}</div>
       </div>
     </Focusable>
   )
@@ -138,7 +138,7 @@ export function Watchlist({ server, token, sections, onOpen }: Props) {
       <div className="fade-up mb-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
         <div className="flex min-w-0 items-baseline gap-3">
           <h1 className="text-[2rem] font-extrabold leading-tight tracking-[-0.03em]">Watchlist</h1>
-          <span className="truncate text-[0.95rem] text-white/50">{items ? `${items.length} title${items.length === 1 ? '' : 's'} · hold OK on one for options` : ' '}</span>
+          <span className="truncate text-[0.95rem] text-white/70">{items ? `${items.length} title${items.length === 1 ? '' : 's'} · hold OK on one for options` : ' '}</span>
         </div>
         <div className="flex gap-2">
           {([['all', 'All'], ['movie', 'Movies'], ['show', 'TV Shows']] as const).map(([id, label], n) => (
@@ -174,9 +174,9 @@ export function Watchlist({ server, token, sections, onOpen }: Props) {
             </div>
           })}
       </div>
-      {items && items.length > 0 && activeGenre && shown.length === 0 && <p className="py-16 text-white/55">Nothing with that genre here.</p>}
-      {items && items.length > 0 && !items.some((x) => tab === 'all' || x.type === tab) && <p className="py-16 text-white/55">{tab === 'movie' ? 'No movies on your Watchlist.' : 'No TV shows on your Watchlist.'}</p>}
-      {items && items.length === 0 && <p className="py-16 text-white/55">{error ? "Couldn't load your Watchlist right now." : 'Nothing here yet. Open a movie or show and choose Watchlist to save it.'}</p>}
+      {items && items.length > 0 && activeGenre && shown.length === 0 && <p className="py-16 text-white/70">Nothing with that genre here.</p>}
+      {items && items.length > 0 && !items.some((x) => tab === 'all' || x.type === tab) && <p className="py-16 text-white/70">{tab === 'movie' ? 'No movies on your Watchlist.' : 'No TV shows on your Watchlist.'}</p>}
+      {items && items.length === 0 && <p className="py-16 text-white/70">{error ? "Couldn't load your Watchlist right now." : 'Nothing here yet. Open a movie or show and choose Watchlist to save it.'}</p>}
 
       {genreMenu && (
         <Layer onClose={() => { setGenreMenu(false); setTimeout(() => setFocus('wl-genre'), 30) }} scrim="bg-black/55 backdrop-blur-sm" className="absolute left-1/2 top-1/2 w-[min(380px,92vw)] -translate-x-1/2 -translate-y-1/2">
@@ -195,7 +195,7 @@ export function Watchlist({ server, token, sections, onOpen }: Props) {
       {menu && (
         <Layer onClose={() => setMenu(undefined)} scrim="bg-black/55 backdrop-blur-sm" className="absolute left-1/2 top-1/2 w-[min(380px,92vw)] -translate-x-1/2 -translate-y-1/2">
           <div className="pop overflow-hidden rounded-3xl bg-[#17171c]/95 p-2 shadow-[0_30px_80px_-10px_rgba(0,0,0,.9)] ring-1 ring-white/10 backdrop-blur-2xl">
-            <div className="px-3.5 pb-2 pt-3"><div className="truncate text-[1.02rem] font-bold">{menu.title}</div><div className="text-sm text-white/55">{[menu.year, menu.type === 'show' ? 'Series' : 'Movie'].filter(Boolean).join(' · ')}</div></div>
+            <div className="px-3.5 pb-2 pt-3"><div className="truncate text-[1.02rem] font-bold">{menu.title}</div><div className="text-sm text-white/70">{[menu.year, menu.type === 'show' ? 'Series' : 'Movie'].filter(Boolean).join(' · ')}</div></div>
             <div className="space-y-0.5">
               {onList && <MenuItem icon={<Info size={20} />} label="More info" onEnter={() => { setMenu(undefined); onOpen(onList) }} />}
               {!onList && canRequest && <MenuItem icon={<Plus size={20} />} label="Request" onEnter={() => request(menu)} />}
@@ -209,7 +209,7 @@ export function Watchlist({ server, token, sections, onOpen }: Props) {
         <Layer onClose={() => setConfirm(undefined)} scrim="bg-black/60" className="absolute left-1/2 top-1/2 w-[min(400px,92vw)] -translate-x-1/2 -translate-y-1/2">
           <div className="pop rounded-3xl bg-[#17171c]/95 p-6 shadow-[0_30px_80px_-10px_rgba(0,0,0,.9)] ring-1 ring-white/10 backdrop-blur-2xl">
             <div className="text-[1.1rem] font-bold">{confirm.length === 1 ? 'Remove from Watchlist?' : `Remove ${confirm.length} titles?`}</div>
-            <p className="mt-1.5 text-sm text-white/60">{confirm.length === 1 ? `“${confirm[0].title}” will be taken off your Plex Watchlist.` : `${confirm.length} titles will be taken off your Plex Watchlist.`}</p>
+            <p className="mt-1.5 text-sm text-white/70">{confirm.length === 1 ? `“${confirm[0].title}” will be taken off your Plex Watchlist.` : `${confirm.length} titles will be taken off your Plex Watchlist.`}</p>
             <div className="mt-5 flex gap-2.5">
               <Focusable focusKey="wl-no" onEnter={() => setConfirm(undefined)} title="No">
                 <div className="rounded-full bg-white/10 px-7 py-2.5 text-sm font-semibold transition-colors group-hover/f:bg-white/20 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black">No</div>
