@@ -269,10 +269,8 @@ export function MinimalHome({ server, sections, anime, tab, hero, rows, rotate, 
           <div className="mb-7 max-w-[min(820px,62vw)] px-[var(--mg)]">
            <div key={m.ratingKey} className="m-fade">
             {heroMode && m.newSeason && <div className="mb-3 inline-flex rounded-full bg-accent px-3.5 py-1 text-[0.8rem] font-extrabold uppercase tracking-[0.04em] text-white">New Season</div>}
-            {heroMode && m.holidaySlide && <div className="mb-3 inline-flex rounded-full bg-accent px-3.5 py-1 text-[0.8rem] font-extrabold uppercase tracking-[0.04em] text-black">{m.holidaySlide.label}</div>}
-            {heroMode && m.holidaySlide?.headline
-              ? <h1 className="mb-3 font-display text-[clamp(2.2rem,4.2vw,3.8rem)] uppercase leading-[1.02] tracking-[0.01em] drop-shadow-2xl">{m.holidaySlide.headline}</h1>
-              : logo
+            {heroMode && m.holidaySlide && <div className="mb-3 inline-flex rounded-full bg-accent px-3.5 py-1 text-[0.8rem] font-extrabold uppercase tracking-[0.04em] text-white [text-shadow:0_1px_2px_rgba(0,0,0,.4)]">{m.holidaySlide.label}</div>}
+            {logo
               ? <img src={imageUrl(server, logo, 800, 300)} alt={title} className="mb-4 max-h-32 max-w-[26rem] object-contain object-left drop-shadow-2xl" />
               : <h1 className={`mb-3 text-balance font-extrabold leading-[1.02] tracking-[-0.03em] drop-shadow-2xl ${long ? 'text-[clamp(2rem,3.6vw,3.4rem)]' : 'text-[clamp(2.4rem,4.6vw,4.4rem)]'}`}>{title}</h1>}
             {isEp && <div className="mb-1.5 text-[1.15rem] font-semibold text-white/90">{m.title}</div>}

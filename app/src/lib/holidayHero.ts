@@ -6,10 +6,10 @@ import { listsFor, matchList } from './seasonal'
 import { shuffled } from './session'
 import type { Season } from './settings'
 
-const WORDS: Record<HolidayId, { label: string; headline: (show: string) => string; movieLabel: string; moviesExplore: string; showsExplore: string }> = {
-  halloween: { label: 'Spooky Season', headline: (s) => `Celebrate spooky season with ${s}`, movieLabel: 'Spooky Season pick', moviesExplore: 'Explore', showsExplore: 'Explore' },
-  christmas: { label: 'Holiday Season', headline: (s) => `Unwrap the holidays with ${s}`, movieLabel: 'Holiday pick', moviesExplore: 'Explore', showsExplore: 'Explore' },
-  thanksgiving: { label: 'Thanksgiving', headline: (s) => `Give thanks with ${s}`, movieLabel: 'Thanksgiving pick', moviesExplore: 'Explore', showsExplore: 'Explore' },
+const WORDS: Record<HolidayId, { label: string; lead: string; movieLabel: string; moviesExplore: string; showsExplore: string }> = {
+  halloween: { label: 'Spooky Season', lead: 'Celebrate spooky season with', movieLabel: 'Spooky Season pick', moviesExplore: 'Explore', showsExplore: 'Explore' },
+  christmas: { label: 'Holiday Season', lead: 'Unwrap the holidays with', movieLabel: 'Holiday pick', moviesExplore: 'Explore', showsExplore: 'Explore' },
+  thanksgiving: { label: 'Thanksgiving', lead: 'Give thanks with', movieLabel: 'Thanksgiving pick', moviesExplore: 'Explore', showsExplore: 'Explore' },
 }
 
 export async function holidaySlides(server: PlexServer, sections: PlexSection[], season: Season): Promise<PlexMedia[]> {
@@ -45,7 +45,7 @@ export async function holidaySlides(server: PlexServer, sections: PlexSection[],
   const pick = pool[0]
   if (pick) {
     const m = await getMetadata(server, pick.key).catch(() => null)
-    if (m) out.push({ ...m, holidaySlide: { kind: 'show', holiday, label: w.label, headline: w.headline(pick.title), explore: w.showsExplore, showKey: pick.key } })
+    if (m) out.push({ ...m, holidaySlide: { kind: 'show', holiday, label: w.lead, explore: w.showsExplore, showKey: pick.key } })
   }
   return out
 }

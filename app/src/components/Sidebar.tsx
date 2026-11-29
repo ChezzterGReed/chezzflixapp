@@ -97,7 +97,7 @@ export function Sidebar({ sections, everySection, view, onNavigate, profileName,
               {season && avatarLogo && <SeasonIcon size={21} className="absolute right-0.5 top-0 drop-shadow" />}
             </span>
           </span>
-          <span className={`whitespace-nowrap font-display text-[1.4rem] leading-none tracking-[0.01em] transition-opacity duration-200 ${open ? 'opacity-100' : 'opacity-0'}`}><SwapText text={brand} id="sidebar" hold={!booted} /></span>
+          <span className={`whitespace-nowrap font-display text-[1.4rem] leading-none tracking-[0.01em] [-webkit-text-stroke:0.035em_currentColor] transition-opacity duration-200 ${open ? 'opacity-100' : 'opacity-0'}`}><SwapText text={brand} id="sidebar" hold={!booted} /></span>
         </div>
 
         <div className="space-y-1">
