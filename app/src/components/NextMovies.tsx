@@ -40,7 +40,7 @@ export function NextMovies({ server, media, onPlay, onClose }: { server: PlexSer
       <div data-nopause className="absolute inset-0 overflow-y-auto pb-16 pt-12">
         <div className="mb-8 flex items-start gap-4 px-[var(--gutter)]">
           <div className="min-w-0 flex-1">
-            <div className="text-sm font-bold uppercase tracking-[0.25em] text-white/70">Finished</div>
+            <div className="text-sm font-bold uppercase tracking-[0.06em] text-white/70">Finished</div>
             <h1 className="mt-1 truncate text-[2.4rem] font-extrabold tracking-[-0.03em]">{media.title}</h1>
             <p className="mt-1 text-white/70">What would you like to watch next?</p>
           </div>

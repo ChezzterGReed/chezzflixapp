@@ -111,7 +111,7 @@ export function ChannelEditor({ channel, server, sections, onChange, onClose }: 
   }
   useEffect(() => { const t = setTimeout(() => setFocus('ce-done'), 150); return () => clearTimeout(t) }, [])
 
-  const heading = (t: string) => <div className="mb-1 mt-5 px-1 text-[0.7rem] font-bold uppercase tracking-[0.2em] text-white/65">{t}</div>
+  const heading = (t: string) => <div className="mb-1 mt-5 px-1 text-[0.7rem] font-bold uppercase tracking-[0.06em] text-white/65">{t}</div>
   return (
     <Layer onClose={onClose} scrim="bg-black/70 backdrop-blur-sm" className="absolute left-1/2 top-1/2 flex max-h-[88vh] w-[min(700px,94vw)] -translate-x-1/2 -translate-y-1/2 flex-col">
       <div className="pop flex max-h-[88vh] flex-col overflow-hidden rounded-3xl bg-[#17171c]/95 shadow-[0_30px_80px_-10px_rgba(0,0,0,.9)] ring-1 ring-white/10">

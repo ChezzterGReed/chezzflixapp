@@ -21,7 +21,7 @@ function Field({ focusKey, label, value, onChange, placeholder, multiline, onSub
   const cls = 'w-full bg-transparent text-[1rem] font-medium outline-none placeholder:text-white/30'
   return (
     <div className="mb-4">
-      {label && <div className="mb-1.5 px-1 text-[0.72rem] font-bold uppercase tracking-[0.18em] text-white/65">{label}</div>}
+      {label && <div className="mb-1.5 px-1 text-[0.72rem] font-bold uppercase tracking-[0.06em] text-white/65">{label}</div>}
       <Focusable focusKey={focusKey} onEnter={() => el.current?.focus()} title={label ?? placeholder}>
         <div className="rounded-2xl bg-white/[0.07] px-4 py-3 ring-1 ring-white/10 transition-all group-data-[hl=true]/f:ring-2 group-data-[hl=true]/f:ring-accent">
           {multiline
@@ -43,7 +43,7 @@ function TagList({ id, title, hint, values, onChange, suggestions = [] }: { id: 
     .sort((a, b) => Number(b.toLowerCase().startsWith(q)) - Number(a.toLowerCase().startsWith(q)) || a.localeCompare(b)).slice(0, 8)
   return (
     <div className="mb-7">
-      <div className="mb-1 px-1 text-[0.72rem] font-bold uppercase tracking-[0.18em] text-white/65">{title}</div>
+      <div className="mb-1 px-1 text-[0.72rem] font-bold uppercase tracking-[0.06em] text-white/65">{title}</div>
       {hint && <div className="mb-2 px-1 text-sm text-white/65">{hint}</div>}
       <div className="mb-3 flex flex-wrap gap-2">
         {values.length === 0 && <span className="px-1 text-sm text-white/65">None</span>}
@@ -160,7 +160,7 @@ export function EditInfo({ server, item, onClose, onSaved }: Props) {
     <Layer onClose={close} className="absolute left-1/2 top-1/2 h-[min(720px,90vh)] w-[min(920px,95vw)] -translate-x-1/2 -translate-y-1/2">
       <div className="pop flex h-full overflow-hidden rounded-3xl bg-surface shadow-2xl ring-1 ring-white/10">
         <aside className="flex w-48 shrink-0 flex-col gap-1 border-r border-white/8 bg-black/20 p-4">
-          <div className="mb-3 px-2 pt-1"><div className="text-xs font-bold uppercase tracking-[0.2em] text-white/65">Edit</div><div className="mt-1 line-clamp-3 text-[0.95rem] font-bold leading-snug">{showing}</div></div>
+          <div className="mb-3 px-2 pt-1"><div className="text-xs font-bold uppercase tracking-[0.06em] text-white/65">Edit</div><div className="mt-1 line-clamp-3 text-[0.95rem] font-bold leading-snug">{showing}</div></div>
           {tabs.map(([id, label]) => (
             <Focusable key={id} focusKey={`edit-tab-${id}`} onEnter={() => setTab(id)} title={label}>
               <div className={`rounded-xl px-3.5 py-3 text-[0.95rem] font-semibold transition-colors group-hover/f:bg-white/10 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black ${tab === id ? 'bg-accent/20 text-accent' : 'text-white/70'}`}>{label}</div>

@@ -97,7 +97,7 @@ export function Sidebar({ sections, everySection, view, onNavigate, profileName,
               {season && avatarLogo && <SeasonIcon size={21} className="absolute right-0.5 top-0 drop-shadow" />}
             </span>
           </span>
-          <span className={`whitespace-nowrap font-display text-[1.4rem] leading-none tracking-[0.14em] transition-opacity duration-200 ${open ? 'opacity-100' : 'opacity-0'}`}><SwapText text={brand} id="sidebar" hold={!booted} /></span>
+          <span className={`whitespace-nowrap font-display text-[1.4rem] leading-none tracking-[0.01em] transition-opacity duration-200 ${open ? 'opacity-100' : 'opacity-0'}`}><SwapText text={brand} id="sidebar" hold={!booted} /></span>
         </div>
 
         <div className="space-y-1">
@@ -110,7 +110,7 @@ export function Sidebar({ sections, everySection, view, onNavigate, profileName,
 
         {/* Libraries scroll on their own so a long list never pushes the profile button off screen */}
         <div className="mt-6 flex min-h-0 flex-1 flex-col">
-          <div className={`mb-2 h-4 shrink-0 overflow-hidden whitespace-nowrap px-[18px] font-display text-[0.95rem] uppercase leading-4 tracking-[0.2em] text-white/85 transition-opacity duration-200 ${open ? 'opacity-100' : 'opacity-0'}`}>Libraries</div>
+          <div className={`mb-2 h-4 shrink-0 overflow-hidden whitespace-nowrap px-[18px] font-display text-[0.95rem] uppercase leading-4 tracking-[0.01em] text-white/85 transition-opacity duration-200 ${open ? 'opacity-100' : 'opacity-0'}`}>Libraries</div>
           <div className="min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-contain py-1">
             {listed.map((s) => (
               <NavItem key={s.key} focusKey={`nav-lib-${s.key}`} icon={s.type === 'movie' ? <Film size={22} /> : <Tv size={22} />} label={s.title} active={isLib(s.key)} onEnter={() => onNavigate({ type: 'library', section: s })} onLongPress={() => setScanMenu(s)} />
@@ -169,7 +169,7 @@ function LibraryPicker({ sections, shown, activeKey, onClose, onPick }: { sectio
   return (
     <Layer onClose={onClose} scrim="bg-black/60 backdrop-blur-sm" className="absolute left-1/2 top-1/2 w-[min(420px,92vw)] -translate-x-1/2 -translate-y-1/2">
       <div className="pop overflow-hidden rounded-3xl bg-[#17171c]/95 shadow-[0_30px_80px_-10px_rgba(0,0,0,.9)] ring-1 ring-white/10 backdrop-blur-2xl">
-        <div className="px-5 pb-2 pt-5 font-display text-[1.4rem] tracking-[0.12em]">LIBRARIES</div>
+        <div className="px-5 pb-2 pt-5 font-display text-[1.4rem] tracking-[0.01em]">LIBRARIES</div>
         <div className="max-h-[min(60vh,520px)] space-y-0.5 overflow-y-auto overscroll-contain p-2 pt-1">
           {sections.map((s) => (
             <Focusable key={s.key} focusKey={`pick-lib-${s.key}`} onEnter={() => onPick(s)} title={s.title}>

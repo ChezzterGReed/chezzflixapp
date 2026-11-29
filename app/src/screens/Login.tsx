@@ -101,7 +101,7 @@ export function Login({ onToken }: { onToken: (t: string) => void }) {
         {/* Android TV boxes usually have no web browser, so there the code on another device is the way in. */}
         {!ANDROID && (
           <>
-            <div className="my-8 flex items-center gap-4 text-xs font-semibold uppercase tracking-[0.2em] text-white/65"><i className="h-px flex-1 bg-white/10" />or<i className="h-px flex-1 bg-white/10" /></div>
+            <div className="my-8 flex items-center gap-4 text-xs font-semibold uppercase tracking-[0.06em] text-white/65"><i className="h-px flex-1 bg-white/10" />or<i className="h-px flex-1 bg-white/10" /></div>
 
             <Focusable focusKey="login-browser" onEnter={signInHere}>
               <div className="mx-auto inline-flex items-center gap-2.5 rounded-full bg-white/10 px-6 py-3.5 text-[0.98rem] font-semibold transition-all group-hover/f:bg-white/20 group-data-[hl=true]/f:scale-105 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black">

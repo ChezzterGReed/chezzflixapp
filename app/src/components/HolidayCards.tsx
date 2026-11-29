@@ -73,21 +73,21 @@ export function HolidayCard({ entry, row, server, minimal, focusKey, onEnter, on
         {s && <Deco id={row.id} />}
         {s && (
           <div className="absolute inset-0 grid place-content-center justify-items-center gap-1.5 px-4 text-center">
-            <div className="line-clamp-2 font-display text-[1.5rem] uppercase leading-[1.05] tracking-[0.08em] drop-shadow-lg">{s.title}</div>
+            <div className="line-clamp-2 font-display text-[1.5rem] uppercase leading-[1.05] tracking-[0.01em] drop-shadow-lg">{s.title}</div>
             <div className="text-[0.8rem] font-semibold text-white/70">{s.count} episodes</div>
           </div>
         )}
         {!s && entry.action.kind === 'tune' && (
           <div className="absolute inset-0 grid place-content-center justify-items-center gap-1.5 text-center">
             <Radio size={30} />
-            <div className="font-display text-[1.5rem] uppercase leading-none tracking-[0.1em]">Tune In</div>
+            <div className="font-display text-[1.5rem] uppercase leading-none tracking-[0.01em]">Tune In</div>
             <div className="text-[0.82rem] font-semibold opacity-75">Watch it live now</div>
           </div>
         )}
         {!s && entry.action.kind === 'all' && (
           <div className="absolute inset-0 grid place-content-center justify-items-center gap-1.5 text-center">
             <div className="text-3xl font-extrabold leading-none">→</div>
-            <div className="font-display text-[1.5rem] uppercase leading-none tracking-[0.1em]">Explore all</div>
+            <div className="font-display text-[1.5rem] uppercase leading-none tracking-[0.01em]">Explore all</div>
             <div className="text-[0.82rem] font-semibold text-white/75">{row.all.length} show{row.all.length === 1 ? '' : 's'}</div>
           </div>
         )}

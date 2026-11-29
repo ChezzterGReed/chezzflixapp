@@ -893,7 +893,7 @@ export function Player({ server, media, onClose: finishClose, onPlayNext, onSwit
       <div className={`pointer-events-none absolute inset-0 grid place-items-center bg-black/55 transition-opacity duration-300 ${paused && !trickUi && lifted && !closing && !error ? 'opacity-100' : 'opacity-0'}`}>
         <div className="flex flex-col items-center gap-3">
           <Pause size={64} fill="currentColor" className="drop-shadow-lg" />
-          <span className="text-sm font-bold uppercase tracking-[0.3em] text-white/70">Paused</span>
+          <span className="text-sm font-bold uppercase tracking-[0.06em] text-white/70">Paused</span>
         </div>
       </div>
 
@@ -956,7 +956,7 @@ export function Player({ server, media, onClose: finishClose, onPlayNext, onSwit
 
         {levelPanel !== null && (
           <div data-nopause data-menu onMouseEnter={() => clearTimeout(menuLeave.current)} onMouseLeave={() => { menuLeave.current = window.setTimeout(() => { setPanel(null); setLevelPanel(null) }, 1000) }} className="pop absolute bottom-32 right-24 w-[24rem] rounded-2xl bg-[#17171c]/95 p-2.5 shadow-2xl ring-1 ring-white/10 backdrop-blur-xl">
-            <div className="px-3 pb-1 pt-1.5 text-[0.68rem] font-bold uppercase tracking-[0.2em] text-white/65">Volume boost</div>
+            <div className="px-3 pb-1 pt-1.5 text-[0.68rem] font-bold uppercase tracking-[0.06em] text-white/65">Volume boost</div>
             {levelRows.map((r, i) => (
               <div key={r.label} onMouseEnter={() => setLevelPanel(i)} className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 transition-colors ${levelPanel === i ? 'bg-white text-black' : 'hover:bg-white/10'}`}>
                 <button onClick={() => { setLevelPanel(i); r.act() }} className="min-w-0 flex-1 text-left"><span className="block text-sm font-bold">{r.label}</span><span className={`block truncate text-xs ${levelPanel === i ? 'text-black/55' : 'text-white/65'}`}>{r.hint}</span></button>
@@ -976,7 +976,7 @@ export function Player({ server, media, onClose: finishClose, onPlayNext, onSwit
 
         {morePanel !== null && (
           <div data-nopause data-menu className="pop absolute bottom-32 right-8 w-[24rem] max-w-[92vw] rounded-2xl bg-[#17171c]/95 p-2.5 shadow-2xl ring-1 ring-white/10 backdrop-blur-xl">
-            <div className="px-3 pb-1 pt-1.5 text-[0.68rem] font-bold uppercase tracking-[0.2em] text-white/65">More</div>
+            <div className="px-3 pb-1 pt-1.5 text-[0.68rem] font-bold uppercase tracking-[0.06em] text-white/65">More</div>
             {moreRows.map((r, i) => (
               <div key={r.label} onMouseEnter={() => setMorePanel(i)} className={`rounded-xl px-3 py-2.5 transition-colors ${morePanel === i ? 'bg-white text-black' : 'hover:bg-white/10'}`}>
                 <div className="flex items-center gap-3">
@@ -993,7 +993,7 @@ export function Player({ server, media, onClose: finishClose, onPlayNext, onSwit
 
         {stylePanel !== null && (
           <div data-nopause data-menu className="pop absolute bottom-32 right-8 w-[22rem] max-w-[92vw] rounded-2xl bg-[#17171c]/95 p-2.5 shadow-2xl ring-1 ring-white/10 backdrop-blur-xl">
-            <div className="px-3 pb-1 pt-1.5 text-[0.68rem] font-bold uppercase tracking-[0.2em] text-white/65">Subtitle style</div>
+            <div className="px-3 pb-1 pt-1.5 text-[0.68rem] font-bold uppercase tracking-[0.06em] text-white/65">Subtitle style</div>
             {styleRows.map((r, i) => (
               <div key={r.key} onMouseEnter={() => setStylePanel(i)} className={`flex items-center gap-3 rounded-xl px-3 py-2.5 transition-colors ${stylePanel === i ? 'bg-white text-black' : 'hover:bg-white/10'}`}>
                 <span className="flex-1 text-sm font-bold">{r.label}</span>
@@ -1011,7 +1011,7 @@ export function Player({ server, media, onClose: finishClose, onPlayNext, onSwit
             {[{ t: 'Audio', rows: audio },
               { t: 'Subtitles', rows: [{ id: -1, label: 'Off', on: activeSub === null }, ...subs, { id: -2, label: 'Subtitle style…', on: false }] }].map((c, col) => (
               <div key={c.t} className="min-w-0 flex-1 max-h-[min(60vh,28rem)] overflow-y-auto overscroll-contain [scrollbar-width:thin]">
-                <div className="px-3 pb-1 pt-1 text-[0.68rem] font-bold uppercase tracking-[0.2em] text-white/65">{c.t}</div>
+                <div className="px-3 pb-1 pt-1 text-[0.68rem] font-bold uppercase tracking-[0.06em] text-white/65">{c.t}</div>
                 {c.rows.map((r, idx) => (
                   <button key={r.id} ref={panel.col === col && panel.idx === idx ? (el) => el?.scrollIntoView({ block: 'nearest' }) : undefined} onClick={() => choose(col as 0 | 1, idx)}
                     className={`flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm font-semibold transition-colors hover:bg-white/10 ${panel.col === col && panel.idx === idx ? 'bg-white text-black hover:bg-white' : ''}`}>

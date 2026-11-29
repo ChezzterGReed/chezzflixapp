@@ -494,7 +494,7 @@ function ProgramInfo({ server, slot, channel, now, onClose, onOpen, onTune, onOp
         <div className="flex gap-5">
           {slot.th && <img src={imageUrl(server, slot.th, 240, 360)} alt="" draggable={false} className="h-40 w-[6.6rem] shrink-0 rounded-xl bg-surface object-cover" />}
           <div className="min-w-0 flex-1">
-            <div className="text-xs font-bold uppercase tracking-[0.2em] text-white/65">{channel ? `${channel.seasonal ? '' : `${channel.number} · `}${channel.name}` : ''}</div>
+            <div className="text-xs font-bold uppercase tracking-[0.06em] text-white/65">{channel ? `${channel.seasonal ? '' : `${channel.number} · `}${channel.name}` : ''}</div>
             <div className="mt-1 text-2xl font-extrabold leading-tight">{slot.title}</div>
             {slot.sub && <div className="mt-0.5 text-white/70">{slot.sub}</div>}
             <div className="mt-2 text-sm font-semibold text-white/70">{clock(slot.start)} – {clock(slot.end)} · {airing ? <span className="text-accent">On now · {until(slot.end - now)} left</span> : slot.start > now ? `Starts in ${until(slot.start - now)}` : 'Aired'}</div>

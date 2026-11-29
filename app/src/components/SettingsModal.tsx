@@ -60,20 +60,20 @@ function TextField({ value, onChange, placeholder, suffix }: { value: string; on
   return (
     <Focusable onEnter={() => input.current?.focus()}>
       <div className={`flex items-center rounded-xl bg-white/8 px-4 py-3 transition-colors focus-within:bg-white/12 group-hover/f:bg-white/12 group-data-[hl=true]/f:bg-white/15 ${ring}`}>
-        <span className="relative inline-block min-w-[3ch] text-xl font-extrabold tracking-[0.12em]">
+        <span className="relative inline-block min-w-[3ch] text-xl font-extrabold tracking-[0.04em]">
           <span aria-hidden className="invisible whitespace-pre">{value || placeholder}</span>
           <input ref={input} value={value} maxLength={12} placeholder={placeholder} spellCheck={false} autoCapitalize="characters"
             onChange={(e) => onChange(cleanBrand(e.target.value))}
             onKeyDown={(e) => { if (e.key === 'Enter' || e.key === 'Escape') { e.stopPropagation(); e.currentTarget.blur() } else if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') e.stopPropagation() }}
             className="absolute inset-0 w-full bg-transparent outline-none placeholder:text-white/25" />
         </span>
-        {suffix && <span className="text-xl font-extrabold tracking-[0.12em] text-white/65">{suffix}</span>}
+        {suffix && <span className="text-xl font-extrabold tracking-[0.04em] text-white/65">{suffix}</span>}
       </div>
     </Focusable>
   )
 }
 
-const Heading = ({ children }: { children: ReactNode }) => <div className="mb-1 mt-5 px-4 text-[0.68rem] font-bold uppercase tracking-[0.2em] text-white/65 first:mt-0">{children}</div>
+const Heading = ({ children }: { children: ReactNode }) => <div className="mb-1 mt-5 px-4 text-[0.68rem] font-bold uppercase tracking-[0.06em] text-white/65 first:mt-0">{children}</div>
 
 // ---------------- panels ----------------
 function Appearance({ profileName, profileThumb }: { profileName: string; profileThumb?: string }) {
@@ -612,7 +612,7 @@ function About({ server }: { server: PlexServer }) {
           <span className="rounded-full bg-white/12 px-5 py-2.5 text-sm font-semibold">{copied ? 'Copied' : 'Copy'}</span>
         </Row>
       )}
-      <Row label="Install on another TV" hint="Open the Downloader app on a Fire TV, Shield or Onn and type this code"><span className="rounded-xl bg-white/10 px-4 py-2 font-mono text-lg font-extrabold tracking-[0.2em]">2090862</span></Row>
+      <Row label="Install on another TV" hint="Open the Downloader app on a Fire TV, Shield or Onn and type this code"><span className="rounded-xl bg-white/10 px-4 py-2 font-mono text-lg font-extrabold tracking-[0.06em]">2090862</span></Row>
       <p className="px-4 pt-2 text-sm text-white/65">Chezzflix checks for updates when it opens and installs them only when you say so.</p>
     </>
   )

@@ -14,7 +14,7 @@ function AllLibraries({ all, hidden, onToggle, onOpen, onClose }: { all: PlexSec
   return (
     <Layer onClose={onClose} scrim="bg-black/60 backdrop-blur-sm" className="absolute left-1/2 top-1/2 w-[min(520px,92vw)] -translate-x-1/2 -translate-y-1/2">
       <div className="pop overflow-hidden rounded-3xl bg-[#17171c]/95 shadow-[0_30px_80px_-10px_rgba(0,0,0,.9)] ring-1 ring-white/10">
-        <div className="px-6 pb-1 pt-5 font-display text-[1.4rem] tracking-[0.12em]">ALL LIBRARIES</div>
+        <div className="px-6 pb-1 pt-5 font-display text-[1.4rem] tracking-[0.01em]">ALL LIBRARIES</div>
         <p className="px-6 pb-2 text-sm text-white/70">Choose which libraries are listed. OK switches one on or off; the arrow opens it.</p>
         <div className="max-h-[min(55vh,480px)] space-y-1 overflow-y-auto overscroll-contain p-3 pt-1">
           {all.map((s) => {

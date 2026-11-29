@@ -89,7 +89,7 @@ export function RequestDetail({ item, base, plexToken, tmdbKey, onClose }: Props
 
             {phase !== 'qr' && showSeasons && !requested && (
               <div className="mt-8">
-                <div className="mb-3 text-sm font-bold uppercase tracking-[0.18em] text-white/65">Seasons</div>
+                <div className="mb-3 text-sm font-bold uppercase tracking-[0.06em] text-white/65">Seasons</div>
                 <div className="flex flex-wrap gap-2.5">
                   <Pill on={picked === 'all'} onEnter={() => setPicked('all')}>{free.length === seasons.length ? 'All seasons' : 'All remaining'}</Pill>
                   {seasons.map((s) => (

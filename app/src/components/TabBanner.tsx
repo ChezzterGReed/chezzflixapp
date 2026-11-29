@@ -56,7 +56,7 @@ export function TabBanner({ tab, server, visible, anime, picks: all, rotate, top
 
       <div className="relative flex items-end justify-between gap-8 px-[var(--gutter)]">
         <div className="fade-up max-w-xl min-w-0">
-          <h1 className="font-display text-[clamp(2.8rem,5.2vw,4.8rem)] uppercase leading-none tracking-[0.12em]">{title}</h1>
+          <h1 className="font-display text-[clamp(2.8rem,5.2vw,4.8rem)] uppercase leading-none tracking-[0.01em]">{title}</h1>
           <div className="mt-4 h-[3px] w-20 rounded-full bg-accent" />
           <p className="mt-4 text-[1.02rem] text-white/75">{look.tagline}</p>
           <div className="mt-4 flex flex-wrap gap-2">
@@ -70,7 +70,7 @@ export function TabBanner({ tab, server, visible, anime, picks: all, rotate, top
             <div className="relative aspect-video overflow-hidden rounded-2xl bg-surface shadow-[0_24px_60px_-12px_rgba(0,0,0,.85)] ring-1 ring-white/15">
               <img src={imageUrl(server, backdropPath(m), 960, 540)} alt="" draggable={false} className="absolute inset-0 size-full object-cover" />
               <div className="absolute inset-0 bg-linear-to-t from-black/90 via-black/25 to-transparent" />
-              <div className="absolute left-4 top-3 rounded-full bg-black/55 px-3 py-1 text-[0.7rem] font-bold uppercase tracking-[0.18em] text-white/85">{m.newSeason ? 'New season' : tab === 'foryou' ? 'Top match' : 'Spotlight'}</div>
+              <div className="absolute left-4 top-3 rounded-full bg-black/55 px-3 py-1 text-[0.7rem] font-bold uppercase tracking-[0.06em] text-white/85">{m.newSeason ? 'New season' : tab === 'foryou' ? 'Top match' : 'Spotlight'}</div>
               <div className="absolute inset-x-4 bottom-6">
                 <div className="truncate text-xl font-extrabold">{m.title}</div>
                 <Meta m={m} />

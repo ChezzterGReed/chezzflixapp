@@ -405,7 +405,7 @@ export function ChannelPlayer({ server, channels, start, onClose, onIdle }: Prop
         {/* Tuning / error cover: just the word in the middle; the program's details stay in the banner below, the same before and after the picture loads */}
         <div className={`pointer-events-none absolute inset-0 grid place-items-center bg-black transition-opacity duration-300 ${(status === 'playing' || softHold) && !leaving ? 'opacity-0' : 'opacity-100'}`}>
           {status === 'tuning' && !leaving && (
-            <div className="text-center"><Loader2 className="mx-auto animate-spin text-white/70" size={44} /><div className="mt-4 text-sm uppercase tracking-[0.3em] text-white/70">Tuning</div></div>
+            <div className="text-center"><Loader2 className="mx-auto animate-spin text-white/70" size={44} /><div className="mt-4 text-sm uppercase tracking-[0.06em] text-white/70">Tuning</div></div>
           )}
           {status === 'error' && !leaving && (
             <div className="max-w-md -translate-y-10 text-center"><TriangleAlert className="mx-auto text-amber-300" size={44} />
@@ -423,7 +423,7 @@ export function ChannelPlayer({ server, channels, start, onClose, onIdle }: Prop
           <div className="flex items-end gap-6">
             <div className="grid min-w-[5.5rem] place-items-center rounded-2xl px-4 py-3 text-center" style={{ background: ch.accent ? hexA(ch.accent, 0.3) : 'rgba(255,255,255,.15)' }}>{ch.seasonal ? <SeasonIcon size={34} /> : <div className="text-3xl font-extrabold leading-none tabular-nums">{ch.number}</div>}</div>
             <div className="min-w-0 flex-1">
-              <div className="text-sm font-bold uppercase tracking-[0.2em] text-white/70">{ch.name}</div>
+              <div className="text-sm font-bold uppercase tracking-[0.06em] text-white/70">{ch.name}</div>
               <div className="truncate text-3xl font-extrabold tracking-tight">{slot?.title ?? '—'}</div>
               {slot?.sub && <div className="truncate text-lg text-white/70">{slot.sub}</div>}
             </div>
@@ -443,7 +443,7 @@ export function ChannelPlayer({ server, channels, start, onClose, onIdle }: Prop
             <div data-nopause className="pop flex gap-2 rounded-2xl bg-[#17171c]/95 p-3 shadow-2xl ring-1 ring-white/10 backdrop-blur-xl">
               {([['Audio', tracks.filter((t) => t.type === 'audio')], ['Subtitles', tracks.filter((t) => t.type === 'sub')]] as const).map(([name, list]) => (
                 <div key={name} className="min-w-0 flex-1">
-                  <div className="px-3 pb-1 pt-1 text-[0.68rem] font-bold uppercase tracking-[0.2em] text-white/65">{name}</div>
+                  <div className="px-3 pb-1 pt-1 text-[0.68rem] font-bold uppercase tracking-[0.06em] text-white/65">{name}</div>
                   <div className="max-h-[40vh] overflow-y-auto overscroll-contain">
                     {name === 'Subtitles' && (
                       <Focusable onEnter={() => pickTrack('off')} title="Subtitles off">
@@ -460,14 +460,14 @@ export function ChannelPlayer({ server, channels, start, onClose, onIdle }: Prop
                 </div>
               ))}
               <div className="w-48 shrink-0">
-                <div className="px-3 pb-1 pt-1 text-[0.68rem] font-bold uppercase tracking-[0.2em] text-white/65">Volume</div>
+                <div className="px-3 pb-1 pt-1 text-[0.68rem] font-bold uppercase tracking-[0.06em] text-white/65">Volume</div>
                 <Focusable onEnter={() => { if (!settings.guideLeveling) level.rescan(); update({ guideLeveling: !settings.guideLeveling }); setTracksOpen(false); flash() }} title="Audio scan">
                   <div className="rounded-lg px-3 py-2.5 text-sm font-semibold transition-colors group-hover/f:bg-white/10 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black"><div className="flex items-center gap-2"><span className="flex-1">Audio scan</span><span className="text-xs font-bold">{settings.guideLeveling ? 'On' : 'Off'}</span></div><div className="mt-0.5 text-[0.7rem] font-medium opacity-60">{settings.guideLeveling ? 'OK turns it off' : 'OK scans this program'}</div></div>
                 </Focusable>
                 {settings.guideLeveling && (
                   <div className="px-3 pt-2.5">
                     <Focusable onEnter={() => { level.rescan(); if (typeof level.boost === 'number') level.setBoost('auto'); level.remeasure(); setTracksOpen(false); flash() }} title="Redo scan"><div className="mb-2 flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition-colors group-hover/f:bg-white/10 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black"><RotateCw size={15} />Redo scan</div></Focusable>
-                    <div className="pb-1 text-[0.68rem] font-bold uppercase tracking-[0.2em] text-white/65">Boost</div>
+                    <div className="pb-1 text-[0.68rem] font-bold uppercase tracking-[0.06em] text-white/65">Boost</div>
                     <div className="flex items-center gap-1.5">
                       <Focusable onEnter={() => nudge(-1)} title="Quieter by 1 dB"><div className="grid size-9 place-items-center rounded-full bg-white/12 text-lg font-bold transition-colors group-hover/f:bg-white/25 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black">−</div></Focusable>
                       <span className="min-w-[3.6rem] text-center text-sm font-bold tabular-nums">{dbLabel(boostNow)}</span>

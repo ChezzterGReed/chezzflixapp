@@ -76,7 +76,7 @@ export function RecapNudge({ server, target, prev, days, onSkip, onNever, onPlay
       {stage === 'card' && (
         <div className="fade-in fixed inset-0 z-[77] grid place-items-center bg-black text-center">
           <div>
-            <div className="text-sm font-bold uppercase tracking-[0.35em] text-white/70">Now Playing</div>
+            <div className="text-sm font-bold uppercase tracking-[0.06em] text-white/70">Now Playing</div>
             <div className="mt-4 text-[2.4rem] font-extrabold tracking-tight">{showName}</div>
             <div className="mt-1 text-xl text-white/70">{episodeLabel(target)} · {target.title}</div>
           </div>

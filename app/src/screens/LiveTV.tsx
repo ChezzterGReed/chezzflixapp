@@ -139,7 +139,7 @@ export function LiveTV() {
   return (
     <div className={`px-[var(--gutter)] pb-24 ${minimal ? 'pt-1' : 'pt-8'}`}>
       <div className="mb-3 flex items-center gap-5">
-        <div className="flex items-baseline gap-3"><h1 className="font-display text-[1.7rem] uppercase leading-none tracking-[0.14em]">Live TV</h1><span className="whitespace-nowrap text-sm text-white/65">{note}</span></div>
+        <div className="flex items-baseline gap-3"><h1 className="font-display text-[1.7rem] uppercase leading-none tracking-[0.01em]">Live TV</h1><span className="whitespace-nowrap text-sm text-white/65">{note}</span></div>
         {live.channels.length > 0 && (
           <Focusable focusKey="live-category" onEnter={() => setMenu(true)} title="Choose a category" className="ml-auto shrink-0">
             <div className="flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-[0.95rem] font-semibold transition-colors group-hover/f:bg-white/20 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black"><span className="max-w-[12rem] truncate">{group || 'All channels'}</span><ChevronDown size={17} /></div>

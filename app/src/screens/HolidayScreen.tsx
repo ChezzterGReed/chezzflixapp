@@ -59,8 +59,8 @@ export function HolidayScreen({ server, sections, id, show, onBack, onPlayList, 
       {heist && <div className={`pointer-events-none absolute inset-x-0 ${up} -z-10 h-[560px] bg-[linear-gradient(135deg,rgba(20,45,110,.55),transparent_60%)]`} />}
       <BackButton onBack={onBack} />
       <div className="fade-up mb-8">
-        {heist && <div className="mb-4 inline-flex items-center gap-2 rounded-full bg-accent px-3.5 py-1 text-[0.8rem] font-extrabold uppercase tracking-[0.16em] text-black"><Trophy size={14} />The Halloween Heist</div>}
-        <h1 className="font-display text-[clamp(2.2rem,4.4vw,3.8rem)] uppercase leading-none tracking-[0.1em]">{title}</h1>
+        {heist && <div className="mb-4 inline-flex items-center gap-2 rounded-full bg-accent px-3.5 py-1 text-[0.8rem] font-extrabold uppercase tracking-[0.06em] text-black"><Trophy size={14} />The Halloween Heist</div>}
+        <h1 className="font-display text-[clamp(2.2rem,4.4vw,3.8rem)] uppercase leading-none tracking-[0.01em]">{title}</h1>
         <div className="mt-4 h-[3px] w-20 rounded-full bg-accent" />
         <p className="mt-4 text-white/70">{sub}</p>
         {!show && (
@@ -96,7 +96,7 @@ export function HolidayScreen({ server, sections, id, show, onBack, onPlayList, 
             : eps.map((m) => (
               <div key={m.ratingKey} data-grid-cell data-rk={m.ratingKey} className="relative [--land-w:100%]">
                 <LandscapeCard m={m} server={server} onEnter={() => eps && onPlayList(eps, m)} onFocus={(el) => reveal(el)} />
-                {heist && <span className="pointer-events-none absolute left-2.5 top-2.5 z-10 inline-flex items-center gap-1 rounded-full bg-accent px-2.5 py-0.5 text-[0.66rem] font-extrabold uppercase tracking-[0.14em] text-black shadow"><Trophy size={11} />Heist</span>}
+                {heist && <span className="pointer-events-none absolute left-2.5 top-2.5 z-10 inline-flex items-center gap-1 rounded-full bg-accent px-2.5 py-0.5 text-[0.66rem] font-extrabold uppercase tracking-[0.04em] text-black shadow"><Trophy size={11} />Heist</span>}
               </div>
             ))}
         </div>
