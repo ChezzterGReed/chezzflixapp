@@ -120,8 +120,6 @@ function Frost() {
       <div aria-hidden className="pointer-events-none fixed inset-x-0 bottom-0 z-[5] h-[26vh] bg-linear-to-t from-[#7dd3fc]/[.15] via-[#7dd3fc]/[.05] to-transparent" />
       <FrostCorner className="top-0" style={{ left: 'var(--rail)' }} />
       <FrostCorner className="top-0 right-0 -scale-x-100" />
-      <FrostCorner className="bottom-0 right-0 -scale-100" />
-      <FrostCorner className="bottom-0 -scale-y-100" style={{ left: 'var(--rail)' }} />
     </>
   )
 }
