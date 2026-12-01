@@ -119,6 +119,8 @@ export function LivePlayer({ channels, start, onClose }: Props) {
       if ((e.event === 'end' && e.reason === 4) || e.event === 'error') recover(`player ${e.message ?? ''}`.trim())
     }).then((u) => { if (dead) u(); else { off = u; setListening(true) } })
     mpvSet('volume', 100).catch(() => {}); mpvSet('mute', false).catch(() => {})
+    // Nothing left over from what was watched before (volume-leveling filters, speed, audio delay) may touch a channel: a stale filter chain gives silence and sudden loud pops.
+    mpvSet('af', '').catch(() => {}); mpvSet('speed', 1).catch(() => {}); mpvSet('audio-delay', 0).catch(() => {}); if (!isAndroid) mpvSet('aid', 'auto').catch(() => {}); mpvSet('sid', 'no').catch(() => {})
     return () => {
       dead = true; off?.()
       mpvCmd('stop').catch(() => {})
