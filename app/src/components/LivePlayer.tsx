@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Captions, Check, Loader2, TriangleAlert } from 'lucide-react'
+import { Captions, Check, Loader2, Star, TriangleAlert } from 'lucide-react'
 import { useInputMode } from '../lib/input'
 import { Layer } from './Layer'
 import { Focusable } from './Focusable'
@@ -20,7 +20,7 @@ const clock = (t: number) => new Date(t).toLocaleTimeString([], { hour: 'numeric
 
 /** Full-screen viewing of a Live TV channel: Up / Down (or Left / Right, per the Guide setting) flip channels, number keys jump, OK shows what's on. */
 export function LivePlayer({ channels, start, onClose }: Props) {
-  const { settings } = useSettings()
+  const { settings, update } = useSettings()
   useLive()   // (re-reads what's on when the guide arrives)
   const inputMode = useInputMode()
   const [mode, setMode] = useState<'pending' | 'native' | 'web'>('pending')
@@ -33,6 +33,7 @@ export function LivePlayer({ channels, start, onClose }: Props) {
   const [why, setWhy] = useState('')
   const [digits, setDigits] = useState('')
   const [tracksOpen, setTracksOpen] = useState(false)
+  const [sel, setSel] = useState(0)   // which button on the banner the remote is on: 0 favorite, 1 audio & subtitles
   const [tracks, setTracks] = useState<MpvTrack[]>([])
   const [, tick] = useState(0)
   const seq = useRef(0)
@@ -44,6 +45,7 @@ export function LivePlayer({ channels, start, onClose }: Props) {
   const video = useRef<HTMLVideoElement>(null)
   const hls = useRef<{ destroy: () => void } | null>(null)
   const nativeOn = useRef(false)
+  const vid = useRef<HTMLVideoElement | null>(null)
   const bannerTimer = useRef(0)
   const loadWatch = useRef(0)
   const recovering = useRef(0)
@@ -78,13 +80,16 @@ export function LivePlayer({ channels, start, onClose }: Props) {
       if (modeRef.current === 'native') {
         setMediaInfo({ title: ch.name })
         if (!isAndroid) { await mpvSet('stream-lavf-o', LIVE_NET).catch(() => {}); await mpvSet('user-agent', ch.ua || DEFAULT_UA).catch(() => {}); await mpvSet('referrer', ch.referrer ?? '').catch(() => {}) }
+        if (my !== seq.current) return   // (closed, or flipped to another channel, while the settings were going in)
         await mpvCmd('loadfile', ch.url, 'replace', '-1', 'pause=no')
       } else {
         const v = video.current
         if (!v) return
+        vid.current = v
         hls.current?.destroy(); hls.current = null
         if (!v.canPlayType('application/vnd.apple.mpegurl') && /\.m3u8(\?|$)/i.test(ch.url)) {
           const Hls = (await import('hls.js')).default
+          if (my !== seq.current) return
           if (!Hls.isSupported()) throw new Error('unsupported')
           let netTries = 0, mediaTries = 0
           const h = new Hls({ maxBufferLength: 20, liveSyncDurationCount: 3 }); hls.current = h
@@ -133,7 +138,7 @@ export function LivePlayer({ channels, start, onClose }: Props) {
     }, 5000)
     return () => clearInterval(t)
   }, [mode, status, recover])
-  useEffect(() => () => { clearTimeout(loadWatch.current); clearTimeout(recovering.current); clearTimeout(bannerTimer.current); clearTimeout(digitTimer.current); hls.current?.destroy(); seq.current++ }, [])
+  useEffect(() => () => { clearTimeout(loadWatch.current); clearTimeout(recovering.current); clearTimeout(bannerTimer.current); clearTimeout(digitTimer.current); hls.current?.destroy(); seq.current++; const v = vid.current; if (v) { v.pause(); v.removeAttribute('src'); v.load() } }, [])
 
   // Tune whenever the channel changes (after a short settle), once the engine is chosen.
   useEffect(() => {
@@ -173,11 +178,21 @@ export function LivePlayer({ channels, start, onClose }: Props) {
     return () => window.removeEventListener('keydown', h)
   }, [flash])
 
-  const close = () => { if (leaving) return; setLeaving(true); setTimeout(() => onClose(idxRef.current), 300) }
+  const close = () => {
+    if (leaving) return
+    setLeaving(true); seq.current++   // (nothing more gets tuned from here on)
+    clearTimeout(loadWatch.current); clearTimeout(recovering.current)
+    if (modeRef.current === 'native') mpvCmd('stop').catch(() => {}); else { hls.current?.destroy(); hls.current = null; vid.current?.pause() }   // the picture stops now, not when the screen is gone
+    setTimeout(() => onClose(idxRef.current), 300)
+  }
   const openTracks = useCallback(() => {
     setCtl(false); flash()
     mpvTracks().then((t) => { setTracks(t.filter((x) => x.type === 'audio' || x.type === 'sub')); setTracksOpen(true) }).catch(() => {})
   }, [flash])
+  const isFav = settings.liveFavs.includes(ch.id)
+  const toggleFav = () => { update({ liveFavs: isFav ? settings.liveFavs.filter((x) => x !== ch.id) : [...settings.liveFavs, ch.id] }); flash() }
+  const hasTracks = mode === 'native' && status === 'playing'
+  const activate = (n: number) => { if (n === 0) toggleFav(); else openTracks() }
   const pickTrack = (t: MpvTrack | 'off') => {
     if (t === 'off') mpvSet('sid', 'no').catch(() => {})
     else mpvSet(t.type === 'audio' ? 'aid' : 'sid', t.id).catch(() => {})
@@ -191,11 +206,15 @@ export function LivePlayer({ channels, start, onClose }: Props) {
       <div className="absolute inset-0" onMouseMove={(e) => { const t = Date.now(), d = Math.abs(e.clientX - ptr.current.x) + Math.abs(e.clientY - ptr.current.y); ptr.current = { x: e.clientX, y: e.clientY }; if (d > 4 && t - lastMove.current > 500) { lastMove.current = t; flash() } }}>
         {mode === 'web' && <video ref={video} playsInline className="absolute inset-0 size-full bg-black object-contain" onPlaying={() => { clearTimeout(loadWatch.current); fails.current = 0; setStatus('playing'); flash() }} onEnded={() => recover('ended')} onError={() => recover('video')} />}
         <Focusable focusKey="live-surface" title="Channel"
-          onEnter={() => { if (banner && status === 'playing' && mode === 'native' && inputMode === 'key') openTracks(); else flash() }}
+          onEnter={() => { if (ctlRef.current) activate(sel); else if (banner && inputMode === 'key') { setSel(0); setCtl(true); flash() } else flash() }}
           onArrow={(raw) => {
             const vert = settings.guideZap !== 'sides'
             const flipAxis = vert ? raw === 'up' || raw === 'down' : raw === 'left' || raw === 'right'
-            if (!flipAxis) { flash(); if (ctlRef.current) openTracks(); else setCtl(true); return false }
+            if (!flipAxis) {
+              flash()
+              if (!ctlRef.current) { setSel(0); setCtl(true) } else setSel((n) => Math.max(0, Math.min(hasTracks ? 1 : 0, n + (raw === 'left' || raw === 'up' ? -1 : 1))))
+              return false
+            }
             setCtl(false); flip(raw === 'up' || raw === 'left' ? -1 : 1); return false
           }}
           className="absolute inset-0">
@@ -228,8 +247,9 @@ export function LivePlayer({ channels, start, onClose }: Props) {
               {onNow && <div className="mt-2 h-1 max-w-xl overflow-hidden rounded-full bg-white/20"><div className="h-full rounded-full bg-accent" style={{ width: `${pct}%` }} /></div>}
               {onNext && <div className="mt-2 truncate text-lg text-white/70">Next · {clock(onNext.s)} · {onNext.t}</div>}
             </div>
-            {mode === 'native' && status === 'playing' && (
-              <button onClick={openTracks} className={`${banner ? 'pointer-events-auto' : 'pointer-events-none'} flex shrink-0 items-center gap-2 rounded-full px-4 py-2.5 text-sm font-semibold transition ${inputMode === 'key' && ctl ? 'scale-105 bg-white text-black' : 'bg-white/15 hover:bg-white/25'}`}><Captions size={18} />Audio & subtitles{inputMode === 'key' && ctl && <span className="rounded bg-black/10 px-1.5 text-xs font-bold">OK</span>}</button>
+            <button onClick={toggleFav} className={`${banner ? 'pointer-events-auto' : 'pointer-events-none'} flex shrink-0 items-center gap-2 rounded-full px-4 py-2.5 text-sm font-semibold transition ${inputMode === 'key' && ctl && sel === 0 ? 'scale-105 bg-white text-black' : 'bg-white/15 hover:bg-white/25'}`}><Star size={18} className={isFav ? 'fill-current' : ''} />{isFav ? 'Favorite' : 'Add to favorites'}{inputMode === 'key' && ctl && sel === 0 && <span className="rounded bg-black/10 px-1.5 text-xs font-bold">OK</span>}</button>
+            {hasTracks && (
+              <button onClick={openTracks} className={`${banner ? 'pointer-events-auto' : 'pointer-events-none'} flex shrink-0 items-center gap-2 rounded-full px-4 py-2.5 text-sm font-semibold transition ${inputMode === 'key' && ctl && sel === 1 ? 'scale-105 bg-white text-black' : 'bg-white/15 hover:bg-white/25'}`}><Captions size={18} />Audio & subtitles{inputMode === 'key' && ctl && sel === 1 && <span className="rounded bg-black/10 px-1.5 text-xs font-bold">OK</span>}</button>
             )}
             {onNow && <div className="shrink-0 text-right text-sm text-white/70">{clock(onNow.s)} – {clock(onNow.e)}<div className="text-xs">{Math.max(0, Math.round((onNow.e - at) / 60000))} min left</div></div>}
           </div>
