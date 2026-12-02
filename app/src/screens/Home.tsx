@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { setFocus } from '@noriginmedia/norigin-spatial-navigation'
+import { setFocus, getCurrentFocusKey } from '@noriginmedia/norigin-spatial-navigation'
 import { Hero, HeroSkeleton } from '../components/Hero'
 import { MinimalHome } from './MinimalHome'
 import { useMinimal } from '../lib/layout'
@@ -171,7 +171,8 @@ export function Home({ server, sections, token, profileName, refreshKey, watchKe
   }, [rows, activeTab])
 
   useEffect(() => {
-    if (hero?.length && !focusedOnce.current) { focusedOnce.current = true; setTimeout(() => setFocus('hero-play'), 60) }
+    // (The banner can arrive after you've already started moving: it never pulls the cursor back to itself then.)
+    if (hero?.length && !focusedOnce.current) { focusedOnce.current = true; setTimeout(() => { if (!/^(mcard-|mtitle-|mtab-|mprofile)/.test(getCurrentFocusKey() ?? '')) setFocus('hero-play') }, 60) }
   }, [hero])
   useEffect(() => {
     if (!settings.hero && rows && !focusedOnce.current) { focusedOnce.current = true; setTimeout(() => setFocus(`tab-${activeTab}`), 60) }

@@ -20,6 +20,23 @@ type MRowData = HomeRow & { recs?: boolean; typeTab?: Tab }
 const POSTER = LOW_POWER ? [240, 360] as const : [360, 540] as const
 const WIDE = LOW_POWER ? [480, 270] as const : [640, 360] as const
 const ROTATE_MS = 8000
+const IDLE_MS = 2500   // rows read again in the background wait for the remote to be quiet this long before they're swapped in
+
+// The cursor is kept by row and place in the row (not by which title is there): when Home is read again, you stay where you are.
+const cardKey = (row: string, n: number) => `mcard-${row}~${n}`
+const titleKey = (row: string) => `mtitle-${row}`
+function parseKey(k: string | null | undefined): { row: string; n: number; title: boolean } | undefined {
+  if (k?.startsWith('mtitle-')) return { row: k.slice(7), n: 0, title: true }
+  if (!k?.startsWith('mcard-')) return undefined
+  const at = k.lastIndexOf('~')
+  return at < 0 ? undefined : { row: k.slice(6, at), n: Number(k.slice(at + 1)), title: false }
+}
+const places = new Map<string, number>()   // where the cursor was in each row
+const countOf = (r: MRowData) => (r.holiday ? holidayEntries(r.holiday).length : r.items.length)
+const hasTitle = (r: MRowData) => !!(r.typeTab || r.seasonal)
+const cardIn = (r: MRowData) => cardKey(r.id, Math.max(0, Math.min(places.get(r.id) ?? 0, countOf(r) - 1)))
+type Dir = 'left' | 'right' | 'up' | 'down'
+const sigOf = (rows: MRowData[]) => rows.map((r) => `${r.id}:${r.title}:${r.seasonal?.total ?? ''}:${r.holiday ? holidayEntries(r.holiday).map((e) => e.key + (e.show?.count ?? '')).join() : ''}:${r.items.map((m) => `${m.ratingKey}.${m.viewOffset ?? 0}.${m.viewCount ?? 0}.${m.newSeason ? 1 : 0}`).join()}`).join('|')
 
 /** Short Movies / TV Shows / Anime rows for the end of Home (the row's name opens the whole section). */
 function useTypeRows(server: PlexServer, sections: PlexSection[], anime: AnimeInfo | undefined, enabled: boolean): MRowData[] {
@@ -77,19 +94,20 @@ function Backdrop({ m, server }: { m: PlexMedia; server: PlexServer }) {
   )
 }
 
-function MCard({ m, server, row, wide, onEnter, onFocus, fromContinue, fromRecs, onUp }: { m: PlexMedia; server: PlexServer; row: number; wide: boolean; onEnter: () => void; onFocus: (el: HTMLElement) => void; fromContinue?: boolean; fromRecs?: boolean; onUp?: () => boolean }) {
+function MCard({ m, server, focusKey, wide, onEnter, onFocus, fromContinue, fromRecs, onArrow }: { m: PlexMedia; server: PlexServer; focusKey: string; wide: boolean; onEnter: () => void; onFocus: (el: HTMLElement) => void; fromContinue?: boolean; fromRecs?: boolean; onArrow: (d: Dir) => boolean }) {
   const openMenu = useItemMenu()
   const art = wide ? (m.type === 'episode' ? m.thumb : backdropPath(m) ?? m.thumb) : posterPath(m)
   const [w, h] = wide ? WIDE : POSTER
   const p = progressOf(m)
-  const [loaded, setLoaded] = useState(false)
+  const [loadedArt, setLoaded] = useState<string>()
+  const loaded = !!art && loadedArt === art
   const retry = useImgRetry(art ? imageUrl(server, art, w, h) : undefined)
   return (
-    <Focusable focusKey={`mcard-${row}-${m.ratingKey}`} onEnter={onEnter} onFocus={onFocus} title={m.title} className="shrink-0"
+    <Focusable focusKey={focusKey} onEnter={onEnter} onFocus={onFocus} title={m.title} className="shrink-0"
       onLongPress={m.type === 'collection' ? undefined : () => openMenu(m, { fromContinue, fromRecs })}
-      onArrow={(d) => { if (d === 'up' && onUp) return onUp(); }}>
+      onArrow={onArrow}>
       <div className={`relative h-[var(--mh)] overflow-hidden rounded-2xl bg-white/8 transition-[transform,box-shadow] duration-200 ease-out group-data-[hl=true]/f:scale-[1.07] group-data-[hl=true]/f:shadow-[0_0_0_3px_#fff,0_18px_40px_-8px_rgba(0,0,0,.8)] ${wide ? 'aspect-video' : 'aspect-[2/3]'}`}>
-        {art && <img src={retry.src} alt="" loading="lazy" decoding="async" draggable={false} onLoad={() => setLoaded(true)} onError={retry.onError} className={`absolute inset-0 size-full object-cover transition-opacity duration-300 ${loaded ? 'opacity-100' : 'opacity-0'}`} />}
+        {art && <img key={art} src={retry.src} alt="" loading="lazy" decoding="async" draggable={false} onLoad={() => setLoaded(art)} onError={retry.onError} className={`absolute inset-0 size-full object-cover transition-opacity duration-300 ${loaded ? 'opacity-100' : 'opacity-0'}`} />}
         {m.newSeason && <div className="absolute left-2 top-2 rounded-full bg-accent px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-white">New</div>}
         {p > 0 && <div className="absolute inset-x-0 bottom-0 h-1.5 bg-white/25"><div className="h-full bg-accent" style={{ width: `${p * 100}%` }} /></div>}
       </div>
@@ -97,49 +115,42 @@ function MCard({ m, server, row, wide, onEnter, onFocus, fromContinue, fromRecs,
   )
 }
 
-function MRow({ idx, row, active, server, continueWide, onShow, onTitle, onUp, onPick, onHoliday, themed }: { onHoliday: (a: HolidayAction) => void; themed?: boolean; onPick: (m: PlexMedia, fromContinue?: boolean) => void; idx: number; row: MRowData; active: number; server: PlexServer; continueWide: boolean; onShow: (m: PlexMedia, idx: number) => void; onTitle?: () => void; onUp: () => boolean }) {
-  const { ref, focusKey } = useFocusable({ focusKey: `mrow-${idx}`, saveLastFocusedChild: true, autoRestoreFocus: false })
+function MRow({ idx, row, active, server, continueWide, onAt, onArrow, onTitle, onPick, onHoliday, themed }: { onHoliday: (a: HolidayAction) => void; themed?: boolean; onPick: (m: PlexMedia, fromContinue?: boolean) => void; idx: number; row: MRowData; active: number; server: PlexServer; continueWide: boolean; /** The cursor arrived at place `n` of this row. */ onAt: (row: string, n: number, title: boolean) => void; onArrow: (row: string, n: number, title: boolean, d: Dir) => boolean; onTitle?: () => void }) {
+  const { ref, focusKey } = useFocusable({ focusKey: `mrow-${row.id}`, saveLastFocusedChild: true, autoRestoreFocus: false })
   const track = useRef<HTMLDivElement>(null)
   const wide = !!row.continue && continueWide
   const rel = idx - active
   const opacity = rel < 0 ? 0 : rel === 0 ? 1 : rel === 1 ? 0.5 : 0
+  // Only as far as needed to keep the card (and a hint of the next one) in view.
+  const keepInView = (el: HTMLElement) => {
+    const t = track.current
+    if (!t) return
+    const left = el.offsetLeft - t.scrollLeft, right = left + el.offsetWidth
+    if (left < 56) scrollTo(t, 'x', el.offsetLeft - 56)
+    else if (right > t.clientWidth - 140) scrollTo(t, 'x', t.scrollLeft + right - (t.clientWidth - 140))
+  }
   return (
     <FocusContext.Provider value={focusKey}>
       <section ref={ref} className="h-[var(--mrow)] shrink-0 transition-opacity duration-300 ease-out" style={{ opacity }}>
         <div className="flex h-[2.7rem] items-center px-[var(--mg)]">
           {onTitle
-            ? <Focusable focusKey={`mtitle-${idx}`} onEnter={onTitle} title={row.title} onFocus={() => onShow(row.items[0], idx)} onArrow={(d) => { if (d === 'up' && idx === 0) return onUp() }}>
+            ? <Focusable focusKey={titleKey(row.id)} onEnter={onTitle} title={row.title} onFocus={() => onAt(row.id, 0, true)} onArrow={(d) => onArrow(row.id, 0, true, d)}>
                 <div className="flex items-center gap-1.5 rounded-full px-4 py-1 text-[1.25rem] font-bold tracking-tight transition-colors group-hover/f:bg-white/15 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black">{themed && <SeasonIcon size={24} className="-translate-y-px" />}<span className={themed ? 'text-accent group-data-[hl=true]/f:text-black' : ''}>{row.title}</span>{row.seasonal && <span className="ml-1 text-[0.9rem] font-semibold text-white/70 group-data-[hl=true]/f:text-black/60">See all {row.seasonal.total}</span>}<span className="text-white/70 group-data-[hl=true]/f:text-black/60">›</span></div>
               </Focusable>
             : <h2 className={`flex items-center gap-1.5 px-4 text-[1.25rem] font-bold tracking-tight ${themed ? 'text-accent' : 'text-white/90'}`}>{themed && <SeasonIcon size={24} className="-translate-y-px" />}{row.title}</h2>}
         </div>
         <div ref={track} className="m-hide-scroll flex gap-4 overflow-x-auto px-[var(--mg)] py-4 -my-1">
           {row.holiday && holidayEntries(row.holiday).map((e, n) => (
-            <HolidayCard key={e.key} entry={e} row={row.holiday!} server={server} minimal focusKey={`mcard-${idx}-hol-${e.key}`}
-              onUp={idx === 0 && !onTitle ? onUp : undefined}
+            <HolidayCard key={n} entry={e} row={row.holiday!} server={server} minimal focusKey={cardKey(row.id, n)}
+              onArrow={(d) => onArrow(row.id, n, false, d)}
               onEnter={() => onHoliday(e.action)}
-              onFocus={(el) => {
-                onShow(row.items[Math.min(n, row.items.length - 1)] ?? row.items[0], idx)
-                const t = track.current
-                if (!t) return
-                const left = el.offsetLeft - t.scrollLeft, right = left + el.offsetWidth
-                if (left < 56) scrollTo(t, 'x', el.offsetLeft - 56)
-                else if (right > t.clientWidth - 140) scrollTo(t, 'x', t.scrollLeft + right - (t.clientWidth - 140))
-              }} />
+              onFocus={(el) => { onAt(row.id, n, false); keepInView(el) }} />
           ))}
-          {!row.holiday && row.items.map((m) => (
-            <MCard key={m.ratingKey} m={m} server={server} row={idx} wide={wide} fromContinue={row.continue} fromRecs={row.recs}
-              onUp={idx === 0 && !onTitle ? onUp : undefined}
+          {!row.holiday && row.items.map((m, n) => (
+            <MCard key={n} m={m} server={server} focusKey={cardKey(row.id, n)} wide={wide} fromContinue={row.continue} fromRecs={row.recs}
+              onArrow={(d) => onArrow(row.id, n, false, d)}
               onEnter={() => onPick(m, row.continue)}
-              onFocus={(el) => {
-                onShow(m, idx)
-                // Only as far as needed to keep the card (and a hint of the next one) in view.
-                const t = track.current
-                if (!t) return
-                const left = el.offsetLeft - t.scrollLeft, right = left + el.offsetWidth
-                if (left < 56) scrollTo(t, 'x', el.offsetLeft - 56)
-                else if (right > t.clientWidth - 140) scrollTo(t, 'x', t.scrollLeft + right - (t.clientWidth - 140))
-              }} />
+              onFocus={(el) => { onAt(row.id, n, false); keepInView(el) }} />
           ))}
         </div>
       </section>
@@ -171,10 +182,11 @@ export function MinimalHome({ server, sections, anime, tab, hero, rows, rotate, 
   const season = useSeason()
   const key = useFocusedKey()
   const typeRows = useTypeRows(server, sections, anime, tab === 'all' && settings.minimalTypeRows)
-  const all: MRowData[] = rows ? [...rows, ...typeRows] : []
+  const incoming: MRowData[] = rows ? [...rows, ...typeRows] : []
+  const incomingRef = useRef(incoming); incomingRef.current = incoming
+  const [held, setHeld] = useState<MRowData[]>(incoming)   // the rows on screen
   const [hi, setHi] = useState(0)
-  const [seen, setSeen] = useState<PlexMedia>()      // the title the cursor was last on
-  const [active, setActive] = useState(0)
+  const [at, setAt] = useState<{ row: string; n: number }>()   // where the cursor is (or last was) in the rows
   const [toHero, setToHero] = useState(false)   // heading up to the banner: its buttons are put back on screen first
   // Whether the view is down in the rows. The tabs don't change it: going up to them leaves the screen as it was.
   const [rowsMode, setRowsMode] = useState(false)
@@ -184,26 +196,63 @@ export function MinimalHome({ server, sections, anime, tab, hero, rows, rotate, 
     if (key.startsWith('mcard-') || key.startsWith('mtitle-') || key === 'mprofile') { setRowsMode(true); if (key !== 'mprofile') lastRow.current = key }
     else if (key.startsWith('hero-')) setRowsMode(false)
   }, [key])
-  // The row in view always follows the cursor: whatever lands on a card or a row title brings its row up, even if that card's own focus callback didn't run in time.
+  const lastPress = useRef(0)
   useEffect(() => {
-    const r = key?.match(/^m(?:card|title)-(\d+)/)
-    if (r) setActive(Number(r[1]))
-  }, [key])
+    const h = (e: KeyboardEvent) => { if (e.key.startsWith('Arrow')) lastPress.current = Date.now() }
+    window.addEventListener('keydown', h, true)
+    return () => window.removeEventListener('keydown', h, true)
+  }, [])
+  // Home is read again behind your back (and fills in bit by bit at start): while you're moving through the rows, the new version waits until the remote is quiet.
+  const sig = sigOf(incoming)
+  const inRowsRef = useRef(false); inRowsRef.current = !!parseKey(key)
+  useEffect(() => {
+    let t = 0
+    const apply = () => {
+      const wait = IDLE_MS - (Date.now() - lastPress.current)
+      if (inRowsRef.current && wait > 0) { t = window.setTimeout(apply, wait); return }
+      setHeld(incomingRef.current)
+    }
+    apply()
+    return () => clearTimeout(t)
+  }, [sig])
+  const all = held.length ? held : incoming
+  const allRef = useRef(all); allRef.current = all
+  const lastActive = useRef(0)
+  const found = at ? all.findIndex((r) => r.id === at.row) : -1
+  const active = !at ? 0 : found >= 0 ? found : Math.max(0, Math.min(lastActive.current, all.length - 1))
+  lastActive.current = active
+  const seenRow = at ? all[active] : undefined
+  const seen = seenRow?.items[Math.min(at!.n, seenRow.items.length - 1)]   // the title under the cursor
+  // The row in view always follows the cursor, even if that card's own focus callback didn't run in time.
+  useEffect(() => { const p = parseKey(key); if (p) setAt((a) => (a?.row === p.row && (p.title || a.n === p.n) ? a : { row: p.row, n: p.title ? places.get(p.row) ?? 0 : p.n })) }, [key])
+  // If the spot the cursor was on is gone after a re-read (a shorter row, a row that left), it moves to the nearest one.
+  useEffect(() => {
+    const p = parseKey(lastRow.current)
+    const k = getCurrentFocusKey()
+    if (!p || !all.length || (k && k !== 'SN:ROOT' && !parseKey(k))) return
+    const r = all.find((x) => x.id === p.row)
+    if (r && (p.title ? hasTitle(r) : p.n < countOf(r))) return
+    const to = r ?? all[Math.min(lastActive.current, all.length - 1)]
+    const t = setTimeout(() => setFocus(cardKey(to.id, Math.max(0, Math.min(p.n, countOf(to) - 1)))), 60)
+    return () => clearTimeout(t)
+  }, [held]) // eslint-disable-line react-hooks/exhaustive-deps
+  const onAt = (row: string, n: number, title: boolean) => { if (!title) places.set(row, n); setAt({ row, n: title ? places.get(row) ?? 0 : n }) }
   const inRows = !toHero && rowsMode
   const hasHero = !!hero?.length
   const heroItem = hasHero ? hero![hi % hero!.length] : undefined
   const shown = inRows ? seen ?? heroItem : heroItem ?? seen ?? all[0]?.items[0]
   const heroMode = !inRows && hasHero
+  function firstCard() { const r = allRef.current[0]; return r && doesFocusableExist(cardIn(r)) ? cardIn(r) : undefined }
   const pick = (m: PlexMedia, c?: boolean) => (m.type === 'collection' ? onOpen(m) : onPlay(m, c))
 
   // Back at the top (banner, tabs): the first row is the one in view again.
   useEffect(() => { if (key && key.startsWith('hero-')) setToHero(false) }, [key])
-  useEffect(() => { if (key && key.startsWith('hero-')) setActive(0) }, [key])
+  useEffect(() => { if (key && key.startsWith('hero-')) setAt(undefined) }, [key])
   // Down from a tab: back to where the cursor was (the banner's button, or the card it was on).
   useEffect(() => {
     tabDown.fn = () => {
       if (rowsMode && lastRow.current && doesFocusableExist(lastRow.current)) return lastRow.current
-      return doesFocusableExist('hero-play') ? 'hero-play' : doesFocusableExist('mrow-0') ? 'mrow-0' : undefined
+      return doesFocusableExist('hero-play') ? 'hero-play' : firstCard()
     }
     return () => { tabDown.fn = null }
   }, [rowsMode, hero])
@@ -234,7 +283,7 @@ export function MinimalHome({ server, sections, anime, tab, hero, rows, rotate, 
       if (pendingFocus.key) { setTimeout(land, 2600); return }   // coming back to this screen: the cursor is being put back where it was
       const k = getCurrentFocusKey()
       if (k && k !== 'SN:ROOT' && k !== 'MAIN' && doesFocusableExist(k)) return
-      setFocus(doesFocusableExist('hero-play') ? 'hero-play' : 'mrow-0')
+      setFocus(doesFocusableExist('hero-play') ? 'hero-play' : firstCard() ?? 'MAIN')
     }
     const t = setTimeout(land, heroKnown ? 120 : 3000)
     return () => clearTimeout(t)
@@ -242,10 +291,25 @@ export function MinimalHome({ server, sections, anime, tab, hero, rows, rotate, 
   }, [readyRows, heroKnown, tab])
 
   const toTop = () => { setFocus(tab === 'trending' ? 'mtab-trending' : 'mtab-home'); return false }
-  const toRows = () => { if (doesFocusableExist('mrow-0')) setFocus('mrow-0'); return false }
+  const toRows = () => { const k = firstCard(); if (k) setFocus(k); return false }
   const upFromFirstRow = () => {
     if (!hasHero) return toTop()
     setToHero(true); setTimeout(() => setFocus('hero-play'), 40)
+    return false
+  }
+  // Moving about the rows follows fixed rules (not "whatever is nearest", which goes astray while rows slide and scroll):
+  // Left / Right step along the row; Down goes to the next row; Up goes to the row's own name when it opens something, otherwise to the row above.
+  const onArrow = (rowId: string, n: number, title: boolean, d: Dir) => {
+    const list = allRef.current, i = list.findIndex((r) => r.id === rowId), r = list[i]
+    if (!r) return false
+    const go = (k: string) => { if (doesFocusableExist(k)) setFocus(k) }
+    const above = () => { if (i === 0) upFromFirstRow(); else go(cardIn(list[i - 1])) }
+    if (title) { if (d === 'down') go(cardIn(r)); else if (d === 'up') above() }
+    else if (d === 'left') { if (n > 0) go(cardKey(rowId, n - 1)) }
+    else if (d === 'right') { if (n < countOf(r) - 1) go(cardKey(rowId, n + 1)) }
+    else if (d === 'down') { if (i < list.length - 1) go(cardIn(list[i + 1])) }
+    else if (hasTitle(r)) go(titleKey(rowId))
+    else above()
     return false
   }
 
@@ -310,7 +374,7 @@ export function MinimalHome({ server, sections, anime, tab, hero, rows, rotate, 
                 {all.length === 0 && <p className="px-[var(--mg)] pt-10 text-white/70">Nothing to show here yet.</p>}
                 {all.map((r, i) => (
                   <MRow key={r.id} onHoliday={onHoliday} idx={i} row={r} active={active} server={server} continueWide={continueWide}
-                    onPick={pick} onShow={(it, ri) => { setSeen(it); setActive(ri) }} onUp={upFromFirstRow}
+                    onPick={pick} onAt={onAt} onArrow={onArrow}
                     themed={!!r.holiday || !!r.seasonal || (season === 'halloween' && r.title === 'Spooky Season')}
                     onTitle={r.typeTab ? () => onType(r.typeTab!) : r.seasonal ? () => onSeasonal(r.seasonal!.id) : undefined} />
                 ))}
