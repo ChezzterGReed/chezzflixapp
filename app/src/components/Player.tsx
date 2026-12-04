@@ -40,6 +40,10 @@ interface Props { server: PlexServer; media: PlexMedia; /** `home`: closed becau
 
 /** A credits marker that ends at least this many seconds before the end of the file means something plays after the credits. */
 const SCENE_GAP = 12
+/** The end-of-title prompts (Skip credits, Up next and its countdown) wait this much past where the credits marker says they could start. */
+const PROMPT_LATER = 5
+/** A skip landing this close to the end counts as reaching it. */
+const END_SLACK = 1.5
 
 // Set when one episode hands over to the next, so the new player starts already black instead of flashing the app UI.
 let continuing = false
@@ -119,6 +123,9 @@ export function Player({ server, media, onClose: finishClose, onPlayNext, onSwit
   const [nTracks, setNTracks] = useState<MpvTrack[]>([])
   const reloadTracks = useCallback(() => { mpvTracks().then(setNTracks).catch(() => {}) }, [])
   const endedRef = useRef<() => void>(() => {})
+  const reachEndRef = useRef<() => void>(() => {})
+  const atEnd = useRef(false)   // skipped to the end: nothing more to seek
+  const durRefNow = useRef(0)
   const pausedRef = useRef(false)
   // A transcode started part-way in (Plex starts the stream at an offset): mpv's clock counts from there, so this is added back to show the real time.
   const tBase = useRef(0)
@@ -412,8 +419,12 @@ export function Player({ server, media, onClose: finishClose, onPlayNext, onSwit
   useBack(() => { if (level.note?.kind === 'offer') level.declineOffer(); else if (level.note) level.closeNote(); else if (stylePanel !== null) setStylePanel(null); else if (morePanel !== null) setMorePanel(null); else if (sleepDone) { setSleepDone(false); close() } else if (panel) setPanel(null); else if (levelPanel !== null) setLevelPanel(null); else if (showNext && next) stay(); else if (ctlRow) { setCtlRow(null); setControls(false) } else close() })   // (with the Up Next card showing, Back just dismisses it, as Stay)
   useEffect(() => { poke(); return () => clearTimeout(idle.current) }, [poke])
 
+  durRefNow.current = duration
+  useEffect(() => { atEnd.current = false }, [media.ratingKey])
   const seek = useCallback((t: number) => {
     lastSeek.current = Date.now()
+    // Skipping to the end (or past it) is the end: on to whatever follows. (Asked of the engine, a seek there bounces back.)
+    if (!scrubbing.current && duration > 0 && t >= duration - END_SLACK && t > timeRef.current) { reachEndRef.current(); return }
     const target = Math.max(0, Math.min(duration || t, t))
     if (mode === 'native') {
       // (a transcode that started part-way in can't seek before its start: that restarts it from the new spot)
@@ -489,6 +500,13 @@ export function Player({ server, media, onClose: finishClose, onPlayNext, onSwit
   const [trickUi, setTrickUi] = useState<{ dir: 1 | -1; level: number; speed: number } | null>(null)
   const trickTimer = useRef(0)
   const seekRef = useRef(seek); seekRef.current = seek
+  reachEndRef.current = () => {
+    if (atEnd.current || closingRef.current) return
+    atEnd.current = true
+    clearHeld(); pauseNow()
+    timeRef.current = durRefNow.current; setTime(durRefNow.current)   // (so it is reported as watched to the end)
+    endedRef.current()
+  }
   const durRef = useRef(duration); durRef.current = duration
   /** Seconds of video per second at each step. The top two are fast: scaled to the length, so a whole film can be crossed in under a minute at the top. */
   const trickSpeed = (level: number) => { const total = durRef.current || 3600; return level <= 1 ? 10 : level === 2 ? Math.round(Math.max(60, Math.min(140, total / 60))) : Math.round(Math.max(240, Math.min(800, total / 10))) }
@@ -504,6 +522,7 @@ export function Player({ server, media, onClose: finishClose, onPlayNext, onSwit
   }
   const stopTrickRef = useRef(stopTrick); stopTrickRef.current = stopTrick
   const startTrick = (dir: 1 | -1) => {
+    if (atEnd.current || closingRef.current) return
     const c = trick.current = { dir, level: 1, pos: timeRef.current, last: performance.now(), applied: 0, wasPlaying: !pausedRef.current, levelAt: performance.now() }
     scrubbing.current = true
     if (c.wasPlaying) pauseNow()   // (the picture follows the playhead while it moves, without the sound chopping)
@@ -523,7 +542,8 @@ export function Player({ server, media, onClose: finishClose, onPlayNext, onSwit
         if (h.sawRepeat && now - h.last > 700) clearHeld()   // (the repeats stopped, so it was let go)
         else if (t.level < 3 && now - t.levelAt >= HOLD_STEP_MS) { t.level++; t.levelAt = now; setTrickUi({ dir: t.dir, level: t.level, speed: trickSpeed(t.level) }) }
       }
-      if ((t.dir > 0 && t.pos >= total - 2) || (t.dir < 0 && t.pos <= 0)) stopTrick(true)   // reached an end: carry on playing from there
+      if (t.dir > 0 && t.pos >= total - 2) { clearInterval(trickTimer.current); trick.current = null; setTrickUi(null); scrubbing.current = false; clearHeld(); reachEndRef.current() }   // glided to the end: that's the end
+      else if (t.dir < 0 && t.pos <= 0) stopTrick(true)   // back at the start: carry on playing from there
     }, 60)
   }
   // Is a fast-forward / rewind key held down right now? Known from the key coming up (or, on remotes that repeat, from the repeats stopping).
@@ -628,7 +648,7 @@ export function Player({ server, media, onClose: finishClose, onPlayNext, onSwit
   // A scene after the credits: the credits marker ends well before the file does. Then the credits can be skipped to the scene,
   // and "Up next" waits until the scene has played (otherwise the next episode would cut it off).
   const scene = settings.waitForScenes && !!credits && duration > 0 && credits.endTimeOffset / 1000 < duration - SCENE_GAP
-  const showNext = !!next && !stayed && !sleepEp && duration > 0 && time > (scene ? duration - 15 : credits ? credits.startTimeOffset / 1000 + 3 : duration - 30)
+  const showNext = !!next && !stayed && !sleepEp && duration > 0 && time > (scene ? duration - 15 : credits ? credits.startTimeOffset / 1000 + 3 : duration - 30) + PROMPT_LATER
   const goNext = useCallback(() => { if (next) fadeOut(() => { continuing = true; onPlayNext(next) }) }, [next, onPlayNext, fadeOut])
   const goPrev = useCallback(() => { if (prev) fadeOut(() => { continuing = true; onPlayNext(prev) }) }, [prev, onPlayNext, fadeOut])
   endedRef.current = () => (sleepEp ? close() : next && settings.autoplayNext ? goNext() : finish())   // ("Stay" only hides the card and stops the countdown: when the episode ends, the next one still follows)
@@ -671,7 +691,7 @@ export function Player({ server, media, onClose: finishClose, onPlayNext, onSwit
   useEffect(() => { if (!showNext) setNextSel(null) }, [showNext])
 
   // Skip credits (when there's no next episode to hand over to: movies and series finales)
-  const inCredits = !!credits && duration > 0 && time >= credits.startTimeOffset / 1000 && time < credits.endTimeOffset / 1000
+  const inCredits = !!credits && duration > 0 && time >= credits.startTimeOffset / 1000 + PROMPT_LATER && time < credits.endTimeOffset / 1000
   const skipCredits = useCallback(() => {
     if (!credits) return
     const end = credits.endTimeOffset / 1000

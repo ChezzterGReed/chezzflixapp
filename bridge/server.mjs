@@ -11,6 +11,7 @@ const TOKEN = env.PLEX_TOKEN || ''
 const PORT = Number(env.PORT || 8080)
 const ONLY = (env.BRIDGE_LIBRARIES || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean)
 const CACHE_MS = Number(env.BRIDGE_CACHE_MINUTES || 10) * 60_000
+const M3U_EPISODES = !/^(0|false|no|off)$/i.test(env.BRIDGE_M3U_EPISODES || '')   // TV episodes in the plain playlist (on unless switched off)
 if (!PLEX || !TOKEN) { console.error('Set PLEX_URL and PLEX_TOKEN.'); process.exit(1) }
 let USER = env.BRIDGE_USER, PASS = env.BRIDGE_PASS
 if (!USER || !PASS) {
@@ -46,7 +47,7 @@ async function load() {
     const names = [...new Set(items.map((m) => m.Genre?.[0]?.tag || 'Other'))].sort((a, b) => (a === 'Other') - (b === 'Other') || a.localeCompare(b))
     return { names, id: (m) => String(names.indexOf(m.Genre?.[0]?.tag || 'Other') + 1) }
   }
-  lib = { movies, shows, mcat: cats(movies), scat: cats(shows), series: new Map() }
+  lib = { movies, shows, showSections: wanted.filter((s) => s.type === 'show').map((s) => s.key), mcat: cats(movies), scat: cats(shows), series: new Map(), all: null }
   loadedAt = Date.now()
 }
 async function library() {
@@ -63,6 +64,17 @@ async function episodes(id) {
   eps.forEach(remember)
   L.series.set(id, { at: Date.now(), eps })
   return eps
+}
+
+/** Every episode on the server (for the plain playlist), show by show in order. Read once per copy of the library. */
+function allEpisodes(L) {
+  L.all ??= (async () => {
+    const out = []
+    for (const key of L.showSections) for (const e of (await plex(`/library/sections/${key}/all?type=4`)).Metadata ?? []) if (e.type === 'episode' && e.Media?.length) { remember(e); out.push(e) }
+    const by = (a, b) => String(a.grandparentTitle).localeCompare(String(b.grandparentTitle)) || (a.parentIndex ?? 0) - (b.parentIndex ?? 0) || (a.index ?? 0) - (b.index ?? 0)
+    return out.sort(by)
+  })().catch((e) => { L.all = null; throw e })
+  return L.all
 }
 
 // ---------- pictures: Plex's own, resized, behind a signature (so the token never leaves the server) ----------
@@ -129,10 +141,14 @@ async function seriesInfo(L, base, id) {
 }
 
 // A plain M3U of everything, for apps that only take a playlist file.
-function m3u(L, base) {
+async function m3u(L, base) {
   const out = ['#EXTM3U']
   const line = (name, logo, group, url) => out.push(`#EXTINF:-1 tvg-name="${name.replace(/"/g, "'")}" tvg-logo="${logo}" group-title="${group.replace(/"/g, "'")}",${name}`, url)
   for (const m of L.movies) if (m.Media?.length) line(m.title, imgUrl(base, m.thumb), `Movies - ${m.Genre?.[0]?.tag || 'Other'}`, `${base}/movie/${USER}/${PASS}/${m.ratingKey}.${ext(m)}`)
+  if (M3U_EPISODES) {
+    const two = (n) => String(n ?? 0).padStart(2, '0')
+    for (const e of await allEpisodes(L)) line(`${e.grandparentTitle} S${two(e.parentIndex)}E${two(e.index)} - ${e.title}`, imgUrl(base, e.grandparentThumb || e.thumb), `TV - ${e.grandparentTitle}`, `${base}/series/${USER}/${PASS}/${e.ratingKey}.${ext(e)}`)
+  }
   return out.join('\n') + '\n'
 }
 
@@ -186,7 +202,7 @@ http.createServer(async (req, res) => {
     const pl = url.pathname.match(/^\/playlist\/([^/]+)\/([^/]+)\/[^/]+\.m3u8?$/)
     if (pl) {
       if (!authed(decodeURIComponent(pl[1]), decodeURIComponent(pl[2]))) return send(res, 401, { error: 'unauthorized' })
-      return send(res, 200, m3u(await library(), base), 'audio/x-mpegurl')
+      return send(res, 200, await m3u(await library(), base), 'audio/x-mpegurl')
     }
 
     const isApi = url.pathname === '/player_api.php' || url.pathname === '/get.php' || url.pathname === '/xmltv.php'
@@ -194,7 +210,7 @@ http.createServer(async (req, res) => {
       if (!authed(q.get('username'), q.get('password'))) return send(res, 401, { user_info: { auth: 0 } })
       if (url.pathname === '/xmltv.php') return send(res, 200, '<?xml version="1.0" encoding="UTF-8"?><tv generator-info-name="chezzflix-bridge"></tv>\n', 'application/xml')
       const L = await library()
-      if (url.pathname === '/get.php') return send(res, 200, m3u(L, base), 'audio/x-mpegurl')
+      if (url.pathname === '/get.php') return send(res, 200, await m3u(L, base), 'audio/x-mpegurl')
       const a = q.get('action')
       if (!a) {
         const u = new URL(base)

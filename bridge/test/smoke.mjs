@@ -14,7 +14,7 @@ const plex = http.createServer((req, res) => {
   if (req.headers['x-plex-token'] !== 'tok') { res.writeHead(401); return res.end() }
   if (u.pathname === '/library/sections') return j({ Directory: [{ key: '1', type: 'movie', title: 'Movies' }, { key: '2', type: 'show', title: 'TV Shows' }, { key: '3', type: 'artist', title: 'Music' }] })
   if (u.pathname === '/library/sections/1/all') return j({ Metadata: [movie] })
-  if (u.pathname === '/library/sections/2/all') return j({ Metadata: [show] })
+  if (u.pathname === '/library/sections/2/all') return j({ Metadata: u.searchParams.get('type') === '4' ? [...eps].reverse().map((e) => ({ ...e, grandparentTitle: 'Test Show' })) : [show] })
   if (u.pathname === '/library/metadata/20/allLeaves') return j({ Metadata: eps })
   if (u.pathname === '/library/metadata/11') return j({ Metadata: [movie] })
   if (u.pathname === '/photo/:/transcode') { res.writeHead(200, { 'content-type': 'image/jpeg' }); return res.end('JPEG') }
@@ -51,7 +51,7 @@ try {
   // pictures need the bridge's signature; the Plex token is never in what the app sees
   const icon = vs[0].stream_icon; assert.ok(!icon.includes('tok')); assert.equal((await get(icon)).body, 'JPEG')
   assert.equal((await get(icon.replace(/\/img\/[^?]+/, '/img/nope'))).r.status, 403)
-  const pl = (await get(`${B}/get.php?username=u&password=p&type=m3u_plus`)).body; assert.match(pl, /^#EXTM3U/); assert.match(pl, /\/movie\/u\/p\/11\.mkv/)
+  const pl = (await get(`${B}/get.php?username=u&password=p&type=m3u_plus`)).body; assert.match(pl, /^#EXTM3U/); assert.match(pl, /\/movie\/u\/p\/11\.mkv/); assert.match(pl, /group-title="TV - Test Show",Test Show S01E01 - Ep 1\n[^\n]*\/series\/u\/p\/31\.mp4[\s\S]*S01E02/)
   assert.equal((await get(`${B}/playlist/u/p/playlist.m3u`)).body, pl)
   assert.equal((await get(`${B}/playlist/u/bad/playlist.m3u`)).r.status, 401)
   console.log('all checks passed')
