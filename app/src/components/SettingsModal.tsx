@@ -202,6 +202,8 @@ function Playback() {
       )}
       <Toggle label="Ask where to resume" hint="When you play something you have partly watched (from anywhere except Continue Watching), ask whether to continue from where you stopped or start from the beginning" on={settings.resumePrompt} onChange={(v) => update({ resumePrompt: v })} />
       <Toggle label="Wait for after-credits scenes" hint="When Plex shows a scene comes after the credits, Skip credits jumps to it, and the next episode waits until it has played. Needs credits markers from Plex" on={settings.waitForScenes} onChange={(v) => update({ waitForScenes: v })} />
+      <div className="px-4 pt-2 text-sm font-semibold text-white/70">“Ends” time in the player</div>
+      <div className="flex flex-wrap gap-2 px-4 py-2">{([['file', 'When the file ends'], ['credits', 'When the credits start']] as const).map(([v, label]) => <Pill key={v} active={settings.endsAt === v} onEnter={() => update({ endsAt: v })}>{label}</Pill>)}</div>
       <Toggle label="Suggest what to watch after a movie" hint="When a movie ends (or you skip its credits), show sequels and similar movies to start next" on={settings.movieSuggestions} onChange={(v) => update({ movieSuggestions: v })} />
       <Toggle label="Skip intros automatically" hint="Jump past the intro whenever Plex has marked one" on={settings.autoSkipIntro} onChange={(v) => update({ autoSkipIntro: v })} />
       <SubtitleStyle />

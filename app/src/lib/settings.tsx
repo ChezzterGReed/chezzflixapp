@@ -135,6 +135,8 @@ export interface Settings {
   screensaverMins: number
   /** When the credits have a scene after them, let it play before offering the next episode. */
   waitForScenes: boolean
+  /** The player's "Ends" time: when the file finishes, or when its credits start (where Plex has marked them). */
+  endsAt: 'file' | 'credits'
   /** Seconds the Up Next card counts down before the next episode starts (0 = straight away). */
   nextCountdown: number
   /** Seconds the player's back / forward buttons and left / right keys jump. */
@@ -166,7 +168,7 @@ export interface Settings {
 export const DEFAULT_BRAND = 'CHEZZ'
 const DEFAULTS: Settings = {
   accent: ACCENTS[0].value, hero: true, heroRotate: true, hideWatched: false, hideWatchedTabs: {}, hideSpoilers: false, brand: DEFAULT_BRAND, avatarLogo: false,
-  hiddenLibraries: [], homeRows: {}, seasonal: true, tvGuide: true, liveUrl: '', liveEpgUrl: '', liveFavs: [], liveSort: 'number', guideHours: 12, guideSubs: 'off', guideSubLang: 'en', guideAudioLang: '', guideLeveling: false, guideSession: false, layout: 'classic', trackPrefs: {}, levels: {}, libView: {}, showInfo: true, minimalTypeRows: true, guideZap: 'updown', seasonalPrefs: {}, channels: [], guideOffered: false, lightEffects: false, setupDone: false, genres: [], requests: true, recs: true, notInterested: {}, overseerrUrl: '', tmdbKey: '', dismissedContinue: {}, pinned: {}, continueDays: 90, collapseCollections: {}, player: 'app', autoLevel: false, syncSettings: true, recapNudge: true, recapNudgeDays: 9, recapNudgeOff: {}, recapNudgeSkipped: {}, holidayStyle: 'festive', spoilerFreeShows: {}, quietHintOff: true, dialogueBoost: false, autoplayNext: true, resumePrompt: true, screensaver: true, screensaverMins: 10, waitForScenes: true, nextCountdown: 10, seekBack: 10, seekForward: 30, continueStyle: 'episode', continueOpen: 'play', movieSuggestions: true, navSounds: true, infoStyle: 'full', unwatchedOnly: {}, autoSkipIntro: false, subSize: 'medium', subFont: 'sans', subColor: 'white', subEdge: 'outline', subBackground: false, subLift: 0,
+  hiddenLibraries: [], homeRows: {}, seasonal: true, tvGuide: true, liveUrl: '', liveEpgUrl: '', liveFavs: [], liveSort: 'number', guideHours: 12, guideSubs: 'off', guideSubLang: 'en', guideAudioLang: '', guideLeveling: false, guideSession: false, layout: 'classic', trackPrefs: {}, levels: {}, libView: {}, showInfo: true, minimalTypeRows: true, guideZap: 'updown', seasonalPrefs: {}, channels: [], guideOffered: false, lightEffects: false, setupDone: false, genres: [], requests: true, recs: true, notInterested: {}, overseerrUrl: '', tmdbKey: '', dismissedContinue: {}, pinned: {}, continueDays: 90, collapseCollections: {}, player: 'app', autoLevel: false, syncSettings: true, recapNudge: true, recapNudgeDays: 9, recapNudgeOff: {}, recapNudgeSkipped: {}, holidayStyle: 'festive', spoilerFreeShows: {}, quietHintOff: true, dialogueBoost: false, autoplayNext: true, resumePrompt: true, screensaver: true, screensaverMins: 10, waitForScenes: true, endsAt: 'file', nextCountdown: 10, seekBack: 10, seekForward: 30, continueStyle: 'episode', continueOpen: 'play', movieSuggestions: true, navSounds: true, infoStyle: 'full', unwatchedOnly: {}, autoSkipIntro: false, subSize: 'medium', subFont: 'sans', subColor: 'white', subEdge: 'outline', subBackground: false, subLift: 0,
 }
 
 export const PUMPKIN = '#ff7a1a'

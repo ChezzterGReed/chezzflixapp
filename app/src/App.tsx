@@ -7,6 +7,7 @@ import {
 import { loadAnime, tabOk } from './lib/homeData'
 import { setBooted, useBooted } from './lib/boot'
 import { useBack } from './lib/back'
+import { restoreHeld } from './lib/keepAlive'
 import { matchList, missingFromList, seasonalList } from './lib/seasonal'
 import { justMoved, moveCount, settleMs } from './lib/input'
 import { ensureFocus, rescueSoon } from './lib/focusRescue'
@@ -105,6 +106,7 @@ function Main({ token, server, allSections, profiles, me, onSwitch, onSignOut }:
   const [playing, setPlaying] = useState<PlexMedia>()
   const streams = useStreamCount(server, !!server.owned)
   const [refreshKey, setRefreshKey] = useState(0)
+  useEffect(() => { restoreHeld(server) }, [server.uri])   // eslint-disable-line react-hooks/exhaustive-deps   // (anything a long holiday episode left reported when the app closed is put back)
   const [returnKey, setReturnKey] = useState(0)
   // (the Minimal layout only gives the Watchlist a tab when there's something on it)
   useEffect(() => { if (minimal) getWatchlist(token, view.type === 'watchlist').then((l) => setHasWatch(l.length > 0)).catch(() => {}) }, [minimal, token, returnKey, view.type]) // eslint-disable-line react-hooks/exhaustive-deps   // bumped when you come back to the app (or it sits open a while): only the Continue Watching row is read again

@@ -7,6 +7,8 @@ import { setNowPlaying, setPlayback, startNowPlaying, type MediaKey } from '../l
 import { StallOffer } from './StallOffer'
 import { VolumePill } from './VolumePill'
 import { isUntracked, queueNeighbors } from '../lib/shuffleQueue'
+import { keepAlive } from '../lib/keepAlive'
+import { EndsAt } from './EndsAt'
 import { saveResume } from '../lib/resume'
 import { activeProfile } from '../lib/profile'
 import { askStill, useStillWatching } from '../lib/stillWatching'
@@ -210,6 +212,25 @@ export function Player({ server, media, onClose: finishClose, onPlayNext, onSwit
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode, choice, media.ratingKey])
 
+  // The server or the network lets go of a file part-way (an HTTP error, say): ask for it again from the same spot, a few times, before giving up.
+  const loadNativeRef = useRef(loadNative); loadNativeRef.current = loadNative
+  const retries = useRef<number[]>([])
+  const retryTimer = useRef(0)
+  const resumeAfter = useRef<boolean | null>(null)   // (reloading: whether to carry on playing once it's back)
+  const retryRef = useRef<() => boolean>(() => false)
+  retryRef.current = () => {
+    if (closingRef.current || idleRef.current || qLoaded.current !== 0 || timeRef.current < 1) return false
+    if (retryTimer.current) return true   // (one is already on its way)
+    retries.current = retries.current.filter((t) => Date.now() - t < 5 * 60_000)
+    if (retries.current.length >= 3) return false
+    retries.current.push(Date.now())
+    if (resumeAfter.current === null) resumeAfter.current = !pausedRef.current
+    setBuffering(true)
+    retryTimer.current = window.setTimeout(() => { retryTimer.current = 0; if (!closingRef.current) void loadNativeRef.current(timeRef.current) }, 1500)
+    return true
+  }
+  useEffect(() => () => clearTimeout(retryTimer.current), [])
+
   // Native engine -> UI state
   useEffect(() => {
     if (mode !== 'native') return
@@ -244,6 +265,7 @@ export function Player({ server, media, onClose: finishClose, onPlayNext, onSwit
     }, (e) => {
       if (e.event === 'loaded') {
         setBuffering(false); setReady(true); refreshTracks(); setLoadedTick((n) => n + 1)
+        if (resumeAfter.current !== null) { if (resumeAfter.current) mpvSet('pause', 'no').catch(() => {}); resumeAfter.current = null }
         applyPrefs(); setTimeout(applyPrefs, 1100); setTimeout(applyPrefs, 4000)   // (the last one catches choices that arrived from another device just after starting)
         // Sidecar subtitles Plex knows about (embedded ones are already in mpv's track list).
         plexSubs.filter((s) => s.key).forEach((s) => mpvCmd('sub-add', `${server.uri}${s.key}?X-Plex-Token=${server.accessToken}`, 'auto', cleanName(s.displayTitle) ?? '', s.languageCode ?? '').catch(() => {}))
@@ -257,6 +279,7 @@ export function Player({ server, media, onClose: finishClose, onPlayNext, onSwit
         setMode('web')
         return
       }
+      if ((e.event === 'error' || (e.event === 'end' && e.reason === 4)) && retryRef.current()) return
       if (e.event === 'end' && e.reason === 4) setError('mpv could not play this file.')
       if (e.event === 'error') setError(e.message ?? 'The native player failed to start.')
     }).then((u) => { if (dead) u(); else off = u })
@@ -357,6 +380,12 @@ export function Player({ server, media, onClose: finishClose, onPlayNext, onSwit
     } else close()
   }, [media.type, settings.movieSuggestions, mode, close])
   useEffect(() => () => { hls.current?.destroy(); if (video.current) { video.current.removeAttribute('src'); video.current.load() } }, [])
+
+  // A holiday playlist leaves no record, but a long episode still has to be reported for a while or the server drops the stream (see lib/keepAlive).
+  useEffect(() => {
+    if (!isUntracked(media)) return
+    return keepAlive(server, media, () => ({ sec: timeRef.current, paused: pausedRef.current }))
+  }, [server, media])
 
   // ----- progress reporting -----
   useEffect(() => {
@@ -649,6 +678,9 @@ export function Player({ server, media, onClose: finishClose, onPlayNext, onSwit
   // and "Up next" waits until the scene has played (otherwise the next episode would cut it off).
   const scene = settings.waitForScenes && !!credits && duration > 0 && credits.endTimeOffset / 1000 < duration - SCENE_GAP
   const showNext = !!next && !stayed && !sleepEp && duration > 0 && time > (scene ? duration - 15 : credits ? credits.startTimeOffset / 1000 + 3 : duration - 30) + PROMPT_LATER
+  // The "Ends" time counts to the end of the file, or (by choice) to the credits while they are still ahead.
+  const creditsSec = settings.endsAt === 'credits' && credits ? credits.startTimeOffset / 1000 : 0
+  const endsAtSec = creditsSec > time && creditsSec < duration ? creditsSec : duration
   const goNext = useCallback(() => { if (next) fadeOut(() => { continuing = true; onPlayNext(next) }) }, [next, onPlayNext, fadeOut])
   const goPrev = useCallback(() => { if (prev) fadeOut(() => { continuing = true; onPlayNext(prev) }) }, [prev, onPlayNext, fadeOut])
   endedRef.current = () => (sleepEp ? close() : next && settings.autoplayNext ? goNext() : finish())   // ("Stay" only hides the card and stops the countdown: when the episode ends, the next one still follows)
@@ -953,7 +985,7 @@ export function Player({ server, media, onClose: finishClose, onPlayNext, onSwit
 
         <div data-nopause className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/90 via-black/50 to-transparent px-8 pb-7 pt-24">
           <SeekBar focused={ctlRow === 'seek'} pct={pct} buffered={duration ? (buffered / duration) * 100 : 0} duration={duration} onSeek={seek} intro={intro} credits={credits} />
-          <div className="mt-1.5 flex justify-between text-sm tabular-nums text-white/70"><span>{fmt(time)}</span><span>-{fmt(duration - time)}</span></div>
+          <div className="mt-1.5 flex justify-between text-sm tabular-nums text-white/70"><span>{fmt(time)}</span><span className="flex items-center gap-4">{duration > 0 && <EndsAt left={Math.max(0, endsAtSec - time) / speed} />}<span>-{fmt(duration - time)}</span></span></div>
           <div className="mt-2 flex items-center gap-2">
             <Ctl label={paused ? 'Play' : 'Pause'} onClick={toggle} big focused={cf('play')}>{paused ? <Play size={28} fill="currentColor" /> : <Pause size={28} fill="currentColor" />}</Ctl>
             {prev && <Ctl label={media.type === 'movie' ? 'Previous movie' : 'Previous episode'} onClick={goPrev} focused={cf('prev')}><SkipBack size={24} /></Ctl>}
