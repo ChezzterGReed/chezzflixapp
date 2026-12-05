@@ -11,4 +11,5 @@ services:
       BRIDGE_USER: ${BRIDGE_USER:-chezzflix}
       BRIDGE_PASS: ${BRIDGE_PASS}        # pick something long; it is also part of every stream address
       BRIDGE_M3U_EPISODES: ${BRIDGE_M3U_EPISODES:-1}   # TV episodes in the .m3u playlist (0 = movies only)
+      BRIDGE_M3U_SHOWS: ${BRIDGE_M3U_SHOWS:-}   # only these shows in playlist.m3u, comma separated (empty = all)
       # BRIDGE_LIBRARIES: "Movies,TV Shows"   # leave out to share every movie and show library

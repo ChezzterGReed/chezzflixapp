@@ -4,6 +4,7 @@
 import http from 'node:http'
 import crypto from 'node:crypto'
 import { Readable } from 'node:stream'
+import { gzipSync } from 'node:zlib'
 
 const env = process.env
 const PLEX = (env.PLEX_URL || '').replace(/\/+$/, '')
@@ -12,6 +13,8 @@ const PORT = Number(env.PORT || 8080)
 const ONLY = (env.BRIDGE_LIBRARIES || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean)
 const CACHE_MS = Number(env.BRIDGE_CACHE_MINUTES || 10) * 60_000
 const M3U_EPISODES = !/^(0|false|no|off)$/i.test(env.BRIDGE_M3U_EPISODES || '')   // TV episodes in the plain playlist (on unless switched off)
+const M3U_SHOWS = (env.BRIDGE_M3U_SHOWS || '').split(',').map((s) => s.trim()).filter(Boolean)   // only these shows in the plain playlist (empty = all)
+const EPISODES_MS = Math.max(CACHE_MS, 60 * 60_000)   // the full episode list is big: read again at most hourly
 if (!PLEX || !TOKEN) { console.error('Set PLEX_URL and PLEX_TOKEN.'); process.exit(1) }
 let USER = env.BRIDGE_USER, PASS = env.BRIDGE_PASS
 if (!USER || !PASS) {
@@ -47,7 +50,10 @@ async function load() {
     const names = [...new Set(items.map((m) => m.Genre?.[0]?.tag || 'Other'))].sort((a, b) => (a === 'Other') - (b === 'Other') || a.localeCompare(b))
     return { names, id: (m) => String(names.indexOf(m.Genre?.[0]?.tag || 'Other') + 1) }
   }
-  lib = { movies, shows, showSections: wanted.filter((s) => s.type === 'show').map((s) => s.key), mcat: cats(movies), scat: cats(shows), series: new Map(), all: null }
+  const prev = lib
+  lib = { movies, shows, showSections: wanted.filter((s) => s.type === 'show').map((s) => s.key), mcat: cats(movies), scat: cats(shows), series: new Map(), all: prev?.all ?? null, allAt: prev?.allAt ?? 0 }
+  // An episode list that has been read before stays in use while a newer one is read behind it.
+  if (lib.all && Date.now() - lib.allAt > EPISODES_MS) { const L = lib; L.allAt = Date.now(); readEpisodes(L).then((r) => { L.all = Promise.resolve(r) }).catch((e) => console.error(`[bridge] episode list not refreshed: ${e.message}`)) }
   loadedAt = Date.now()
 }
 async function library() {
@@ -66,15 +72,37 @@ async function episodes(id) {
   return eps
 }
 
-/** Every episode on the server (for the plain playlist), show by show in order. Read once per copy of the library. */
+/** Every episode on the server (for the plain playlist), show by show in order. */
+async function readEpisodes(L) {
+  const out = []
+  for (const key of L.showSections) for (const e of (await plex(`/library/sections/${key}/all?type=4`)).Metadata ?? []) if (e.type === 'episode' && e.Media?.length) out.push(e)
+  out.forEach(remember)
+  return out.sort(inOrder)
+}
+const inOrder = (a, b) => String(a.grandparentTitle).localeCompare(String(b.grandparentTitle)) || (a.parentIndex ?? 0) - (b.parentIndex ?? 0) || (a.index ?? 0) - (b.index ?? 0)
 function allEpisodes(L) {
-  L.all ??= (async () => {
-    const out = []
-    for (const key of L.showSections) for (const e of (await plex(`/library/sections/${key}/all?type=4`)).Metadata ?? []) if (e.type === 'episode' && e.Media?.length) { remember(e); out.push(e) }
-    const by = (a, b) => String(a.grandparentTitle).localeCompare(String(b.grandparentTitle)) || (a.parentIndex ?? 0) - (b.parentIndex ?? 0) || (a.index ?? 0) - (b.index ?? 0)
-    return out.sort(by)
-  })().catch((e) => { L.all = null; throw e })
+  if (!L.all) { L.allAt = Date.now(); L.all = readEpisodes(L).catch((e) => { L.all = null; throw e }) }
   return L.all
+}
+/** A show's name as it appears in a playlist file name: "Bob's Burgers" -> bobs-burgers. */
+const slug = (t) => String(t).normalize('NFKD').replace(/[\u0300-\u036f'’]/g, '').toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+const bare = (t) => String(t).replace(/\s*\((?:us|uk|\d{4})\)\s*$/i, '')   // "The Office (US)" -> "The Office"
+function findShows(L, names) {
+  const out = new Set()
+  for (const name of names) {
+    const w = slug(name)
+    let hit = L.shows.filter((s) => slug(s.title) === w || slug(`${s.title} ${s.year}`) === w)
+    if (!hit.length) hit = L.shows.filter((s) => slug(bare(s.title)) === slug(bare(name)))   // (nothing by exactly that name: leave the country / year tag out)
+    if (!hit.length) console.warn(`[bridge] no show called "${name}"`)
+    hit.forEach((s) => out.add(s))
+  }
+  return [...out]
+}
+/** The episodes of just these shows (read show by show, so it's quick however big the library is). */
+async function episodesOf(shows) {
+  const out = []
+  for (const s of shows) out.push(...(await episodes(String(s.ratingKey))).filter((e) => e.Media?.length).map((e) => ({ ...e, grandparentTitle: e.grandparentTitle || s.title, grandparentThumb: e.grandparentThumb || s.thumb })).sort(inOrder))
+  return out
 }
 
 // ---------- pictures: Plex's own, resized, behind a signature (so the token never leaves the server) ----------
@@ -140,16 +168,28 @@ async function seriesInfo(L, base, id) {
   }
 }
 
-// A plain M3U of everything, for apps that only take a playlist file.
-async function m3u(L, base) {
+// A plain M3U, for apps that only take a playlist file. The file name picks what's in it:
+//   playlist.m3u  movies and TV (BRIDGE_M3U_SHOWS narrows the TV)      movies.m3u  movies only      tv.m3u  TV only
+//   the-office.m3u  one show      the-office+seinfeld.m3u  several shows
+async function m3u(L, base, name = 'playlist') {
   const out = ['#EXTM3U']
   const line = (name, logo, group, url) => out.push(`#EXTINF:-1 tvg-name="${name.replace(/"/g, "'")}" tvg-logo="${logo}" group-title="${group.replace(/"/g, "'")}",${name}`, url)
-  for (const m of L.movies) if (m.Media?.length) line(m.title, imgUrl(base, m.thumb), `Movies - ${m.Genre?.[0]?.tag || 'Other'}`, `${base}/movie/${USER}/${PASS}/${m.ratingKey}.${ext(m)}`)
-  if (M3U_EPISODES) {
-    const two = (n) => String(n ?? 0).padStart(2, '0')
-    for (const e of await allEpisodes(L)) line(`${e.grandparentTitle} S${two(e.parentIndex)}E${two(e.index)} - ${e.title}`, imgUrl(base, e.grandparentThumb || e.thumb), `TV - ${e.grandparentTitle}`, `${base}/series/${USER}/${PASS}/${e.ratingKey}.${ext(e)}`)
-  }
+  const general = ['playlist', 'movies', 'tv'].includes(name)
+  const picked = general ? [] : findShows(L, name.split(/[+,]/))
+  if (!general && !picked.length) return null
+  if (name === 'playlist' || name === 'movies') for (const m of L.movies) if (m.Media?.length) line(m.title, imgUrl(base, m.thumb), `Movies - ${m.Genre?.[0]?.tag || 'Other'}`, `${base}/movie/${USER}/${PASS}/${m.ratingKey}.${ext(m)}`)
+  let eps = []
+  if (!general) eps = await episodesOf(picked)
+  else if (name === 'tv' || (name === 'playlist' && M3U_EPISODES)) eps = M3U_SHOWS.length ? await episodesOf(findShows(L, M3U_SHOWS)) : await allEpisodes(L)
+  const two = (n) => String(n ?? 0).padStart(2, '0')
+  for (const e of eps) line(`${e.grandparentTitle} S${two(e.parentIndex)}E${two(e.index)} - ${e.title}`, imgUrl(base, e.grandparentThumb || e.thumb), `TV - ${e.grandparentTitle}`, `${base}/series/${USER}/${PASS}/${e.ratingKey}.${ext(e)}`)
   return out.join('\n') + '\n'
+}
+function sendList(req, res, body) {
+  if (body === null) return send(res, 404, { error: 'No show by that name. See the list of names at /playlist/USER/PASS/shows' })
+  const zip = /\bgzip\b/.test(req.headers['accept-encoding'] || '')
+  res.writeHead(200, { 'content-type': 'audio/x-mpegurl', 'cache-control': 'no-store', ...(zip ? { 'content-encoding': 'gzip' } : {}) })
+  res.end(zip ? gzipSync(body) : body)
 }
 
 // ---------- the files: byte ranges passed straight through from Plex ----------
@@ -199,10 +239,12 @@ http.createServer(async (req, res) => {
     }
 
     // The same playlist at an address that ends in .m3u (for apps that insist on a file name): /playlist/USER/PASS/playlist.m3u
-    const pl = url.pathname.match(/^\/playlist\/([^/]+)\/([^/]+)\/[^/]+\.m3u8?$/)
+    const pl = url.pathname.match(/^\/playlist\/([^/]+)\/([^/]+)\/(shows|[^/]+\.m3u8?)$/)
     if (pl) {
       if (!authed(decodeURIComponent(pl[1]), decodeURIComponent(pl[2]))) return send(res, 401, { error: 'unauthorized' })
-      return send(res, 200, await m3u(await library(), base), 'audio/x-mpegurl')
+      const L = await library()
+      if (pl[3] === 'shows') return send(res, 200, L.shows.map((s) => `${slug(s.title)}.m3u    ${s.title}${s.year ? ` (${s.year})` : ''}`).sort().join('\n') + '\n', 'text/plain; charset=utf-8')
+      return sendList(req, res, await m3u(L, base, decodeURIComponent(pl[3]).replace(/\.m3u8?$/i, '').toLowerCase()))
     }
 
     const isApi = url.pathname === '/player_api.php' || url.pathname === '/get.php' || url.pathname === '/xmltv.php'
@@ -210,7 +252,7 @@ http.createServer(async (req, res) => {
       if (!authed(q.get('username'), q.get('password'))) return send(res, 401, { user_info: { auth: 0 } })
       if (url.pathname === '/xmltv.php') return send(res, 200, '<?xml version="1.0" encoding="UTF-8"?><tv generator-info-name="chezzflix-bridge"></tv>\n', 'application/xml')
       const L = await library()
-      if (url.pathname === '/get.php') return send(res, 200, await m3u(L, base), 'audio/x-mpegurl')
+      if (url.pathname === '/get.php') return sendList(req, res, await m3u(L, base))
       const a = q.get('action')
       if (!a) {
         const u = new URL(base)
@@ -230,4 +272,9 @@ http.createServer(async (req, res) => {
     console.error(`[bridge] could not read Plex at ${PLEX}: ${why}`)
     if (!res.headersSent) send(res, 502, { error: `The bridge could not get an answer from Plex at ${PLEX}: ${why}` }); else res.destroy()
   }
-}).listen(PORT, () => console.log(`Chezzflix Bridge on :${PORT}  (Xtream login: ${USER} / ${PASS})`))
+}).listen(PORT, () => {
+  console.log(`Chezzflix Bridge on :${PORT}  (Xtream login: ${USER} / ${PASS})`)
+  // Read the library (and the long episode list) before anyone asks, so no app sits waiting on it.
+  const warm = () => library().then(async (L) => { if (!M3U_EPISODES) return; const e = await (M3U_SHOWS.length ? episodesOf(findShows(L, M3U_SHOWS)) : allEpisodes(L)); console.log(`[bridge] playlist ready: ${e.length} episodes${M3U_SHOWS.length ? ` from ${findShows(L, M3U_SHOWS).map((s) => s.title).join(', ') || 'no matching show'}` : ''}`) }).catch((e) => console.error(`[bridge] not ready: ${e.message}`))
+  setTimeout(warm, 500)
+})

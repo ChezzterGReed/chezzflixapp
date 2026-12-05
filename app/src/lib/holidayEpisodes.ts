@@ -182,7 +182,8 @@ function build(found: Found, watched: Set<string> | undefined, season: string | 
 const KEEP = 12 * 60 * 60_000
 const LS = 'chezzflix_holiday_eps_v8'
 const LIST_SIG = `${HOLIDAY_SHOW_NAMES.length}:${Object.values(HOLIDAY_EPISODES).reduce((n, l) => n + l.length, 0)}`   // changes whenever the lists do, so a remembered result made from older lists isn't reused
-const readSaved = (server: PlexServer): Channel[] | undefined => { try { const s = JSON.parse(localStorage.getItem(LS) ?? 'null'); if (s && s.uri === server.uri && s.sig === LIST_SIG && s.always === ALWAYS_ON && s.watched === ONLY_WATCHED && Date.now() - s.at < KEEP) return s.chans } catch { /* ignore */ } }
+/** The last result for this server, however old; `fresh` says whether it still counts as current. */
+const readSaved = (server: PlexServer): { chans: Channel[]; fresh: boolean } | undefined => { try { const s = JSON.parse(localStorage.getItem(LS) ?? 'null'); if (s && s.uri === server.uri && s.always === ALWAYS_ON && s.watched === ONLY_WATCHED && s.chans?.length) return { chans: s.chans, fresh: s.sig === LIST_SIG && Date.now() - s.at < KEEP } } catch { /* ignore */ } }
 const save = (server: PlexServer, chans: Channel[]) => { try { localStorage.setItem(LS, JSON.stringify({ uri: server.uri, sig: LIST_SIG, at: Date.now(), always: ALWAYS_ON, watched: ONLY_WATCHED, chans })) } catch { /* ignore */ } }
 
 let running: Promise<void> | undefined
@@ -197,36 +198,57 @@ export function holidayEpisodeChannels(server: PlexServer, sections: PlexSection
   const k = server.uri + '|' + (ALWAYS_ON ? '' : season)
   lateCb = onLate ?? lateCb
   let p = memo.get(k)
-  if (!p) { p = work(server, sections, season, (all) => { memo.set(k, Promise.resolve(all)); lateCb?.(all) }); memo.set(k, p); setTimeout(() => memo.delete(k), 20 * 60_000) }
+  if (!p) {
+    p = work(server, sections, season, (all) => { memo.set(k, Promise.resolve(all)); lateCb?.(all) }); memo.set(k, p); setTimeout(() => memo.delete(k), 20 * 60_000)
+    p.catch(() => memo.delete(k))   // (a failed read, say before the network is up, is tried again next time)
+  }
   return p
 }
 
-async function work(server: PlexServer, sections: PlexSection[], season: string | null, done: (c: Channel[]) => void): Promise<Channel[]> {
-  const saved = readSaved(server)
-  if (saved) return saved.filter((c) => ALWAYS_ON || c.id === `seasonal:eps:${season}`)
-  const libs = tvLibs(sections)
-  if (!libs.length) return []
+/** The quick part: the shows that count, with the episodes found from the lists and from episode titles. */
+async function gather(server: PlexServer, libs: PlexSection[]) {
   const shows = await showsOf(server, libs)
   const watched = ONLY_WATCHED ? new Set((await Promise.all(libs.map((l) => getWatchedShowKeys(server, l.key).catch(() => new Set<string>())))).flatMap((s) => [...s])) : undefined
   const found = emptyFound()
   await Promise.all([fromLists(server, shows, found), fromTitles(server, libs, found)])
-  const quick = build(found, watched, season)
-  if (!running) {
-    running = (async () => {
-      const extra = await fromTitleCheck(server, libs, shows).catch(() => [] as Show[])   // listed shows that are named a little differently here
-      if (extra.length) { shows.push(...extra); await fromLists(server, extra, found) }
-      await fromSummaries(server, ONLY_WATCHED ? shows.filter((s) => watched?.has(s.key)) : shows, found)
-    })()
-      .then(() => { const all = build(found, watched, season); save(server, all); done(all); window.dispatchEvent(new Event('chezz-holiday')) })
-      .catch(() => {})
-      .finally(() => { running = undefined })
+  return { shows, watched, found }
+}
+
+/** The thorough part, in the background: when it's done, the result is saved and everyone is told. */
+function scan(server: PlexServer, libs: PlexSection[], season: string | null, done: (c: Channel[]) => void, quick?: Awaited<ReturnType<typeof gather>>) {
+  if (running) return
+  let told = false
+  running = (async () => {
+    const { shows, watched, found } = quick ?? await gather(server, libs)
+    if (!shows.length) return   // (nothing could be read: what was saved stays)
+    const extra = await fromTitleCheck(server, libs, shows).catch(() => [] as Show[])   // listed shows that are named a little differently here
+    if (extra.length) { shows.push(...extra); await fromLists(server, extra, found) }
+    await fromSummaries(server, ONLY_WATCHED ? shows.filter((s) => watched?.has(s.key)) : shows, found)
+    const all = build(found, watched, season)
+    if (!all.length) return
+    save(server, all); done(all); told = true; window.dispatchEvent(new Event('chezz-holiday'))
+  })()
+    .catch(() => {})
+    .finally(() => { running = undefined; if (!told) window.dispatchEvent(new Event('chezz-holiday')) })   // (a first scan that found nothing: a waiting placeholder is taken down)
+}
+
+async function work(server: PlexServer, sections: PlexSection[], season: string | null, done: (c: Channel[]) => void): Promise<Channel[]> {
+  const saved = readSaved(server)
+  const libs = tvLibs(sections)
+  if (saved) {
+    if (!saved.fresh && libs.length) scan(server, libs, season, done)   // an older result stays in use while a new one is worked out, so the row never drops out meanwhile
+    return saved.chans.filter((c) => ALWAYS_ON || c.id === `seasonal:eps:${season}`)
   }
-  return quick
+  if (!libs.length) return []
+  const quick = await gather(server, libs)
+  const first = build(quick.found, quick.watched, season)
+  scan(server, libs, season, done, quick)
+  return first
 }
 
 // ---------- The Home row and its screens ----------
 export interface HolidayShow { key: string; title: string; thumb?: string; art?: string; still?: string; keys: string[]; count: number; /** Some of this show's holiday episodes are marked watched on this profile. */ watched: boolean; /** How many. */ seen: number; pop: number }
-export interface HolidayRowData { id: HolidayId; title: string; channelId: string; /** The shows to put in the row (at most four). */ shows: HolidayShow[]; /** Every show that qualifies, for "Explore all". */ all: HolidayShow[] }
+export interface HolidayRowData { id: HolidayId; title: string; channelId: string; /** The shows to put in the row (at most four). */ shows: HolidayShow[]; /** Every show that qualifies, for "Explore all". */ all: HolidayShow[]; /** Still being worked out: the row holds a placeholder. */ loading?: boolean }
 export const holidayTitle = (id: HolidayId) => HOLIDAYS.find((h) => h.id === id)?.row ?? ''
 export const holidayAccent = (id: HolidayId) => HOLIDAYS.find((h) => h.id === id)?.accent ?? '#ff7a1a'
 export const holidayName = (id: HolidayId) => HOLIDAYS.find((h) => h.id === id)?.name ?? ''
@@ -258,6 +280,21 @@ export async function holidayRows(server: PlexServer, sections: PlexSection[], s
     if (all.length) out.push({ id: h.id, title: h.row, channelId: `seasonal:eps:${h.id}`, shows: all.slice(0, ROW_MAX), all })
   }
   return out
+}
+
+const WAIT_MS = 2500
+/**
+ * What Home shows for the holiday row without waiting long: the row itself, or (while the server is still being checked) a placeholder in its
+ * place, so the row is there from the start. Home reads again when the answer arrives.
+ */
+export async function holidayHomeRows(server: PlexServer, sections: PlexSection[], season: string | null): Promise<HolidayRowData[]> {
+  const holiday = HOLIDAYS.find((h) => h.season === season)
+  if (!holiday) return []
+  const placeholder: HolidayRowData = { id: holiday.id, title: holiday.row, channelId: `seasonal:eps:${holiday.id}`, shows: [], all: [], loading: true }
+  const asked = holidayRows(server, sections, season)
+  const got = await Promise.race([asked.catch(() => [] as HolidayRowData[]), new Promise<null>((r) => setTimeout(() => r(null), WAIT_MS))])
+  if (got === null) { asked.then(() => window.dispatchEvent(new Event('chezz-holiday')), () => {}); return [placeholder] }
+  return got.length || !running ? got : [placeholder]   // (nothing yet, but the thorough scan is still going)
 }
 
 /** One show's holiday episodes for a holiday, oldest first (the order they play as a playlist). */

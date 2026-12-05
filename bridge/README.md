@@ -22,6 +22,17 @@ In the IPTV app, add a provider of type **Xtream Codes** with:
 
 Apps that only take a playlist file can use `http://<host>:8787/playlist/USER/PASS/playlist.m3u` (movies and every TV episode, grouped by show; `get.php?username=USER&password=PASS&type=m3u_plus` gives the same list). Set `BRIDGE_M3U_EPISODES=0` for movies only.
 
+If the full list is too big for your app, ask for less by changing the file name at the end of that address:
+
+| File name | What's in it |
+|---|---|
+| `movies.m3u` | movies only |
+| `the-office.m3u` | one show |
+| `the-office+seinfeld.m3u` | several shows |
+| `tv.m3u` | TV only |
+
+`http://<host>:8787/playlist/USER/PASS/shows` lists the file name for every show. Or set `BRIDGE_M3U_SHOWS=The Office,Seinfeld` in `.env` so `playlist.m3u` only carries those.
+
 Without Docker: `PLEX_URL=... PLEX_TOKEN=... BRIDGE_PASS=... node server.mjs` (Node 20 or newer).
 
 ## Away from home

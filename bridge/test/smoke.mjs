@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 const FILE = Buffer.from(Array.from({ length: 5000 }, (_, i) => i % 251))
 const md = (o) => ({ addedAt: 1700000000, thumb: '/library/metadata/1/thumb/1', art: '/library/metadata/1/art/1', Genre: [{ tag: 'Drama' }], ...o })
 const movie = md({ ratingKey: '11', type: 'movie', title: 'Test Movie', year: 2020, summary: 'A movie.', duration: 5400000, Media: [{ container: 'mkv', Part: [{ key: '/library/parts/111/1/file.mkv' }] }] })
-const show = md({ ratingKey: '20', type: 'show', title: 'Test Show', year: 2019, summary: 'A show.' })
+const show = md({ ratingKey: '20', type: 'show', title: 'Test Show (US)', year: 2019, summary: 'A show.' })
 const eps = [1, 2].map((n) => md({ ratingKey: String(30 + n), type: 'episode', title: `Ep ${n}`, parentIndex: 1, index: n, duration: 1500000, Media: [{ container: 'mp4', Part: [{ key: `/library/parts/22${n}/1/file.mp4` }] }] }))
 
 const plex = http.createServer((req, res) => {
@@ -53,6 +53,12 @@ try {
   assert.equal((await get(icon.replace(/\/img\/[^?]+/, '/img/nope'))).r.status, 403)
   const pl = (await get(`${B}/get.php?username=u&password=p&type=m3u_plus`)).body; assert.match(pl, /^#EXTM3U/); assert.match(pl, /\/movie\/u\/p\/11\.mkv/); assert.match(pl, /group-title="TV - Test Show",Test Show S01E01 - Ep 1\n[^\n]*\/series\/u\/p\/31\.mp4[\s\S]*S01E02/)
   assert.equal((await get(`${B}/playlist/u/p/playlist.m3u`)).body, pl)
+  const one = (await get(`${B}/playlist/u/p/test-show.m3u`)).body; assert.match(one, /Test Show \(US\) S01E01/); assert.doesNotMatch(one, /Test Movie/)
+  assert.doesNotMatch((await get(`${B}/playlist/u/p/movies.m3u`)).body, /\/series\//)
+  assert.match((await get(`${B}/playlist/u/p/shows`)).body, /test-show-us\.m3u {4}Test Show \(US\) \(2019\)/)
+  assert.equal((await get(`${B}/playlist/u/p/test-show-us.m3u`)).body, one)
+  assert.equal((await get(`${B}/playlist/u/p/test-show.m3u`)).body, one)
+  assert.equal((await get(`${B}/playlist/u/p/nope.m3u`)).r.status, 404)
   assert.equal((await get(`${B}/playlist/u/bad/playlist.m3u`)).r.status, 401)
   console.log('all checks passed')
 } catch (e) { failed = true; console.error(e) }

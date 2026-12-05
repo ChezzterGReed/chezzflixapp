@@ -7,7 +7,7 @@ import { trendingInLibrary } from './tmdb'
 import { shuffled } from './session'
 import { getWatchlist, matchLibrary } from './watchlist'
 import { listsFor, matchList } from './seasonal'
-import { holidayRows, type HolidayRowData } from './holidayEpisodes'
+import { holidayHomeRows, type HolidayRowData } from './holidayEpisodes'
 import { holidaySlides } from './holidayHero'
 import { currentlyAiring, newSeasonShows } from './newSeason'
 
@@ -352,7 +352,7 @@ export async function loadRows(server: PlexServer, sections: PlexSection[], tab:
   }
   // Holiday episodes: for each holiday with enough episodes on the server (for now all three, all year, for testing), a row of the shows that have them.
   if (tab === 'all' || tab === 'show') {
-    const rows = await Promise.race([holidayRows(server, visible, season).catch(() => [] as HolidayRowData[]), new Promise<HolidayRowData[]>((r) => setTimeout(() => r([]), 2500))])   // (the first scan can take a while: Home doesn't wait, and reads again when it's done)
+    const rows = await holidayHomeRows(server, visible, season).catch(() => [] as HolidayRowData[])   // (a slow first scan gets a placeholder row meanwhile)
     let at = out.findIndex((r) => r.continue) + 1
     for (const h of rows) {
       const items = h.shows.map((x) => ({ ratingKey: x.key, type: 'show', title: x.title, thumb: x.thumb, art: x.art }) as PlexMedia)
