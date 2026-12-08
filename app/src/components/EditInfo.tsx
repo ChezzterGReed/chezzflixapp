@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
-import { Check, ImagePlus, Loader2, Plus, X } from 'lucide-react'
+import { Check, ImagePlus, Loader2, Plus, Search, X } from 'lucide-react'
 import { setFocus } from '@noriginmedia/norigin-spatial-navigation'
 import { Layer } from './Layer'
 import { Focusable } from './Focusable'
 import { Btn } from './AddChannel'
-import { getCollections, getGenres, getImageChoices, getLabels, getMetadataFresh, imageUrl, type ImageChoice, type PlexMedia, type PlexServer } from '../lib/plex'
+import { applyMatch, getCollections, getGenres, getImageChoices, getLabels, getMatches, getMetadataFresh, imageUrl, type ImageChoice, type MatchChoice, type PlexMedia, type PlexServer } from '../lib/plex'
 import { addImageFromFile, addImageFromUrl, chooseImage, fieldsOf, saveFields, saveTags, type EditFields, type TagKind } from '../lib/edit'
 
-type Tab = 'details' | 'tags' | 'poster' | 'background'
+type Tab = 'details' | 'tags' | 'poster' | 'background' | 'match'
 
 /** A text box for the edit window: OK / click to type, Enter (single line) or Escape to leave. */
 function Field({ focusKey, label, value, onChange, placeholder, multiline, onSubmit }: { focusKey: string; label?: string; value: string; onChange: (v: string) => void; placeholder?: string; multiline?: boolean; onSubmit?: () => void }) {
@@ -106,6 +106,56 @@ function ImagePicker({ server, item, kind, onChanged }: { server: PlexServer; it
   )
 }
 
+/** Plex's "Fix Match": when a movie or show got another title's details, look it up by name (and year) and pick the right one. */
+function MatchPicker({ server, item, onChanged }: { server: PlexServer; item: PlexMedia; onChanged: () => void }) {
+  const [title, setTitle] = useState(item.title ?? '')
+  const [year, setYear] = useState(item.year ? String(item.year) : '')
+  const [list, setList] = useState<MatchChoice[]>()
+  const [busy, setBusy] = useState(false)
+  const [done, setDone] = useState<string>()
+  const [error, setError] = useState<string>()
+  const search = async () => {
+    if (!title.trim()) return
+    setList(undefined); setError(undefined); setBusy(true)
+    try { const l = await getMatches(server, item, title.trim(), /^\d{4}$/.test(year.trim()) ? year.trim() : undefined); setList(l); if (l.length) setTimeout(() => setFocus('match-0'), 60) } catch (e) { setError((e as Error).message); setList([]) } finally { setBusy(false) }
+  }
+  useEffect(() => { void search() }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  const pick = async (c: MatchChoice) => {
+    setBusy(true); setError(undefined)
+    try { await applyMatch(server, item, c); setDone(`${c.name}${c.year ? ` (${c.year})` : ''}`); onChanged() } catch (e) { setError((e as Error).message) } finally { setBusy(false) }
+  }
+  return (
+    <div>
+      <p className="mb-4 px-1 text-sm text-white/70">If this {item.type === 'show' ? 'show' : 'movie'} has the wrong details, search for the right one and pick it. Plex then updates its details and artwork.</p>
+      <div className="flex items-start gap-2">
+        <div className="flex-1"><Field focusKey="match-title" label="Title" value={title} onChange={setTitle} onSubmit={search} /></div>
+        <div className="w-28"><Field focusKey="match-year" label="Year" value={year} onChange={setYear} placeholder="Any" onSubmit={search} /></div>
+        <div className="pt-[1.6rem]"><Btn focusKey="match-search" disabled={busy || !title.trim()} onEnter={search}><Search size={16} />Search</Btn></div>
+      </div>
+      {error && <p className="mb-3 rounded-xl bg-red-500/15 px-4 py-2.5 text-sm text-red-200">{error}</p>}
+      {done && <p className="mb-3 flex items-center gap-2 rounded-xl bg-accent/15 px-4 py-2.5 text-sm font-semibold text-white"><Check size={16} className="text-accent" />Matched to {done}. Plex is updating its details now.</p>}
+      {!list ? <div className="grid place-items-center py-16"><Loader2 className="animate-spin text-white/70" size={30} /></div>
+        : list.length === 0 ? (!error && <p className="py-10 text-center text-white/70">No matches. Try another spelling, or leave the year empty.</p>)
+        : (
+          <div className={`flex flex-col gap-2 ${busy ? 'pointer-events-none opacity-60' : ''}`}>
+            {list.map((c, i) => (
+              <Focusable key={c.guid} focusKey={`match-${i}`} onEnter={() => pick(c)} title={`Match to ${c.name}`}>
+                <div className="flex items-center gap-4 rounded-2xl bg-white/[0.05] p-2.5 ring-1 ring-white/10 transition-all group-hover/f:bg-white/10 group-data-[hl=true]/f:ring-2 group-data-[hl=true]/f:ring-accent">
+                  <div className="aspect-[2/3] w-14 shrink-0 overflow-hidden rounded-lg bg-white/10">{c.thumb && <img src={c.thumb} alt="" loading="lazy" draggable={false} className="size-full object-cover" />}</div>
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-[1.02rem] font-bold">{c.name}</div>
+                    <div className="text-sm text-white/70">{[c.year, c.score != null ? `${c.score}% match` : ''].filter(Boolean).join(' · ')}</div>
+                  </div>
+                  {c.matched && <span className="mr-2 rounded-full bg-white/12 px-3 py-1 text-xs font-bold text-white/80">Current</span>}
+                </div>
+              </Focusable>
+            ))}
+          </div>
+        )}
+    </div>
+  )
+}
+
 interface Props { server: PlexServer; item: PlexMedia; onClose: () => void; /** Something changed on the server: refresh what's on screen. */ onSaved: () => void }
 
 /** The server owner's "Edit": title, sort title, release date, description, collections and tags, poster and background. */
@@ -153,7 +203,7 @@ export function EditInfo({ server, item, onClose, onSaved }: Props) {
       onSaved(); onClose()
     } catch (e) { setError((e as Error).message); setSaving(false) }
   }
-  const tabs: [Tab, string][] = [['details', 'Details'], ...(hasTags ? [['tags', 'Tags'] as [Tab, string]] : []), ['poster', 'Poster'], ...(hasBackground ? [['background', 'Background'] as [Tab, string]] : [])]
+  const tabs: [Tab, string][] = [['details', 'Details'], ...(hasTags ? [['tags', 'Tags'] as [Tab, string]] : []), ['poster', 'Poster'], ...(hasBackground ? [['background', 'Background'] as [Tab, string]] : []), ...(hasTags ? [['match', 'Match'] as [Tab, string]] : [])]
   const showing = item.type === 'episode' ? `${item.grandparentTitle ?? ''} · ${item.title}` : item.title
 
   return (
@@ -187,6 +237,7 @@ export function EditInfo({ server, item, onClose, onSaved }: Props) {
                 </>
               )}
               {tab === 'poster' && <ImagePicker server={server} item={m} kind="posters" onChanged={() => { imagesChanged.current = true }} />}
+              {tab === 'match' && <MatchPicker server={server} item={m} onChanged={() => { imagesChanged.current = true }} />}
               {tab === 'background' && <ImagePicker server={server} item={m} kind="arts" onChanged={() => { imagesChanged.current = true }} />}
             </>}
           </div>

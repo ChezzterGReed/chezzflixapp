@@ -172,3 +172,10 @@ html[data-on-accent="light"] .bg-accent .text-black, html[data-on-accent="light"
 .m-fade { animation: mfade .4s ease-out both; }
 .m-hide-scroll { scrollbar-width: none; }
 .m-hide-scroll::-webkit-scrollbar { display: none; }
+
+/* Everything you can select sits in front of the seasonal decorations (the holiday lights along the top, etc., at z-index 5).
+   In the base layer, so any position or z-index a component sets itself still wins. Players and pop-ups (anything inside a fixed
+   layer) keep their own stacking. */
+@layer base {
+  main [data-fk]:not(:where(.fixed) [data-fk]) { position: relative; z-index: 6; }
+}

@@ -82,6 +82,16 @@ async function showsOf(server: PlexServer, libs: PlexSection[]): Promise<Show[]>
 
 type Found = Record<HolidayId, Map<string, PlexMedia>>
 const emptyFound = (): Found => ({ thanksgiving: new Map(), christmas: new Map(), halloween: new Map() })
+/** Which holidays' lists each episode was found on (per search). */
+const listedOn = new WeakMap<Found, Map<string, Set<HolidayId>>>()
+
+/** An episode on one holiday's list stays out of the others, even when its title or description mentions them
+ *  (Friends' "Chandler in a Box" is Thanksgiving, though its description brings up Christmas). */
+function tidy(found: Found) {
+  const listed = listedOn.get(found)
+  if (!listed) return
+  for (const h of HOLIDAYS) for (const key of [...found[h.id].keys()]) { const on = listed.get(key); if (on && !on.has(h.id)) found[h.id].delete(key) }
+}
 
 /** Episodes from the known lists: only shows that are on this server are looked at. */
 async function fromLists(server: PlexServer, shows: Show[], found: Found) {
@@ -98,7 +108,11 @@ async function fromLists(server: PlexServer, shows: Show[], found: Found) {
           const nt = title ? norm(title) : ''
           const byTitle = nt ? eps.filter((m) => { const t = norm(m.title); return t === nt || (nt.length >= 9 && t.startsWith(nt)) }) : []
           const byNumber = s > 0 ? eps.find((m) => m.parentIndex === s && m.index === n) : undefined
-          for (const hit of byTitle.length ? byTitle : byNumber ? [byNumber] : []) found[h.id].set(hit.ratingKey, hit)
+          for (const hit of byTitle.length ? byTitle : byNumber ? [byNumber] : []) {
+            found[h.id].set(hit.ratingKey, hit)
+            let l = listedOn.get(found); if (!l) listedOn.set(found, (l = new Map()))
+            l.set(hit.ratingKey, (l.get(hit.ratingKey) ?? new Set<HolidayId>()).add(h.id))
+          }
         }
       }
     }))
@@ -181,7 +195,7 @@ function build(found: Found, watched: Set<string> | undefined, season: string | 
 
 const KEEP = 12 * 60 * 60_000
 const LS = 'chezzflix_holiday_eps_v8'
-const LIST_SIG = `${HOLIDAY_SHOW_NAMES.length}:${Object.values(HOLIDAY_EPISODES).reduce((n, l) => n + l.length, 0)}`   // changes whenever the lists do, so a remembered result made from older lists isn't reused
+const LIST_SIG = `2:${HOLIDAY_SHOW_NAMES.length}:${Object.values(HOLIDAY_EPISODES).reduce((n, l) => n + l.length, 0)}`   // changes whenever the lists do, so a remembered result made from older lists isn't reused
 /** The last result for this server, however old; `fresh` says whether it still counts as current. */
 const readSaved = (server: PlexServer): { chans: Channel[]; fresh: boolean } | undefined => { try { const s = JSON.parse(localStorage.getItem(LS) ?? 'null'); if (s && s.uri === server.uri && s.always === ALWAYS_ON && s.watched === ONLY_WATCHED && s.chans?.length) return { chans: s.chans, fresh: s.sig === LIST_SIG && Date.now() - s.at < KEEP } } catch { /* ignore */ } }
 const save = (server: PlexServer, chans: Channel[]) => { try { localStorage.setItem(LS, JSON.stringify({ uri: server.uri, sig: LIST_SIG, at: Date.now(), always: ALWAYS_ON, watched: ONLY_WATCHED, chans })) } catch { /* ignore */ } }
@@ -211,6 +225,7 @@ async function gather(server: PlexServer, libs: PlexSection[]) {
   const watched = ONLY_WATCHED ? new Set((await Promise.all(libs.map((l) => getWatchedShowKeys(server, l.key).catch(() => new Set<string>())))).flatMap((s) => [...s])) : undefined
   const found = emptyFound()
   await Promise.all([fromLists(server, shows, found), fromTitles(server, libs, found)])
+  tidy(found)
   return { shows, watched, found }
 }
 
@@ -224,6 +239,7 @@ function scan(server: PlexServer, libs: PlexSection[], season: string | null, do
     const extra = await fromTitleCheck(server, libs, shows).catch(() => [] as Show[])   // listed shows that are named a little differently here
     if (extra.length) { shows.push(...extra); await fromLists(server, extra, found) }
     await fromSummaries(server, ONLY_WATCHED ? shows.filter((s) => watched?.has(s.key)) : shows, found)
+    tidy(found)
     const all = build(found, watched, season)
     if (!all.length) return
     save(server, all); done(all); told = true; window.dispatchEvent(new Event('chezz-holiday'))

@@ -24,7 +24,11 @@ class MainActivity : TauriActivity() {
 
   override fun onWindowFocusChanged(hasFocus: Boolean) {
     super.onWindowFocusChanged(hasFocus)
-    if (hasFocus) web?.requestFocus()
+    if (hasFocus) {
+      web?.requestFocus()
+      // (no system focus outline on any view: it showed as a thin white frame around videos)
+      if (android.os.Build.VERSION.SDK_INT >= 26) { fun walk(v: android.view.View) { v.defaultFocusHighlightEnabled = false; if (v is android.view.ViewGroup) for (i in 0 until v.childCount) walk(v.getChildAt(i)) }; walk(window.decorView) }
+    }
   }
 
   override fun onCreate(savedInstanceState: Bundle?) {

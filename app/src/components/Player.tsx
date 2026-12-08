@@ -14,7 +14,7 @@ import { activeProfile } from '../lib/profile'
 import { askStill, useStillWatching } from '../lib/stillWatching'
 import { getTrackPref, pickTracks, saveTrackPref, webChoice } from '../lib/trackPrefs'
 import { planPlayback, streamsOf, type PlaybackPlan, type TrackChoice } from '../lib/playback'
-import { backdropPath, DEMO_URI, directPlayUrl, episodeLabel, getNextEpisode, getPreviousEpisode, imageUrl, isSpoilerRisk, reportProgress, stopTranscode, type PlexMedia, type PlexServer } from '../lib/plex'
+import { backdropPath, DEMO_URI, directPlayUrl, episodeLabel, getNextEpisode, getPreviousEpisode, imageUrl, isSpoilerRisk, getMetadataFresh, reportProgress, stopTranscode, undoGuideProgress, type PlexMedia, type PlexServer } from '../lib/plex'
 import { applySubStyle, isAndroid, keepAwake, mpvCmd, mpvSet, mpvTracks, nativeStart, onMpv, setExternalSubs, setNativeVideoActive, trackName, type MpvTrack } from '../lib/native'
 import { NextMovies } from './NextMovies'
 import { useBack } from '../lib/back'
@@ -44,6 +44,8 @@ interface Props { server: PlexServer; media: PlexMedia; /** `home`: closed becau
 const SCENE_GAP = 12
 /** The end-of-title prompts (Skip credits, Up next and its countdown) wait this much past where the credits marker says they could start. */
 const PROMPT_LATER = 5
+/** Leaving before this many seconds in counts as never having started it. */
+const EARLY_EXIT = 10
 /** A skip landing this close to the end counts as reaching it. */
 const END_SLACK = 1.5
 
@@ -388,10 +390,30 @@ export function Player({ server, media, onClose: finishClose, onPlayNext, onSwit
   }, [server, media])
 
   // ----- progress reporting -----
+  const wasRef = useRef<{ key: string; offset: number; count: number } | undefined>(undefined)
   useEffect(() => {
     if (media.type === 'clip' || isUntracked(media)) return   // (a trailer or extra, or a holiday playlist: nothing to remember, so the show's progress stays as it was)
-    const t = setInterval(() => { if (timeRef.current > 0) reportProgress(server, media, (mode === 'native' ? pausedRef.current : video.current?.paused) ? 'paused' : 'playing', timeRef.current * 1000) }, 10_000)
-    return () => { clearInterval(t); reportProgress(server, media, 'stopped', timeRef.current * 1000); stopTranscode(server, planRef.current?.url) }
+    // How it stood before this play (once per title), so leaving in its first seconds can put it back exactly.
+    if (wasRef.current?.key !== media.ratingKey) {
+      const w = { key: media.ratingKey, offset: media.viewOffset ?? 0, count: media.viewCount ?? 0 }
+      wasRef.current = w
+      if (server.uri !== DEMO_URI) getMetadataFresh(server, media.ratingKey).then((m) => { w.offset = m.viewOffset ?? 0; w.count = m.viewCount ?? 0 }).catch(() => {})
+    }
+    let last: Promise<unknown> = Promise.resolve()
+    const t = setInterval(() => { if (timeRef.current > 0) last = reportProgress(server, media, (mode === 'native' ? pausedRef.current : video.current?.paused) ? 'paused' : 'playing', timeRef.current * 1000) }, 10_000)
+    return () => {
+      clearInterval(t)
+      const at = timeRef.current, was = wasRef.current
+      if (at < EARLY_EXIT && was) {
+        // Left within the first seconds (even after skipping around): as if it was never started. Unwatched stays unwatched,
+        // watched stays watched, part-way goes back to where it was.
+        last.then(() => reportProgress(server, media, 'stopped', 0))
+          .then(() => undoGuideProgress(server, media.ratingKey, was.offset, was.count))
+          .then(() => window.dispatchEvent(new Event('chezz-watchstate')))
+          .catch(() => {})
+      } else reportProgress(server, media, 'stopped', at * 1000)
+      stopTranscode(server, planRef.current?.url)
+    }
   }, [server, media, mode])
 
   // ----- next episode lookup -----

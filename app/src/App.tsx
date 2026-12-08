@@ -106,7 +106,8 @@ function Main({ token, server, allSections, profiles, me, onSwitch, onSignOut }:
   const [playing, setPlaying] = useState<PlexMedia>()
   const streams = useStreamCount(server, !!server.owned)
   const [refreshKey, setRefreshKey] = useState(0)
-  useEffect(() => { restoreHeld(server) }, [server.uri])   // eslint-disable-line react-hooks/exhaustive-deps   // (anything a long holiday episode left reported when the app closed is put back)
+  useEffect(() => { restoreHeld(server) }, [server.uri])
+  useEffect(() => { const f = () => { invalidateWatchState(); setWatchKey((k) => k + 1) }; window.addEventListener('chezz-watchstate', f); return () => window.removeEventListener('chezz-watchstate', f) }, [])   // eslint-disable-line react-hooks/exhaustive-deps   // (anything a long holiday episode left reported when the app closed is put back)
   const [returnKey, setReturnKey] = useState(0)
   // (the Minimal layout only gives the Watchlist a tab when there's something on it)
   useEffect(() => { if (minimal) getWatchlist(token, view.type === 'watchlist').then((l) => setHasWatch(l.length > 0)).catch(() => {}) }, [minimal, token, returnKey, view.type]) // eslint-disable-line react-hooks/exhaustive-deps   // bumped when you come back to the app (or it sits open a while): only the Continue Watching row is read again
@@ -173,7 +174,12 @@ function Main({ token, server, allSections, profiles, me, onSwitch, onSignOut }:
       if (view.type !== 'home' || view.tab) { navigate({ type: 'home' }); setTimeout(() => setFocus('mtab-home'), 200); return }
       setExitAsk(true); return
     }
-    if (isAndroid) toggleRail()   // nothing to go back to: the remote's Back opens / closes the side menu (Home is in the menu)
+    if (!isAndroid) return
+    // Nothing to go back to (TV remote): first the side menu; from the menu, Home; from Home's menu entry, a question about closing the app.
+    const k = getCurrentFocusKey() ?? ''
+    if (!k.startsWith('nav-')) { toggleRail(); return }
+    if (view.type !== 'home' || view.tab) { navigate({ type: 'home' }); setTimeout(() => setFocus(doesFocusableExist('nav-home') ? 'nav-home' : 'SIDEBAR'), 200); return }
+    setExitAsk(true)
   })
   // Left with nothing further left to select always opens the side menu.
   const railKeyRef = useRef(railKey()); railKeyRef.current = railKey()
@@ -384,7 +390,7 @@ function Main({ token, server, allSections, profiles, me, onSwitch, onSignOut }:
         </main>
       </FocusContext.Provider>
 
-      {details.length > 0 && <Detail key={`${details[details.length - 1]}.${refreshKey}.${watchKey}`} ratingKey={details[details.length - 1]} server={server} token={token}
+      {details.length > 0 && <Detail key={`${details[details.length - 1]}.${refreshKey}`} watchKey={watchKey} ratingKey={details[details.length - 1]} server={server} token={token}
         focusEpisode={epFocus && epFocus.show === details[details.length - 1] ? epFocus : undefined}
         onClose={() => { setDetails((d) => d.slice(0, -1)); setEpFocus(undefined) }} onPlay={play} onShuffle={shuffle} onEdited={edited} onOpen={open} onCollection={openCollection} onActor={openActor} />}
       {layer === 'account' && <MinimalAccountMenu streams={streams} onClose={() => setLayer(null)} onDashboard={() => { setLayer(null); navigate({ type: 'dashboard' }) }} onProfiles={() => setLayer('profile')} />}

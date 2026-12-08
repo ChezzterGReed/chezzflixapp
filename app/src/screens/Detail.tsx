@@ -116,9 +116,9 @@ function Episode({ ep, server, spoiler, onReveal, onRevealShow, onPlay, onRecap,
   )
 }
 
-interface Props { ratingKey: string; server: PlexServer; token: string; /** Land on this episode (its season selected) instead of the Play button. */ focusEpisode?: { season?: string; ep: string }; onClose: () => void; onPlay: (m: PlexMedia, how?: boolean | 'beginning') => void; /** Play a show's episodes in a random order. */ onShuffle: (items: PlexMedia[]) => void; /** Something was edited on the server: reload. */ onEdited: () => void; onOpen: (m: PlexMedia) => void; /** Opens everything on the server with this person. */ onActor: (a: { name: string; id?: string }) => void; onCollection: (title: string, sectionId?: string | number) => void }
+interface Props { ratingKey: string; server: PlexServer; token: string; /** Land on this episode (its season selected) instead of the Play button. */ focusEpisode?: { season?: string; ep: string }; onClose: () => void; onPlay: (m: PlexMedia, how?: boolean | 'beginning') => void; /** Play a show's episodes in a random order. */ onShuffle: (items: PlexMedia[]) => void; /** Something was edited on the server: reload. */ onEdited: () => void; onOpen: (m: PlexMedia) => void; /** Opens everything on the server with this person. */ onActor: (a: { name: string; id?: string }) => void; onCollection: (title: string, sectionId?: string | number) => void; /** Bumped after playback: watched marks and progress are read again in place (no reload, no flash). */ watchKey?: number }
 
-export function Detail({ ratingKey, server, token, focusEpisode, onClose, onPlay, onShuffle, onEdited, onOpen, onActor, onCollection }: Props) {
+export function Detail({ ratingKey, server, token, focusEpisode, onClose, onPlay, onShuffle, onEdited, onOpen, onActor, onCollection, watchKey: watchTick = 0 }: Props) {
   const [m, setM] = useState<PlexMedia>()
   const [seasons, setSeasons] = useState<PlexMedia[]>([])
   const [season, setSeason] = useState<string>()
@@ -203,8 +203,29 @@ export function Detail({ ratingKey, server, token, focusEpisode, onClose, onPlay
     return () => { alive = false }
   }, [season, server])
 
+  // Back from watching: the page stays as it is while its watched marks and progress are read again behind it.
+  const seenTick = useRef(watchTick)
+  const seasonRef = useRef(season); seasonRef.current = season
+  useEffect(() => {
+    if (watchTick === seenTick.current) return
+    seenTick.current = watchTick
+    let alive = true
+    getMetadata(server, ratingKey).then((full) => { if (alive) { setM(full); setWatchedState(isWatched(full)) } }).catch(() => {})
+    const s = seasonRef.current
+    if (s) getChildren(server, s).then((e) => { if (alive && seasonRef.current === s) setEpisodes(e) }).catch(() => {})
+    return () => { alive = false }
+  }, [watchTick, server, ratingKey])
+  // Asked to land on another episode (the one playback got to): its season, then the episode itself.
+  const lastFocusEp = useRef(focusEpisode?.ep)
+  useEffect(() => {
+    if (!focusEpisode || focusEpisode.ep === lastFocusEp.current) return
+    lastFocusEp.current = focusEpisode.ep
+    landed.current = false
+    if (focusEpisode.season && focusEpisode.season !== seasonRef.current && seasons.some((x) => x.ratingKey === focusEpisode.season)) setSeason(focusEpisode.season)
+  }, [focusEpisode, seasons])
+
   // Land on Play as soon as the page has content — the fastest path to watching.
-  useEffect(() => { if (m && !focusEpisode) setTimeout(() => setFocus('detail-play'), 80) }, [m]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (m && !focusEpisode) setTimeout(() => setFocus('detail-play'), 80) }, [m?.ratingKey]) // eslint-disable-line react-hooks/exhaustive-deps -- once: a refresh after watching leaves focus where it is
   // Opened from Continue Watching with "open at that episode": go straight to it once its season's list is in.
   const landed = useRef(false)
   useEffect(() => {

@@ -107,6 +107,19 @@ class PlayerPlugin(private val activity: Activity) : Plugin(activity) {
     player = p
   }
 
+  /**
+   * The thin white frame some TVs showed around the picture after the app had been open a long while: the system's focus outline,
+   * drawn on whichever view picked up focus (focus can wander after the screen sleeps or a system overlay shows). Every view loses
+   * the outline, and the page takes focus back, each time a video starts.
+   */
+  private fun noOutlines() {
+    if (android.os.Build.VERSION.SDK_INT >= 26) {
+      fun walk(v: View) { v.defaultFocusHighlightEnabled = false; if (v is ViewGroup) for (i in 0 until v.childCount) walk(v.getChildAt(i)) }
+      walk(activity.window.decorView)
+    }
+    web?.let { if (!it.hasFocus()) it.requestFocus() }
+  }
+
   private fun ensure(): ExoPlayer {
     player?.let { return it }
     val p = build(gain)
@@ -215,6 +228,7 @@ class PlayerPlugin(private val activity: Activity) : Plugin(activity) {
       gain.resetMeasure()
       view?.visibility = View.VISIBLE
       activity.window.setBackgroundDrawable(ColorDrawable(Color.BLACK))   // anything the picture doesn't cover shows black while a video plays
+      noOutlines()
       val item = MediaItem.Builder().setUri(a.url).setMediaMetadata(MediaMetadata.Builder().setTitle(a.title).setArtist(a.subtitle).setArtworkUri(a.artwork?.let { android.net.Uri.parse(it) }).build()).apply {
         val subs = a.subs?.map { s ->
           MediaItem.SubtitleConfiguration.Builder(android.net.Uri.parse(s.url)).setMimeType(guessSubMime(s.url)).setLanguage(s.lang).setLabel(s.name).build()
@@ -311,7 +325,7 @@ class PlayerPlugin(private val activity: Activity) : Plugin(activity) {
   @Command fun setPause(invoke: Invoke) { val a = invoke.parseArgs(BoolArg::class.java); onUi(invoke) { player?.playWhenReady = !a.value; if (!a.value) armWatchdog() } }
   @Command fun seek(invoke: Invoke) { val a = invoke.parseArgs(NumArg::class.java); onUi(invoke) { player?.seekTo((a.value * 1000).toLong()) } }
   @Command fun setVolume(invoke: Invoke) { val a = invoke.parseArgs(NumArg::class.java); onUi(invoke) { userVolume = a.value; applyVolume(); emit("volume", userVolume * 100) } }
-  @Command fun exitApp(invoke: Invoke) { activity.runOnUiThread { invoke.resolve(); activity.finishAffinity() } }
+  @Command fun exitApp(invoke: Invoke) { activity.runOnUiThread { invoke.resolve(); activity.finishAndRemoveTask(); android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ android.os.Process.killProcess(android.os.Process.myPid()) }, 400) } }   // a real close: the next launch starts completely fresh
   @Command fun setSpeed(invoke: Invoke) { val a = invoke.parseArgs(NumArg::class.java); onUi(invoke) { player?.playbackParameters = PlaybackParameters(a.value.toFloat().coerceIn(0.25f, 4f), 1f) } }   // speed with the pitch kept
   @Command fun setMute(invoke: Invoke) { val a = invoke.parseArgs(BoolArg::class.java); onUi(invoke) { muted = a.value; applyVolume(); emit("mute", muted) } }
   // 0 dB is exactly off: the samples pass through untouched.

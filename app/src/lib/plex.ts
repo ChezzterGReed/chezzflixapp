@@ -30,7 +30,7 @@ function baseHeaders(token?: string): Record<string, string> {
   const h: Record<string, string> = {
     Accept: 'application/json',
     'X-Plex-Product': PRODUCT,
-    'X-Plex-Version': '0.9.12',
+    'X-Plex-Version': '0.9.13',
     'X-Plex-Client-Identifier': clientId(),
     'X-Plex-Platform': DEVICE.platform,
     'X-Plex-Device': DEVICE.device,
@@ -807,6 +807,26 @@ export async function plexWrite(server: PlexServer, method: 'PUT' | 'POST', path
   if (!r.ok) throw new Error(`Plex answered ${r.status}`)
   invalidateCache()
 }
+
+/** A possible match for a movie or show (Plex's "Fix Match"). */
+export interface MatchChoice { guid: string; name: string; year?: number; score?: number; thumb?: string; matched?: boolean }
+/** What Plex's agent finds for this title and year (the library's own agent and language are used). */
+export async function getMatches(server: PlexServer, m: PlexMedia, title: string, year?: string): Promise<MatchChoice[]> {
+  if (server.uri === DEMO_URI) { await new Promise((r) => setTimeout(r, 400)); return [{ guid: 'demo://1', name: title || m.title, year: Number(year) || m.year, score: 100, thumb: undefined, matched: true }, { guid: 'demo://2', name: `${title || m.title} (Remake)`, year: (Number(year) || m.year || 2000) + 12, score: 74 }] }
+  const secs = await get<{ Directory?: { key: string; agent?: string; language?: string }[] }>(server, '/library/sections', 5 * 60_000).catch(() => ({ Directory: [] as { key: string; agent?: string; language?: string }[] }))
+  const sec = (secs.Directory ?? []).find((d) => String(d.key) === String(m.librarySectionID))
+  const p = new URLSearchParams({ manual: '1', title })
+  if (year) p.set('year', year)
+  if (sec?.agent) p.set('agent', sec.agent)
+  if (sec?.language) p.set('language', sec.language)
+  const r = await fetch(`${server.uri}/library/metadata/${m.ratingKey}/matches?${p}`, { headers: baseHeaders(server.accessToken) })
+  if (!r.ok) throw new Error(`Plex answered ${r.status}`)
+  const c = (await r.json()).MediaContainer ?? {}
+  return ((c.SearchResult ?? []) as MatchChoice[]).filter((x) => x.guid).map((x) => ({ guid: x.guid, name: x.name, year: x.year, score: x.score, thumb: x.thumb, matched: x.matched }))
+}
+/** Re-match a movie or show to the chosen result; Plex then refreshes its details and artwork in the background. */
+export const applyMatch = (server: PlexServer, m: PlexMedia, c: MatchChoice) =>
+  plexWrite(server, 'PUT', `/library/metadata/${m.ratingKey}/match?${new URLSearchParams({ guid: c.guid, name: c.name, ...(c.year ? { year: String(c.year) } : {}) })}`)
 
 /** An item's details read fresh (an edit may have just changed them). */
 export async function getMetadataFresh(server: PlexServer, ratingKey: string): Promise<PlexMedia> {

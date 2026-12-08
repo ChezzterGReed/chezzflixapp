@@ -396,7 +396,7 @@ export function resetGuide() {
 export async function topUp(server: PlexServer, sections: PlexSection[], scope: string, channels: Channel[], hours: number) {
   if (state.building) return
   const now = Date.now()
-  const low = channels.filter((c) => { const s = state.slots[c.id]; return s && s.length && s[s.length - 1].end < now + 6 * HOUR })
+  const low = channels.filter((c) => { const s = state.slots[c.id]; return !s || !s.length || s[s.length - 1].end < now + 6 * HOUR })   // (including one that ran dry altogether)
   if (!low.length) return
   const all = readStore(scope)
   for (const ch of low) {

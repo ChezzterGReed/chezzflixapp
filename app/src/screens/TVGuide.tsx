@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Home, ArrowDown, ArrowLeft, ArrowUp, ArrowUpDown, Copy, Info as InfoIcon, Languages, ListChecks, Play as PlayIcon, RefreshCw, Loader2, Pencil, Plus, Radio, SlidersHorizontal, Sparkles, Trash2 } from 'lucide-react'
 import { setFocus } from '@noriginmedia/norigin-spatial-navigation'
 import { AddChannel, Btn, CheckRow, NameField, Pill } from '../components/AddChannel'
@@ -43,7 +43,7 @@ export function TVGuide({ server, sections, scope, tune, onLeave, onOpenInfo }: 
   const seasonalChans = useMemo(() => seasonalBase.map((c) => ({ ...c, prefs: settings.seasonalPrefs[c.id] })), [seasonalBase, settings.seasonalPrefs])
   const userChannels = useMemo(() => [...settings.channels].sort((a, b) => a.number - b.number), [settings.channels])
   const channels = useMemo(() => [...seasonalChans, ...userChannels], [seasonalChans, userChannels])
-  const [origin] = useState(() => Math.floor(Date.now() / (30 * MIN)) * 30 * MIN)   // the grid starts at the last half hour, so the "now" line sits inside it
+  const [origin, setOrigin] = useState(() => Math.floor(Date.now() / (30 * MIN)) * 30 * MIN)   // the grid starts at the last half hour, so the "now" line sits inside it (and moves along as time passes)
   const [now, setNow] = useState(Date.now())
   const [sel, setSel] = useState(() => ({ row: 0, t: Date.now() }))
   const selRef = useRef(sel); selRef.current = sel
@@ -70,10 +70,29 @@ export function TVGuide({ server, sections, scope, tune, onLeave, onOpenInfo }: 
     if (!channels.length || !seasonalReady) return
     ensureGuide(server, sections, scope, channels, hours).catch(() => {})
   }, [server, sections, scope, channels, hours, seasonalReady, refreshTick])
+  // Every minute, and straight away when the screen comes back (e.g. the TV was off): the grid moves along with the time,
+  // a cursor left on what has aired comes up to now, and any channel running low gets more schedule.
   useEffect(() => {
-    const t = setInterval(() => { setNow(Date.now()); topUp(server, sections, scope, channels, hours) }, 60_000)
-    return () => clearInterval(t)
+    const tick = () => {
+      const t = Date.now()
+      setNow(t)
+      const o = Math.floor(t / (30 * MIN)) * 30 * MIN
+      setOrigin((cur) => (o - cur >= HOUR ? o : cur))
+      setSel((s) => (s.t < t - HOUR ? { ...s, t } : s))
+      topUp(server, sections, scope, channels, hours)
+    }
+    const t = setInterval(tick, 60_000)
+    const back = () => { if (document.visibilityState === 'visible') tick() }
+    document.addEventListener('visibilitychange', back); window.addEventListener('focus', back)
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', back); window.removeEventListener('focus', back) }
   }, [server, sections, scope, channels, hours])
+  // When the grid moves along, keep what's on screen where it was (rather than jumping by the hour that dropped off the start).
+  const shownOrigin = useRef(origin)
+  useLayoutEffect(() => {
+    const shift = ((origin - shownOrigin.current) / MIN) * PPM
+    shownOrigin.current = origin
+    if (shift && track.current) track.current.scrollLeft = Math.max(0, track.current.scrollLeft - shift)
+  }, [origin])
 
   const tuned = useRef(false)
   useEffect(() => { tuned.current = false }, [tune])   // (a new tune request, e.g. Resume from "Are you still watching?", starts over)
