@@ -114,7 +114,7 @@ export function cloneChannel(c: Channel, existing: Channel[]): Channel {
 }
 /** What the schedule depends on: when this changes, the channel's schedule is rebuilt. */
 /** Bump when how schedules are built changes, so every device rebuilds its guide once instead of keeping an out-of-date one. */
-export const GUIDE_VERSION = 3
+export const GUIDE_VERSION = 4
 const signature = (c: Channel) => JSON.stringify([GUIDE_VERSION, c.kind, c.shows?.map((s) => `${s.key}:${s.seasons?.join('.') ?? ''}`), c.perBlock, c.episodeOrder, c.genres, c.movieItems?.map((m) => m.key + (m.ep ? 'e' : '')), c.movieOrder, c.ratings, c.years])
 
 // ---------- Schedule ----------
@@ -284,7 +284,12 @@ function fingerprint(src: Source): string {
 const KEEP_AHEAD = 2 * HOUR   // when something new turns up, what is airing now and over the next two hours stays as scheduled
 
 /** Adds programs to the end of a channel's schedule until it reaches `until`. The first program of a fresh schedule is already part-way through. */
-function fill(ch: Channel, src: Source, stored: Stored, now: number, until: number) {
+/** Whether another channel already has this program on during these hours (a program is never put on two channels at once when it can be helped). */
+type Clash = (key: string, from: number, to: number) => boolean
+const clashWith = (others: () => Record<string, Slot[]>, self: string): Clash => (key, from, to) => Object.entries(others()).some(([id, l]) => id !== self && l.some((s) => s.key === key && s.start < to && s.end > from))
+const TRIES = 12   // how many candidates are looked at before giving in (a small library may have no choice)
+
+function fill(ch: Channel, src: Source, stored: Stored, now: number, until: number, clash: Clash = () => false) {
   const { slots, st } = stored
   const add = (s: Omit<Slot, 'start' | 'end'>, dur: number) => {
     let start = slots.length ? slots[slots.length - 1].end : now
@@ -301,8 +306,10 @@ function fill(ch: Channel, src: Source, stored: Stored, now: number, until: numb
       const show = shows[st.rot % shows.length]
       const eps = src.eps![show.key]
       const ss = (st.shows[show.key] ??= freshState(eps.length))
-      const ep = eps[pick(eps.length, ss, ch.episodeOrder === 'random')]
+      const from = last() < 0 ? now : last()
+      let ep = eps[pick(eps.length, ss, ch.episodeOrder === 'random')]
       ss.pos++
+      for (let t = 1; t < Math.min(TRIES, eps.length) && clash(ep.key, from, from + ep.dur); t++) { ep = eps[pick(eps.length, ss, ch.episodeOrder === 'random')]; ss.pos++ }   // already on elsewhere: the next one
       add({ key: ep.key, show: show.key, title: show.title, sub: `${ep.label} · ${ep.title}`, th: show.thumb, ar: show.art }, ep.dur)
       if (++st.inBlock >= block) { st.inBlock = 0; st.rot++ }
     }
@@ -311,8 +318,10 @@ function fill(ch: Channel, src: Source, stored: Stored, now: number, until: numb
     if (!movies.length) return
     const ms = (st.movie ??= freshState(movies.length))
     while ((last() < until) && guard++ < 5000) {
-      const m = movies[pick(movies.length, ms, ch.movieOrder !== 'release' && ch.movieOrder !== 'shows')]
+      const rnd = ch.movieOrder !== 'release' && ch.movieOrder !== 'shows', from = last() < 0 ? now : last()
+      let m = movies[pick(movies.length, ms, rnd)]
       ms.pos++
+      for (let t = 1; t < Math.min(TRIES, movies.length) && clash(m.key, from, from + m.dur); t++) { m = movies[pick(movies.length, ms, rnd)]; ms.pos++ }
       add(m.ep ? { key: m.key, show: m.ep.show, title: m.ep.showTitle, sub: `${m.ep.label} · ${m.ep.title}`, th: m.th, ar: m.ar } : { key: m.key, title: m.title, sub: m.year ? String(m.year) : undefined, th: m.th, ar: m.ar }, m.dur)
     }
   }
@@ -351,6 +360,7 @@ export function ensureGuide(server: PlexServer, sections: PlexSection[], scope: 
     const haveAll = channels.every((c) => { const p = all[c.id]; const s = p && p.sig === signature(c) ? p.slots.filter((x) => x.end > now) : []; if (s.length) cached[c.id] = s; return s.length > 0 })
     if (haveAll) set({ building: true, done: channels.length, total: channels.length, ready: true, error: undefined, slots: cached })
     else set({ building: true, done: 0, total: channels.length, ready: false, error: undefined, slots: {} })
+    const planned: Record<string, Slot[]> = { ...cached }
     let done = 0
     const queue = [...channels]
     const worker = async () => {
@@ -366,7 +376,8 @@ export function ensureGuide(server: PlexServer, sections: PlexSection[], scope: 
           const hasContent = (src.movies?.length ?? 0) > 0 || Object.values(src.eps ?? {}).some((e) => e.length > 0)   // (a failed read must not wipe the plan)
           if (same && stored.fp && stored.fp !== fp && hasContent) stored.slots = stored.slots.filter((s) => s.start < now + KEEP_AHEAD)
           stored.fp = fp
-          fill(ch, src, stored, now, until)
+          planned[ch.id] = stored.slots   // (from here on, the channels filled after this one see what it airs)
+          fill(ch, src, stored, now, until, clashWith(() => planned, ch.id))
           all[ch.id] = stored
           if (live()) set({ slots: { ...state.slots, [ch.id]: stored.slots } })
         } catch (e) { console.warn('[guide]', ch.name, e); if (live()) set({ slots: { ...state.slots, [ch.id]: [] } }) }
@@ -405,7 +416,7 @@ export async function topUp(server: PlexServer, sections: PlexSection[], scope: 
     try {
       const src = await sources(server, sections, ch)
       stored.slots = stored.slots.filter((s) => s.end > now - HOUR)
-      fill(ch, src, stored, now, now + hours * HOUR)
+      fill(ch, src, stored, now, now + hours * HOUR, clashWith(() => state.slots, ch.id))
       set({ slots: { ...state.slots, [ch.id]: stored.slots } })
     } catch { /* try again next time */ }
   }

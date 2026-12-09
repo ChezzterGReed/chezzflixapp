@@ -127,8 +127,16 @@ export function ChannelPlayer({ server, channels, start, onClose, onIdle }: Prop
   // The controls pair of arrows (Left / Right or Up / Down, per the Guide setting) brings up the controls (the info banner, with its Audio & subtitles button highlighted, and the volume pill above it); the other pair changes channel.
   const [ctl, setCtl] = useState(false)
   const ctlRef = useRef(false); ctlRef.current = ctl
-  // The info banner (channel, title, episode, and the audio & subtitles button): it stays up while the track menu is open.
-  const flash = useCallback(() => { setBanner(true); clearTimeout(bannerTimer.current); bannerTimer.current = window.setTimeout(() => { if (!tracksOpenRef.current) { setBanner(false); setCtl(false) } }, 5000) }, [])
+  // The info banner (channel, title, episode, and the audio & subtitles button): it goes away 5 seconds after the last button press or mouse move,
+  // and takes the audio & subtitles menu with it if that was left open.
+  const bannerOn = useRef(true)
+  const flash = useCallback(() => { bannerOn.current = true; setBanner(true); clearTimeout(bannerTimer.current); bannerTimer.current = window.setTimeout(() => { bannerOn.current = false; setBanner(false); setCtl(false); setTracksOpen(false) }, 5000) }, [])
+  // Any key or click while the info is up (moving about the audio menu, say) counts as being used: the 5 seconds start over.
+  useEffect(() => {
+    const touch = () => { if (bannerOn.current) flash() }
+    window.addEventListener('keydown', touch, true); window.addEventListener('pointerdown', touch, true)
+    return () => { window.removeEventListener('keydown', touch, true); window.removeEventListener('pointerdown', touch, true) }
+  }, [flash])
   const lastMove = useRef(0)
   const ptr = useRef({ x: -1, y: -1 })   // (the web view repeats a mouse move when the picture behind it changes: only a real move shows the info)
   const openTracks = useCallback(() => {
