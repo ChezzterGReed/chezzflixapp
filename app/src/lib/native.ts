@@ -63,9 +63,14 @@ export async function nativeStart(): Promise<boolean> {
   } catch (e) { console.warn('[native player]', e); return false }
 }
 
+// The desktop engine's commands run on a pool of threads, so two sent close together could land in either order (a channel's "load" after the
+// "stop" that was meant to end it, and the sound carries on behind the guide). Commands and settings go one at a time, in the order they were sent.
+let queue: Promise<unknown> = Promise.resolve()
+function inOrder<T>(f: () => Promise<T>): Promise<T> { const r = queue.then(f, f); queue = r.catch(() => {}); return r }
+
 export async function mpvCmd(...args: (string | number)[]) {
   const a = args.map(String)
-  if (!isAndroid) return (await core()).invoke('mpv_cmd', { args: a })
+  if (!isAndroid) return inOrder(async () => (await core()).invoke('mpv_cmd', { args: a }))
   switch (a[0]) {
     case 'loadfile': {
       const opts = Object.fromEntries((a[4] ?? '').split(',').filter(Boolean).map((kv) => kv.split('=') as [string, string]))
@@ -82,7 +87,7 @@ export async function mpvCmd(...args: (string | number)[]) {
 }
 
 export async function mpvSet(name: string, value: string | number | boolean) {
-  if (!isAndroid) return (await core()).invoke('mpv_set', { name, value: typeof value === 'boolean' ? (value ? 'yes' : 'no') : String(value) })
+  if (!isAndroid) return inOrder(async () => (await core()).invoke('mpv_set', { name, value: typeof value === 'boolean' ? (value ? 'yes' : 'no') : String(value) }))
   switch (name) {
     case 'pause': return droid('setPause', { value: yes(value) })
     case 'volume': return droid('setVolume', { value: Number(value) / 100 })

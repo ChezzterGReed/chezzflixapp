@@ -41,6 +41,8 @@ export function ChannelPlayer({ server, channels, start, onClose, onIdle }: Prop
   const [banner, setBanner] = useState(true)
   const [leaving, setLeaving] = useState(false)
   const seq = useRef(0)
+  const gone = useRef(false)   // Back was pressed (or the screen closed): nothing may start playing again
+  const awaitFrame = useRef<{ first: number | null; timer: number } | null>(null)   // desktop: the cover stays up until the new channel's own picture is moving
   const idxRef = useRef(idx); idxRef.current = idx
   const slotsRef = useRef(guide.slots); slotsRef.current = guide.slots
   const nativeOn = useRef(false)
@@ -65,6 +67,7 @@ export function ChannelPlayer({ server, channels, start, onClose, onIdle }: Prop
   // Starting over. From the third attempt it does what flipping to another channel and back does: the server is asked for a different channel's
   // program for a moment (silently), and then for this one again.
   const retune = useCallback(async (n: number) => {
+    if (gone.current) return
     if (modeRef.current === 'native') {
       if (n >= 2) await mpvCmd('stop').catch(() => {})   // (the first tries load straight over what's there, so the last picture stays up meanwhile)
       const chs = channelsRef.current
@@ -81,7 +84,7 @@ export function ChannelPlayer({ server, channels, start, onClose, onIdle }: Prop
         } catch { /* it was only a nudge */ } finally { warming.current = false }
       }
     }
-    tuneRef.current(idxRef.current)
+    if (!gone.current) tuneRef.current(idxRef.current)
   }, [])
   const recover = useCallback((reason: string) => {
     if (recovering.current || warming.current) return   // (an error usually arrives as two events)
@@ -145,6 +148,7 @@ export function ChannelPlayer({ server, channels, start, onClose, onIdle }: Prop
   const sidecars = useRef<ReturnType<typeof sidecarSubs>>([])   // the sidecar subtitle files of what's loading
   const quietLoad = useRef(false)   // the next 'loaded' is a refresh of what's already playing: no fade-up, nothing else to redo
   const tune = useCallback(async (i: number, quiet = false) => {
+    if (gone.current) return
     const my = ++seq.current
     clearTimeout(advance.current)
     const ch = channels[i]
@@ -170,6 +174,7 @@ export function ChannelPlayer({ server, channels, start, onClose, onIdle }: Prop
         if (!url) throw new Error('no file')
         sidecars.current = sidecarSubs(server, media)
         setExternalSubs(sidecars.current)   // (Android needs them as the file loads; the others add them once it has)
+        if (gone.current) return
         await mpvCmd('loadfile', url, 'replace', '-1', `start=${offset.toFixed(1)},pause=no`)
       } else {
         const v = video.current
@@ -237,14 +242,25 @@ export function ChannelPlayer({ server, channels, start, onClose, onIdle }: Prop
   useEffect(() => {
     if (mode !== 'native') return
     let off: (() => void) | undefined, dead = false
-    onMpv((p) => { if (!warming.current && p.name === 'eof-reached' && p.value === true) tune(idxRef.current) }, (e) => {
+    // The desktop engine says "loaded" when the file opens, before its first picture is drawn: until then the last channel's frame is still behind
+    // the cover. So the cover lifts only once this channel's playback clock has moved on (its own frames are showing), or after a few seconds regardless.
+    const shown = () => { const a = awaitFrame.current; if (!a) return; clearTimeout(a.timer); awaitFrame.current = null; setStatus('playing') }
+    onMpv((p) => {
       if (warming.current) return
-      if (e.event === 'loaded') { addSidecars(); clearTimeout(loadWatch.current); if (!nativeOn.current) { nativeOn.current = true; setNativeVideoActive(true) } setStatus('playing'); if (quietLoad.current) { quietLoad.current = false; applyTracks() } else { flash(); applyTracks(); setLoadedTick((n) => n + 1); fadeIn() } }
+      if (p.name === 'eof-reached' && p.value === true) tune(idxRef.current)
+      const a = awaitFrame.current
+      if (a && p.name === 'time-pos' && typeof p.value === 'number') { if (a.first === null) a.first = p.value; else if (p.value - a.first >= 0.25) shown() }
+    }, (e) => {
+      if (warming.current) return
+      if (e.event === 'loaded') { addSidecars(); clearTimeout(loadWatch.current); if (!nativeOn.current) { nativeOn.current = true; setNativeVideoActive(true) }
+        if (isAndroid || quietLoad.current) setStatus('playing')   // (Android reports "loaded" only once the first frame is on screen)
+        else { if (awaitFrame.current) clearTimeout(awaitFrame.current.timer); awaitFrame.current = { first: null, timer: window.setTimeout(shown, 4000) } }
+        if (quietLoad.current) { quietLoad.current = false; applyTracks() } else { flash(); applyTracks(); setLoadedTick((n) => n + 1); fadeIn() } }
       if ((e.event === 'end' && e.reason === 4) || e.event === 'error') recover(`player ${e.message ?? ''}`.trim())
     }).then((u) => { if (dead) u(); else off = u })
     mpvSet('volume', 100).catch(() => {}); mpvSet('mute', false).catch(() => {})
     return () => {
-      dead = true; off?.()
+      dead = true; off?.(); if (awaitFrame.current) clearTimeout(awaitFrame.current.timer); awaitFrame.current = null
       mpvSet('volume', 100).catch(() => {})   // leave things audible for whatever plays next
       mpvCmd('stop').catch(() => {})
       setNativeVideoActive(false)
@@ -334,12 +350,14 @@ export function ChannelPlayer({ server, channels, start, onClose, onIdle }: Prop
     }, 5000)
     return () => clearInterval(t)
   }, [mode, status, recover, swapStream])
-  useEffect(() => () => { clearTimeout(loadWatch.current); clearTimeout(recovering.current); clearTimeout(advance.current); clearTimeout(bannerTimer.current); hls.current?.destroy(); seq.current++ }, [])
+  useEffect(() => { gone.current = false; return () => { gone.current = true; clearTimeout(loadWatch.current); clearTimeout(recovering.current); clearTimeout(advance.current); clearTimeout(bannerTimer.current); hls.current?.destroy(); seq.current++ } }, [])
 
   // Tune whenever the channel changes (after a short settle), once the engine is chosen.
   useEffect(() => {
     if (mode === 'pending') return
     clearTimeout(recovering.current); recovering.current = 0; fails.current = 0   // a channel change starts clean
+    if (awaitFrame.current) { clearTimeout(awaitFrame.current.timer); awaitFrame.current = null }
+    if (mode === 'native' && seq.current > 0) { clearInterval(fade.current); mpvSet('volume', 0).catch(() => {}) }   // the last channel goes quiet behind the cover (the new one fades up once it plays)
     setStatus('tuning'); flash()
     { setSoftHold(false); const c = channelsRef.current[idx], n = Date.now(), l = c && slotsRef.current[c.id]; const first = l && (slotAt(l, n) ?? l.find((x) => x.start > n) ?? l[l.length - 1]); if (first) setSlot(first) }   // the name of what's on shows right away, while the picture loads
     const t = setTimeout(() => tune(idx), idx === start && seq.current === 0 ? 0 : TUNE_DELAY)
@@ -359,7 +377,14 @@ export function ChannelPlayer({ server, channels, start, onClose, onIdle }: Prop
     setNowPlaying({ title: slot.title, subtitle: [channels[idx]?.name, slot.sub].filter(Boolean).join(' · ') })
     setPlayback('playing')
   }, [slot?.key, idx]) // eslint-disable-line react-hooks/exhaustive-deps
-  const close = (idle = false) => { if (leaving) return; setLeaving(true); const at = idxRef.current; setTimeout(() => (idle && onIdle ? onIdle(at) : onClose(at)), 300) }
+  const close = (idle = false) => {
+    if (leaving) return
+    // Silence and stop at once, not when the screen finally goes: anything still loading is cancelled so it can't start playing behind the guide.
+    gone.current = true; seq.current++
+    clearTimeout(loadWatch.current); clearTimeout(recovering.current); clearTimeout(advance.current)
+    if (modeRef.current === 'native') { clearInterval(fade.current); mpvSet('volume', 0).catch(() => {}); mpvCmd('stop').catch(() => {}) }
+    else { video.current?.pause(); hls.current?.destroy(); hls.current = null }
+    setLeaving(true); const at = idxRef.current; setTimeout(() => (idle && onIdle ? onIdle(at) : onClose(at)), 300) }
   const { asking: askingStill, confirm: stillHere } = useStillWatching(status === 'playing' && !leaving)
   // Four hours of watching: leave the channel as Back would, and let the guide ask "Are you still watching?" (Resume tunes back in).
   useEffect(() => {
