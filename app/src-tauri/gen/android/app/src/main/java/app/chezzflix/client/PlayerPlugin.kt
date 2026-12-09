@@ -166,7 +166,7 @@ class PlayerPlugin(private val activity: Activity) : Plugin(activity) {
       if (state == Player.STATE_READY) {
         if (p.duration != C.TIME_UNSET) emit("duration", p.duration / 1000.0)
         emit("time-pos", p.currentPosition / 1000.0)
-        if (!loadedFired) { loadedFired = true; event("loaded") }
+        if (!loadedFired) { loadedFired = true; event("loaded"); if (p.playWhenReady) armWatchdog() }   // (the guide loads already playing: no "play" press to arm it)
       }
       if (state == Player.STATE_ENDED) { emit("eof-reached", true); event("end", "reason" to 0) }
     }
@@ -235,6 +235,10 @@ class PlayerPlugin(private val activity: Activity) : Plugin(activity) {
         }
         if (!subs.isNullOrEmpty()) setSubtitleConfigurations(subs)
       }.build()
+      // Let go of the last file's decoders first. Loading straight over it (a channel change in the guide) lets the video decoder be reused,
+      // and some TVs then draw nothing for a very different picture (HD to 4K HDR) while the sound plays on.
+      watchdogToken++
+      if (p.playbackState != Player.STATE_IDLE) p.stop()
       p.setMediaItem(item, a.startMs)
       p.playWhenReady = !a.pause
       p.prepare()
