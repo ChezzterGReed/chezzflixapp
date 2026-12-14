@@ -1,7 +1,7 @@
 // Plex API layer. Direct play is the default; transcode is an explicit fallback.
 import { artUrl, mockGet } from './mock'
 import { reportFail, reportOk } from './serverStatus'
-
+import { remembered } from './diskCache'
 const PRODUCT = 'Chezzflix'
 export const DEMO_URI = 'demo://'
 
@@ -30,7 +30,7 @@ function baseHeaders(token?: string): Record<string, string> {
   const h: Record<string, string> = {
     Accept: 'application/json',
     'X-Plex-Product': PRODUCT,
-    'X-Plex-Version': '0.9.16',
+    'X-Plex-Version': '0.9.17',
     'X-Plex-Client-Identifier': clientId(),
     'X-Plex-Platform': DEVICE.platform,
     'X-Plex-Device': DEVICE.device,
@@ -232,6 +232,8 @@ export async function getServers(token: string, reuse?: PlexServer): Promise<Ple
 // ---------- Requests (cached; stale-while-revalidate keeps navigation instant) ----------
 const cache = new Map<string, { at: number; data: unknown }>()
 const inflight = new Map<string, Promise<unknown>>()
+/** The big library reads that hold up a launch and barely change between two. (Nothing about what's in progress: that is always read fresh.) */
+const SLOW = /[?&]includeGuids=1|[?&]unwatched=1&sort=addedAt|\/sections\/[^/]+\/(genre|collections)$/
 
 async function get<T>(server: PlexServer, path: string, ttl = 60_000): Promise<T> {
   // (The token is part of the key: two profiles must never share cached answers, whatever the order they were asked in.)
@@ -239,7 +241,7 @@ async function get<T>(server: PlexServer, path: string, ttl = 60_000): Promise<T
   const hit = cache.get(key)
   if (hit && Date.now() - hit.at < ttl) return hit.data as T
   if (inflight.has(key)) return inflight.get(key) as Promise<T>
-  const p = (async () => {
+  const fetchIt = async () => {
     let data: unknown
     if (server.uri === DEMO_URI) {
       await new Promise((r) => setTimeout(r, 120)) // feel real latency in demo
@@ -251,9 +253,12 @@ async function get<T>(server: PlexServer, path: string, ttl = 60_000): Promise<T
       if (!r.ok) throw new Error(`Plex ${r.status} on ${path}`)
       data = (await r.json()).MediaContainer
     }
-    cache.set(key, { at: Date.now(), data })
     return data
-  })().finally(() => inflight.delete(key))
+  }
+  const keep = server.uri !== DEMO_URI && SLOW.test(path)   // (saved on the device for the next launch: see diskCache.ts)
+  const p = (keep ? remembered(key, fetchIt, (data) => cache.set(key, { at: Date.now(), data })) : fetchIt())
+    .then((data) => { cache.set(key, { at: Date.now(), data }); return data })
+    .finally(() => inflight.delete(key))
   inflight.set(key, p)
   return p as Promise<T>
 }

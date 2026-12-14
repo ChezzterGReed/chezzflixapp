@@ -1,20 +1,23 @@
 // "New Season Available": shows you've watched some of, that have new episodes out (in the last 90 days) in a LATER season than anything you've
 // watched. Watching half a season while more of that same season arrives doesn't count; having watched Season 2 (or part of Season 3) and
 // now Season 4 has started does. Meant to nudge people back into a show they were in the middle of.
-import { getAllLeaves, getMetadata, getRecentEpisodes, isOtherSection, type PlexMedia, type PlexSection, type PlexServer } from './plex'
+import { remembered } from './diskCache'
+import { DEMO_URI, getAllLeaves, getMetadata, getRecentEpisodes, isOtherSection, type PlexMedia, type PlexSection, type PlexServer } from './plex'
 
 export const NEW_SEASON_DAYS = 90
 const MAX_CANDIDATES = 40
 
 let cached: { sig: string; at: number; p: Promise<PlexMedia[]> } | undefined
 /** Call after something was watched, so the list is worked out again. */
-export const resetNewSeason = () => { cached = undefined }
+let watchedSince = false   // (something was watched since launch: the list saved from last time no longer stands)
+export const resetNewSeason = () => { cached = undefined; airing = undefined; watchedSince = true }
 
 /** The qualifying shows (as show records carrying `newSeason`), most recently released first. Cached for a minute. */
 export function newSeasonShows(server: PlexServer, sections: PlexSection[]): Promise<PlexMedia[]> {
   const sig = `${server.uri}|${server.accessToken.slice(-8)}|${sections.map((s) => s.key).join(',')}`
   if (cached && cached.sig === sig && Date.now() - cached.at < 60_000) return cached.p
-  const p = build(server, sections).catch(() => [] as PlexMedia[])
+  const work = () => build(server, sections)
+  const p = (watchedSince || server.uri === DEMO_URI ? work() : remembered(`new-season|${sig}`, work, (l) => { if (cached?.sig === sig) cached = { sig, at: Date.now(), p: Promise.resolve(l) } })).catch(() => [] as PlexMedia[])
   cached = { sig, at: Date.now(), p }
   return p
 }

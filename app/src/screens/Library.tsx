@@ -53,9 +53,11 @@ interface Props {
   onShuffle: (items: PlexMedia[]) => void
   onBrowse: (kind: 'genres' | 'collections') => void
   onCollection: (c: { ratingKey: string; title: string }) => void
+  /** Bumped when a library scan finishes: what's listed is read again in place. */
+  scanned?: number
 }
 
-export function Library({ server, token, section, onOpen, onShuffle, onBrowse, onCollection }: Props) {
+export function Library({ server, token, section, onOpen, onShuffle, onBrowse, onCollection, scanned = 0 }: Props) {
   const { settings, update } = useSettings()
   const sel = useTitleSelection(server, token)
   const collapse = !!settings.collapseCollections[section.key]
@@ -141,7 +143,7 @@ export function Library({ server, token, section, onOpen, onShuffle, onBrowse, o
   const [serverLetters, setServerLetters] = useState<{ l: string; n: number }[]>([])
   const [jumping, setJumping] = useState(false)
   const jumpTo = useRef<string | null>(null)
-  useEffect(() => { if (collapse) return; let alive = true; getFirstCharacters(server, section.key, year, unwatched).then((l) => alive && setServerLetters(l)).catch(() => {}); return () => { alive = false } }, [server, section.key, year, unwatched, collapse])
+  useEffect(() => { if (collapse) return; let alive = true; getFirstCharacters(server, section.key, year, unwatched).then((l) => alive && setServerLetters(l)).catch(() => {}); return () => { alive = false } }, [server, section.key, year, unwatched, collapse, scanned])
   // Grouped collections: everything is already loaded, so the letters come straight from the tiles on screen.
   const letters = useMemo(() => (collapse ? [...new Set(items.map((m) => alphaOf((m as { titleSort?: string }).titleSort || m.title)))].sort((a, b) => (a === '#' ? -1 : b === '#' ? 1 : a.localeCompare(b))) : serverLetters.map((x) => x.l)), [collapse, items, serverLetters])
   const railOn = (sort === 'titleAsc' || sort === 'titleDesc') && total > 60
@@ -169,7 +171,7 @@ export function Library({ server, token, section, onOpen, onShuffle, onBrowse, o
   }
   useEffect(() => { if (jumpTo.current && items.length >= total) { const l = jumpTo.current; jumpTo.current = null; setTimeout(() => focusLetter(l), 120) } }, [items]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  useEffect(() => { getYears(server, section.key).then(setYears) }, [server, section.key])
+  useEffect(() => { getYears(server, section.key).then(setYears) }, [server, section.key, scanned])
 
   // Expanded: page through the server list. Collapsed: load everything once and group it here.
   useEffect(() => {
@@ -191,6 +193,20 @@ export function Library({ server, token, section, onOpen, onShuffle, onBrowse, o
     }
     return () => { alive = false }
   }, [server, section.key, sort, year, collapse, unwatched])
+
+  // A scan finished: read what's listed again without emptying the screen first, so the new titles just appear where they belong.
+  const seenScan = useRef(scanned)
+  useEffect(() => {
+    if (scanned === seenScan.current) return
+    seenScan.current = scanned
+    const gen = ++reset.current; busy.current = false
+    const arrange = (list: PlexMedia[]) => (sort === 'newEpisodes' ? orderByNewestEpisode(server, section.key, list) : Promise.resolve(list))
+    const all = () => getAllSectionItems(server, section.key, sort, year, 5000, unwatched, true).then(arrange)
+    const read = collapse ? Promise.all([all(), getCollections(server, section.key)]).then(([l, cols]) => { const g = groupByCollection(l, cols, sort).filter((m) => !unwatched || m.type === 'collection' || !isWatched(m)); return { items: g, total: g.length } })
+      : sort === 'newEpisodes' ? all().then((l) => ({ items: l, total: l.length }))
+      : getSectionItems(server, section.key, sort, 0, Math.max(PAGE, items.length), year, unwatched, true)
+    read.then((r) => { if (gen === reset.current) { setItems(r.items); setTotal(r.total); setLoading(false) } }).catch(() => {})
+  }, [scanned]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const el = sentinel.current

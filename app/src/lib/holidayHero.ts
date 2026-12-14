@@ -1,9 +1,9 @@
-// The holiday slides at the front of the Home banner: a few of the season's movies (the ones you've watched most first), then one of your
+// The holiday slides at the front of the Home banner: a few of the season's movies (mixed each time, leaving out what you've just watched), then one of your
 // shows that has holiday episodes, worded for the occasion. Only while a season is on (Settings can pretend one is).
 import { getMetadata, type HolidaySlide, type PlexMedia, type PlexSection, type PlexServer } from './plex'
 import { holidayRows, type HolidayId } from './holidayEpisodes'
 import { listsFor, matchList } from './seasonal'
-import { shuffled } from './session'
+import { freshFirst, watchedLately } from './heroSeen'
 import type { Season } from './settings'
 
 const WORDS: Record<HolidayId, { label: string; lead: string; movieLabel: string; moviesExplore: string; showsExplore: string }> = {
@@ -18,30 +18,30 @@ export async function holidaySlides(server: PlexServer, sections: PlexSection[],
   const w = WORDS[holiday]
   const out: PlexMedia[] = []
 
-  // Movies for the season: watched ones first (the most-watched leading), the rest in a random order.
+  // Movies for the season: one you've watched before (an old favourite), then any of them; never one watched lately, and what the banner showed last goes to the back.
   if (season === 'halloween' || season === 'christmas') {   // (Thanksgiving has no movie list yet)
     const found = new Map<string, { m: PlexMedia; list: string }>()
     for (const list of listsFor(season)) for (const m of await matchList(server, sections, list).catch(() => [] as PlexMedia[])) if (!found.has(m.ratingKey)) found.set(m.ratingKey, { m, list: list.id })
-    const all = [...found.values()].filter((x) => x.m.art)
-    const watched = all.filter((x) => (x.m.viewCount ?? 0) > 0).sort((a, b) => (b.m.viewCount ?? 0) - (a.m.viewCount ?? 0))
-    const rest = shuffled(all.filter((x) => !(x.m.viewCount ?? 0)), 7)
+    const all = [...found.values()].filter((x) => x.m.art && !watchedLately(x.m))
+    const mixed = freshFirst(all, (x) => x.m.ratingKey)
+    const favourite = mixed.filter((x) => (x.m.viewCount ?? 0) > 0).slice(0, 1)
     // One film per series: "Harry Potter" and its sequels count once (the same first two words, or a shared collection).
     const stem = (m: PlexMedia) => m.title.toLowerCase().replace(/^(the|a|an) /, '').replace(/[^a-z0-9 ]/g, '').split(/\s+/).slice(0, 2).join(' ')
     const taken = new Set<string>(), picks: typeof all = []
-    for (const x of [...watched, ...rest]) {
+    for (const x of [...favourite, ...mixed]) {
       const keys = [stem(x.m), ...(x.m.Collection ?? []).map((c) => 'c:' + c.tag)]
       if (keys.some((k) => taken.has(k))) continue
       keys.forEach((k) => taken.add(k)); picks.push(x)
-      if (picks.length === 3) break
+      if (picks.length === 6) break   // (spares: the full record can show one was watched since the list was read)
     }
     const full = await Promise.all(picks.map((p) => getMetadata(server, p.m.ratingKey).then((m): PlexMedia => ({ ...m, holidaySlide: { kind: 'movie', holiday, label: w.movieLabel, explore: w.moviesExplore, listId: p.list } as HolidaySlide })).catch(() => null)))
-    out.push(...full.filter((m): m is PlexMedia => !!m))
+    out.push(...full.filter((m): m is PlexMedia => !!m && !watchedLately(m)).slice(0, 3))
   }
 
   // One show with holiday episodes: one you've watched if there is one.
   const rows = await holidayRows(server, sections, season).catch(() => [])
   const shows = rows.find((r) => r.id === holiday)?.all ?? []
-  const pool = shuffled(shows.filter((s) => s.watched).slice(0, 3), 11)   // only a show you've watched holiday episodes of (and enough of them)
+  const pool = freshFirst(shows.filter((s) => s.watched), (s) => s.key)   // only a show you've watched holiday episodes of (and enough of them)
   const pick = pool[0]
   if (pick) {
     const m = await getMetadata(server, pick.key).catch(() => null)

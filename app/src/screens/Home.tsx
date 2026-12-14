@@ -10,7 +10,7 @@ import { TabBanner, hasTabBanner } from '../components/TabBanner'
 import { Row, RowSkeleton } from '../components/Row'
 import { Layers, Settings as Cog, Tags, TrendingUp } from 'lucide-react'
 import { Focusable } from '../components/Focusable'
-import { setBooted } from '../lib/boot'
+import { setBooted, useBooted } from '../lib/boot'
 import { animeEnabled, loadAnime, loadHero, loadRows, refreshContinue, type AnimeInfo, type HomeNotice, type HomeRow, type Tab } from '../lib/homeData'
 import { loadRecs } from '../lib/recsData'
 import type { PlexMedia, PlexSection, PlexServer } from '../lib/plex'
@@ -35,7 +35,7 @@ const SNAP_MAX_AGE_MS = 7 * 24 * 3600_000
 const readSnap = (sig: string): Cached | undefined => {
   try {
     const v = JSON.parse(localStorage.getItem(SNAP_KEY) || 'null') as { sig: string; saved: number; c: Cached } | null
-    return v && v.sig === sig && Date.now() - v.saved < SNAP_MAX_AGE_MS ? { ...v.c, at: 0 } : undefined   // at: 0 = old enough to be read again straight away
+    return v && v.sig === sig && Date.now() - v.saved < SNAP_MAX_AGE_MS ? { ...v.c, at: 0, hero: undefined, heroSig: '' } : undefined   // at: 0 = old enough to be read again straight away; the banner is always picked anew
   } catch { return undefined }
 }
 const writeSnap = (sig: string, c: Cached) => {
@@ -57,6 +57,9 @@ export function Home({ server, sections, token, profileName, refreshKey, watchKe
   const [notices, setNotices] = useState<HomeNotice[]>([])
   const [recRows, setRecRows] = useState<(HomeRow & { subtitle?: string })[]>([])
   const [recsReady, setRecsReady] = useState(false)
+  const [fresh, setFresh] = useState(false)   // the rows on screen have been read this time round (not just restored from last launch)
+  const [heroReady, setHeroReady] = useState(false)
+  const booted = useBooted()
   const focusedOnce = useRef(false)
   const heroFor = useRef('')
   const [holidayTick, setHolidayTick] = useState(0)   // bumped when the holiday scan finishes, so the banner is made again with its holiday slides
@@ -85,16 +88,17 @@ export function Home({ server, sections, token, profileName, refreshKey, watchKe
       rowsRef.current = hit.rows
       setRows(hit.rows); setNotices(hit.notices); setRowsAnime(hit.rowsAnime); setAnime(hit.anime); setRecRows(hit.recRows); setRecsReady(true); setHero(hit.hero)
       heroFor.current = hit.heroSig; meta.current = { at: hit.at, refreshKey: hit.refreshKey, watchKey: hit.watchKey }
-      if (hit.hero || !settings.hero) setBooted(true)   // (the rows are here; with a banner on, the loading screen stays until that is ready too)
+      if (hit.hero) setHeroReady(true)
     }
+    setFresh(!!homeCache.get(cacheSig))
     const needFull = !hit || Date.now() - hit.at > FRESH_MS || hit.refreshKey !== refreshKey
     skipRecs.current = !needFull && !!hit && hit.watchKey === watchKey   // (after watching something, the recommendations are worked out again from the new history)
-    if (!needFull) return () => { alive = false }   // fresh enough: the Continue Watching effect below brings that row up to date
+    if (!needFull) { setFresh(true); return () => { alive = false } }   // fresh enough: the Continue Watching effect below brings that row up to date
     const animeP = loadAnime(server, visible, refreshKey)
     animeP.then((a) => alive && setAnime(a)).catch(() => {})
     ;(activeTab === 'all' || activeTab === 'trending' ? Promise.resolve(undefined) : animeP.catch(() => undefined))
-      .then(async (a) => { const r = await loadRows(server, sections, activeTab, settings, a, season, token, profileName); if (alive) { meta.current = { at: Date.now(), refreshKey, watchKey }; setRowsAnime(a); setNotices(r.notices); putRows(r.rows) } })
-      .catch((e) => { if (alive && !hit) { setError(String(e)); setBooted(true) } })
+      .then(async (a) => { const r = await loadRows(server, sections, activeTab, settings, a, season, token, profileName); if (alive) { if (hit && Date.now() - hit.at > FRESH_MS) heroFor.current = ''; meta.current = { at: Date.now(), refreshKey, watchKey }; setRowsAnime(a); setNotices(r.notices); putRows(r.rows); setFresh(true) } })
+      .catch((e) => { if (!alive) return; if (hit) setFresh(true); else { setError(String(e)); setBooted(true) } })
     return () => { alive = false }
   }, [cacheSig, server, sections, refreshKey, season, fullTick]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -142,29 +146,20 @@ export function Home({ server, sections, token, profileName, refreshKey, watchKe
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [server, sections, wantsRecs, activeTab, anime, settings.genres, settings.notInterested, settings.hiddenLibraries, refreshKey, watchKey])
 
-  // Hero (re-rolled when the tab or library set changes, not on every row tweak). It appears as soon as continue/new/trending are ready;
-  // recommendations fill the remaining slots once they've been worked out (they're the last priority, so nothing already shown moves).
+  // Hero: picked once the rows (and recommendations) are in, and again when the tab or libraries change, after an hour away, and after watching something.
   const recItems = recRows.flatMap((r) => r.items)
   useEffect(() => {
-    if (!rows) return
+    if (!rows || !fresh) return
     if (!settings.hero || activeTab === 'trending') { setHero([]); return }   // Trending has a banner instead of a hero
-    const waitingForRecs = wantsRecs && !recsReady
-    const sig = `${activeTab}|${settings.hiddenLibraries.join(',')}|${refreshKey}|${waitingForRecs ? 'p' : 'r'}|${season}|${holidayTick}`
-    if (heroFor.current === sig && hero) return
+    if (wantsRecs && !recsReady) return
+    const sig = `${activeTab}|${settings.hiddenLibraries.join(',')}|${refreshKey}|${watchKey}|${season}|${holidayTick}`
+    if (heroFor.current === sig) return
     heroFor.current = sig
-    let alive = true
-    loadHero(server, sections, activeTab, settings, rows, rowsAnime, waitingForRecs ? [] : recItems, !waitingForRecs, season)
-      .then((h) => { if (alive && !(waitingForRecs && h.length < 3)) setHero(h) })   // too thin to show yet: wait for recommendations
-      .catch(() => alive && setHero([]))
-    return () => { alive = false }
+    loadHero(server, sections, activeTab, settings, rows, rowsAnime, recItems, true, season)
+      .then((h) => { if (heroFor.current === sig) { setHero(h); setHeroReady(true) } })
+      .catch(() => { if (heroFor.current === sig) { setHero([]); setHeroReady(true) } })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rows, recsReady, settings.hero, holidayTick, season])
-
-  // The loading screen lifts once the first hero is ready (or we know there isn't one).
-  useEffect(() => { if (hero || (!settings.hero && rows)) setBooted(true) }, [hero, settings.hero, rows])
-  useEffect(() => { const t = setTimeout(() => setBooted(true), 20_000); return () => clearTimeout(t) }, [])
-  // Once the rows are in, the loading screen waits a little longer for the banner (up to 9 seconds, then it lifts and the banner settles in behind with a placeholder) so the first thing you see is a finished Home.
-  useEffect(() => { if (!rows) return; const t = setTimeout(() => setBooted(true), 9000); return () => clearTimeout(t) }, [!!rows]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [rows, fresh, recsReady, settings.hero, holidayTick, season, watchKey])
 
   useEffect(() => {
     if (activeTab === 'trending' && rows && !focusedOnce.current) { focusedOnce.current = true; setTimeout(() => setFocus(minimal ? 'mtab-trending' : 'tab-trending'), 60) }
@@ -193,9 +188,25 @@ export function Home({ server, sections, token, profileName, refreshKey, watchKe
   const rowCount = (rows?.length ?? 0) + recRows.length
   useEffect(() => {
     if (shown >= rowCount) return
+    if (!booted) { setShown(rowCount); return }
     const t = setTimeout(() => setShown((n) => n + 3), 140)
     return () => clearTimeout(t)
-  }, [shown, rowCount])
+  }, [shown, rowCount, booted])
+
+  // The loading screen lifts only when Home has finished arriving: rows read, recommendations and banner in, every row drawn, and the pictures
+  // on the first screen loaded. So the first button press lands on a page that has stopped moving.
+  const settled = !!rows && fresh && (!wantsRecs || recsReady) && (heroReady || !settings.hero || activeTab === 'trending') && shown >= rowCount
+  useEffect(() => {
+    if (booted || !settled) return
+    const from = Date.now()
+    let calm = 0
+    const t = setInterval(() => {
+      const waiting = [...document.querySelectorAll<HTMLImageElement>('main img')].some((img) => { if (img.complete) return false; const r = img.getBoundingClientRect(); return r.bottom > 0 && r.top < window.innerHeight && r.right > 0 && r.left < window.innerWidth })
+      calm = waiting ? 0 : calm + 1
+      if (calm >= 3 || Date.now() - from > 5000) { clearInterval(t); setBooted(true) }
+    }, 150)
+    return () => clearInterval(t)
+  }, [booted, settled])
   const merged: (HomeRow & { subtitle?: string; recs?: boolean })[] = rows ? [...rows.slice(0, after), ...shownRecs.map((r) => ({ ...r, recs: true })), ...rows.slice(after)] : []
 
   // Holiday slides: Play, and the second button (the season's movie list, or the shows with holiday episodes).

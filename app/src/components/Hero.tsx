@@ -57,7 +57,7 @@ export function Hero({ items, server, rotate, tabKey, onPlay, onInfo }: Props) {
     return () => clearTimeout(t)
   }, [i, paused, items.length])
 
-  const m = items[i]
+  const m = items[i] ?? items[0]   // (a remade banner can be shorter than the one before)
   const logo = logoPath(m)
   // Long titles get a smaller size (and a wider column) so they wrap into fewer lines and the banner never grows up under the tab bar.
   const long = m.title.length > 34 ? 2 : m.title.length > 18 ? 1 : 0

@@ -9,6 +9,7 @@ import { getWatchlist, matchLibrary } from './watchlist'
 import { listsFor, matchList } from './seasonal'
 import { holidayHomeRows, type HolidayRowData } from './holidayEpisodes'
 import { holidaySlides } from './holidayHero'
+import { freshFirst, rememberShown, watchedLately } from './heroSeen'
 import { currentlyAiring, newSeasonShows } from './newSeason'
 
 export type Tab = HomeTab
@@ -319,6 +320,10 @@ export async function loadRows(server: PlexServer, sections: PlexSection[], tab:
   const defaults = new Set(defaultRows(tab, settings.genres).map((r) => r.id))
 
   const pool = new Map<string, PlexMedia[]>()   // every candidate for each genre row (before it is cut to 30)
+  // The extra rows further down are read alongside the main ones, not after them.
+  const seasonalP = (tab === 'all' || tab === 'movie') && season ? Promise.all(listsFor(season).map((list) => matchList(server, visible, list).catch(() => [] as PlexMedia[]).then((have) => ({ list, have })))) : Promise.resolve([])
+  const newSeasonP = tab === 'show' || tab === 'anime' || (tab === 'all' && !settings.hero) ? newSeasonItems(server, visible, tab, anime) : Promise.resolve([])
+  const holidayP = tab === 'all' || tab === 'show' ? holidayHomeRows(server, visible, season).catch(() => [] as HolidayRowData[]) : Promise.resolve([] as HolidayRowData[])
   const rows = await Promise.all(layout.filter((r) => r.enabled).map(async (cfg): Promise<HomeRow | null> => {
     let items: PlexMedia[] = []
     let cont = false
@@ -335,24 +340,21 @@ export async function loadRows(server: PlexServer, sections: PlexSection[], tab:
   const out = rows.filter((r): r is HomeRow => !!r)
   spreadGenres(out, pool)
   // Seasonal lists (in season, on the movie-led tabs): the list's movies that this server has, right under Continue Watching.
-  if ((tab === 'all' || tab === 'movie') && season) {
-    for (const list of listsFor(season)) {
-      const have = await matchList(server, visible, list).catch(() => [] as PlexMedia[])
-      if (have.length < 3) continue
-      const row: HomeRow = { id: `seasonal:${list.id}`, title: list.title, items: shuffled(have, 9).slice(0, 15), seasonal: { id: list.id, total: have.length } }
-      const at = out.findIndex((r) => r.continue)
-      out.splice(at + 1, 0, row)
-    }
+  for (const { list, have } of await seasonalP) {
+    if (have.length < 3) continue
+    const row: HomeRow = { id: `seasonal:${list.id}`, title: list.title, items: shuffled(have, 9).slice(0, 15), seasonal: { id: list.id, total: have.length } }
+    const at = out.findIndex((r) => r.continue)
+    out.splice(at + 1, 0, row)
   }
   // New Season Available: shows you've watched whose new season (or new episodes in a later season) came out recently. On the TV Shows and Anime tabs, and on
   // Home when the banner is off (when it's on, they lead the banner instead).
   if (tab === 'show' || tab === 'anime' || (tab === 'all' && !settings.hero)) {
-    const items = await newSeasonItems(server, visible, tab, anime)
+    const items = await newSeasonP
     if (items.length) out.splice(out.findIndex((r) => r.continue) + 1, 0, { id: 'builtin:newseason', title: 'New Season Available', subtitle: 'New episodes since you last watched', items, newSeason: true })
   }
   // Holiday episodes: for each holiday with enough episodes on the server (for now all three, all year, for testing), a row of the shows that have them.
   if (tab === 'all' || tab === 'show') {
-    const rows = await holidayHomeRows(server, visible, season).catch(() => [] as HolidayRowData[])   // (a slow first scan gets a placeholder row meanwhile)
+    const rows = await holidayP   // (a slow first scan gets a placeholder row meanwhile)
     let at = out.findIndex((r) => r.continue) + 1
     for (const h of rows) {
       const items = h.shows.map((x) => ({ ratingKey: x.key, type: 'show', title: x.title, thumb: x.thumb, art: x.art }) as PlexMedia)
@@ -367,8 +369,8 @@ const HERO_SIZE = 10
 const interleaveAll = (lists: PlexMedia[][]) => { const out: PlexMedia[] = []; for (let i = 0; i < Math.max(0, ...lists.map((l) => l.length)); i++) for (const l of lists) if (l[i]) out.push(l[i]); return out }
 
 /**
- * Up to ten featured titles, in priority order: what you're watching, then new releases, then what's trending, then recommendations.
- * Each group gets a share (4 / 3 / 2 / 2); unused share flows down to the next group. `recItems` can arrive later (see Home).
+ * Up to ten featured titles: at most two of what you're watching, then new releases, what's trending and recommendations, mixed differently
+ * each time (leaving out what you've watched, and putting what the banner showed recently at the back).
  */
 export async function loadHero(server: PlexServer, sections: PlexSection[], tab: Tab, settings: Settings, rows: HomeRow[], anime?: AnimeInfo, recItems: PlexMedia[] = [], topUp = true, season: Season = null): Promise<PlexMedia[]> {
   const hidden = new Set(settings.hiddenLibraries)
@@ -382,20 +384,24 @@ export async function loadHero(server: PlexServer, sections: PlexSection[], tab:
   const cont = (rows.find((r) => r.continue)?.items ?? []).filter(ok)
   const fresh = rows.filter((r) => !r.continue && r.id === 'builtin:released').flatMap((r) => r.items)
   const added = rows.filter((r) => !r.continue && /recent|added/i.test(r.id + r.title) && r.id !== 'builtin:released').flatMap((r) => r.items)
-  const newest = [...fresh, ...added].filter(ok)
+  const unseen = (m: PlexMedia) => ok(m) && !isWatched(m) && !watchedLately(m)
+  const newest = [...fresh, ...added].filter(unseen)
   const kinds: ('movie' | 'tv')[] = tab === 'movie' ? ['movie'] : tab === 'show' ? ['tv'] : ['movie', 'tv']
+  // Trending, new seasons and the holiday slides are read side by side.
+  const slidesP = tab === 'all' ? Promise.race([holidaySlides(server, visible, season).catch(() => [] as PlexMedia[]), new Promise<PlexMedia[]>((r) => setTimeout(() => r([]), 9000))]) : Promise.resolve([] as PlexMedia[])
+  const nsP = tab === 'all' || tab === 'show' || tab === 'anime' ? newSeasonItems(server, visible, tab, anime) : Promise.resolve([] as PlexMedia[])
   const tmdb = settings.tmdbKey && tab !== 'anime' ? await Promise.all(kinds.map((k) => trendingInLibrary(server, visible, settings.tmdbKey, k).catch(() => [] as PlexMedia[]))) : []
-  const trend = [...interleaveAll(tmdb), ...rows.filter((r) => r.id === 'builtin:trending').flatMap((r) => r.items)].filter(ok)
-  const recs = recItems.filter(ok)
+  const trend = [...interleaveAll(tmdb), ...rows.filter((r) => r.id === 'builtin:trending').flatMap((r) => r.items)].filter(unseen)
+  const recs = recItems.filter(unseen)
   // Shows with a new season out lead the banner (on the tabs that have shows), each marked "New Season".
-  const nsAll = tab === 'all' || tab === 'show' || tab === 'anime' ? await newSeasonItems(server, visible, tab, anime) : []
+  const nsAll = await nsP
   const ns = nsAll.filter(ok)
   const nsInfo = new Map(nsAll.map((m) => [m.ratingKey, m.newSeason]))
 
-  const seen = new Set<string>()
-  // What you're watching leads in order; the other groups are reshuffled each launch so the later slides differ.
-  const groups = [ns.slice(0, 3), cont, shuffled(newest.slice(0, 16), 4), shuffled(trend.slice(0, 16), 5), shuffled(recs.slice(0, 16), 6)].map((list) => list.filter((m) => !seen.has(showKey(m)) && !!seen.add(showKey(m))))
-  const quota = [2, 4, 3, 2, 2]
+  const seen = new Set<string>(cont.slice(2).map(showKey))   // (the rest of Continue Watching is in its own row: it doesn't come back in through another group)
+  const mix = (l: PlexMedia[]) => freshFirst(l.slice(0, 30), showKey)
+  const groups = [ns.slice(0, 3), cont.slice(0, 2), mix(newest), mix(trend), mix(recs)].map((list) => list.filter((m) => !seen.has(showKey(m)) && !!seen.add(showKey(m))))
+  const quota = [2, 2, 3, 3, 2]
   const take = groups.map((g, i) => Math.min(quota[i], g.length))
   let spare = HERO_SIZE - take.reduce((a, b) => a + b, 0)
   for (let i = 0; i < groups.length && spare > 0; i++) { const more = Math.min(spare, groups[i].length - take[i]); take[i] += more; spare -= more }
@@ -403,14 +409,17 @@ export async function loadHero(server: PlexServer, sections: PlexSection[], tab:
 
   if (topUp && picks.length < HERO_SIZE) {
     const have = new Set(picks.map(showKey))
-    const fallback = rows.flatMap((r) => r.items).filter((m) => ok(m) && !have.has(showKey(m)) && !!have.add(showKey(m)))
+    const fallback = rows.filter((r) => !r.continue).flatMap((r) => r.items).filter((m) => unseen(m) && !seen.has(showKey(m)) && !have.has(showKey(m)) && !!have.add(showKey(m)))
     picks.push(...fallback.slice(0, HERO_SIZE - picks.length))
   }
   // Holiday slides lead the banner on Home (the first scan can take a while: the banner doesn't wait long, and is made again when it's done).
-  const slides = tab === 'all' ? await Promise.race([holidaySlides(server, visible, season).catch(() => [] as PlexMedia[]), new Promise<PlexMedia[]>((r) => setTimeout(() => r([]), 9000))]) : []
+  const [slides, records] = await Promise.all([slidesP, Promise.all(picks.map((m) => getMetadata(server, showKey(m)).catch(() => null)))])
   const slideKeys = new Set(slides.map((m) => m.ratingKey))
-  const full = await Promise.all(picks.filter((m) => !slideKeys.has(showKey(m))).map((m) => getMetadata(server, showKey(m)).catch(() => null)))
-  return [...slides, ...full.filter((m): m is PlexMedia => !!m).map((m) => (nsInfo.get(m.ratingKey) ? { ...m, newSeason: nsInfo.get(m.ratingKey) } : m))]
+  // (The lists may be last launch's: a title watched since is dropped here, where its record is read fresh. What you're watching stays.)
+  const keepWatched = new Set([...cont, ...ns].map(showKey))
+  const full = records.filter((m): m is PlexMedia => !!m && !slideKeys.has(m.ratingKey) && (keepWatched.has(m.ratingKey) || !(isWatched(m) || watchedLately(m))))
+  if (topUp) rememberShown([...slideKeys, ...picks.map(showKey)])
+  return [...slides, ...full.map((m) => (nsInfo.get(m.ratingKey) ? { ...m, newSeason: nsInfo.get(m.ratingKey) } : m))]
 }
 
 /** The numbers a tab's banner shows: how much is in the library, how much is unwatched, what's new. */

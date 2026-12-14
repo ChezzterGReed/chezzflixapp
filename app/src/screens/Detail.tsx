@@ -210,7 +210,11 @@ export function Detail({ ratingKey, server, token, focusEpisode, onClose, onPlay
     if (watchTick === seenTick.current) return
     seenTick.current = watchTick
     let alive = true
-    getMetadata(server, ratingKey).then((full) => { if (alive) { setM(full); setWatchedState(isWatched(full)) } }).catch(() => {})
+    getMetadata(server, ratingKey).then(async (full) => {
+      if (!alive) return
+      setM(full); setWatchedState(isWatched(full))
+      if (full.type === 'show') { const ss = (await getChildren(server, ratingKey)).filter((s) => s.index !== 0 || (full.childCount ?? 0) === 1); if (alive) setSeasons(ss) }   // (a library scan may have added a season)
+    }).catch(() => {})
     const s = seasonRef.current
     if (s) getChildren(server, s).then((e) => { if (alive && seasonRef.current === s) setEpisodes(e) }).catch(() => {})
     return () => { alive = false }

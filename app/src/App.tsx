@@ -1,3 +1,4 @@
+import { clearRemembered } from './lib/diskCache'
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { FocusContext, GetBoundingClientRectAdapter, doesFocusableExist, getCurrentFocusKey, init, setFocus, useFocusable } from '@noriginmedia/norigin-spatial-navigation'
 import {
@@ -8,7 +9,8 @@ import { loadAnime, tabOk } from './lib/homeData'
 import { setBooted, useBooted } from './lib/boot'
 import { useBack } from './lib/back'
 import { restoreHeld } from './lib/keepAlive'
-import { matchList, missingFromList, seasonalList } from './lib/seasonal'
+import { forgetLibraryIndex, matchList, missingFromList, seasonalList } from './lib/seasonal'
+import { forgetGuidIndex } from './lib/tmdb'
 import { justMoved, moveCount, settleMs } from './lib/input'
 import { ensureFocus, rescueSoon } from './lib/focusRescue'
 import { exitApp, isAndroid, mpvCmd, setNativeVideoActive } from './lib/native'
@@ -101,11 +103,12 @@ function Main({ token, server, allSections, profiles, me, onSwitch, onSignOut }:
   const [history, setHistory] = useState<View[]>([])
   const [details, setDetails] = useState<string[]>([])
   const [layer, setLayer] = useState<'profile' | 'account' | 'settings' | null>(null)
-  // The settings, the player and the editor load as separate pieces: fetch them quietly once the app has settled, so opening one is instant (otherwise the whole screen blanks while it arrives).
-  useEffect(() => { const t = setTimeout(() => { void import('./components/SettingsModal'); void import('./components/Player'); void import('./components/EditInfo') }, 4000); return () => clearTimeout(t) }, [])
+  // The settings, the player and the editor load as separate pieces: fetch them quietly while the loading screen is up, so opening one is instant (otherwise the whole screen blanks while it arrives).
+  useEffect(() => { const t = setTimeout(() => { void import('./components/SettingsModal'); void import('./components/Player'); void import('./components/EditInfo') }, 0); return () => clearTimeout(t) }, [])
   const [playing, setPlaying] = useState<PlexMedia>()
   const streams = useStreamCount(server, !!server.owned)
   const [refreshKey, setRefreshKey] = useState(0)
+  const [scanTick, setScanTick] = useState(0)   // bumped when a library scan finishes: the places new titles can show up are read again, in place
   useEffect(() => { restoreHeld(server) }, [server.uri])
   useEffect(() => { const f = () => { invalidateWatchState(); setWatchKey((k) => k + 1) }; window.addEventListener('chezz-watchstate', f); return () => window.removeEventListener('chezz-watchstate', f) }, [])   // eslint-disable-line react-hooks/exhaustive-deps   // (anything a long holiday episode left reported when the app closed is put back)
   const [returnKey, setReturnKey] = useState(0)
@@ -313,7 +316,9 @@ function Main({ token, server, allSections, profiles, me, onSwitch, onSignOut }:
     const t0 = Date.now()
     await new Promise((res) => setTimeout(res, 1500))
     while (Date.now() - t0 < 5 * 60_000 && (await isScanning(server))) await new Promise((res) => setTimeout(res, 3000))
-    invalidateCache(); setRefreshKey((k) => k + 1)
+    // Forget every list that could be missing the new titles, then have Home, the open library and any open show read theirs again.
+    invalidateCache(); clearRemembered(); clearRecsCache(); forgetGuidIndex(); forgetLibraryIndex(); resetNewSeason()
+    setScanTick((k) => k + 1)
     say(`Finished scanning ${s.title}`)
   }
 
@@ -370,13 +375,13 @@ function Main({ token, server, allSections, profiles, me, onSwitch, onSignOut }:
       <FocusContext.Provider value={mainKey}>
         <main ref={mainRef} key={view.type + (view.type === 'home' ? view.tab ?? '' : '') + (view.type === 'holiday' ? view.id + (view.show ?? '') : view.type === 'library' ? view.section.key : view.type === 'browse' ? view.kind + view.tab : view.type === 'list' ? view.title : '')} className={`fade-in min-h-screen ${minimal ? '' : 'md:pl-[var(--rail)]'}`}
           style={minimal ? (['search', 'browse', 'list', 'watchlist', 'dashboard', 'library', 'holiday', 'live'].includes(view.type) ? { paddingTop: 96 } : undefined) : view.type === 'home' ? { paddingLeft: 0, ['--gutter' as string]: 'calc(var(--rail) + 44px)' } : undefined}>
-          {view.type === 'home' && <Home server={server} sections={allSections} token={token} profileName={me.name} refreshKey={refreshKey} watchKey={watchKey} returnKey={returnKey} tabOverride={view.tab} onType={(t) => push({ type: 'home', tab: t })} onPlay={play} onOpen={open} onBrowse={(kind, tab) => push({ type: 'browse', kind, tab })} onOpenEpisode={(m) => { const show = m.grandparentRatingKey ?? m.ratingKey; setEpFocus({ show, season: m.parentRatingKey, ep: m.ratingKey }); setDetails((d) => (d[d.length - 1] === show ? d : [...d, show])) }} onSeasonal={(id) => { const l = seasonalList(id); if (l) push({ type: 'list', title: l.title, subtitle: l.subtitle, source: { kind: 'seasonal', id } }) }} onOpenSettings={() => setLayer('settings')} onHoliday={holiday} />}
+          {view.type === 'home' && <Home server={server} sections={allSections} token={token} profileName={me.name} refreshKey={refreshKey + scanTick} watchKey={watchKey} returnKey={returnKey} tabOverride={view.tab} onType={(t) => push({ type: 'home', tab: t })} onPlay={play} onOpen={open} onBrowse={(kind, tab) => push({ type: 'browse', kind, tab })} onOpenEpisode={(m) => { const show = m.grandparentRatingKey ?? m.ratingKey; setEpFocus({ show, season: m.parentRatingKey, ep: m.ratingKey }); setDetails((d) => (d[d.length - 1] === show ? d : [...d, show])) }} onSeasonal={(id) => { const l = seasonalList(id); if (l) push({ type: 'list', title: l.title, subtitle: l.subtitle, source: { kind: 'seasonal', id } }) }} onOpenSettings={() => setLayer('settings')} onHoliday={holiday} />}
           {view.type === 'browse' && <BrowseIndex server={server} sections={sections} tab={view.tab} kind={view.kind} section={view.section} onBack={back}
             onGenre={(genre) => push({ type: 'list', title: genre, subtitle: view.section ? view.section.title : view.tab === 'all' ? undefined : ({ movie: 'Movies', show: 'TV Shows', anime: 'Anime' } as Record<string, string>)[view.tab], source: { kind: 'genre', tab: view.tab, genre, sectionKey: view.section?.key } })}
             onCollection={(c) => push({ type: 'list', title: c.title.replace(/^_+/, ''), subtitle: 'Collection', source: { kind: 'collection', id: c.ratingKey } })} />}
           {view.type === 'holiday' && <HolidayScreen server={server} sections={sections} id={view.id} show={view.show} onBack={back} onPlay={play} onPlayList={playList} onShuffle={(items) => { const first = startQueue(items, true); if (first) play(first) }} onShow={(k) => push({ type: 'holiday', id: view.id, show: k })} onTune={() => holiday({ kind: 'tune', id: view.id })} />}
           {view.type === 'list' && listLoader && <ListView server={server} token={token} title={view.title} subtitle={view.subtitle} load={listLoader} missing={missingLoader} onOpen={open} onBack={back} />}
-          {view.type === 'library' && <Library server={server} token={token} section={view.section} onOpen={open} onShuffle={shuffle}
+          {view.type === 'library' && <Library scanned={scanTick} server={server} token={token} section={view.section} onOpen={open} onShuffle={shuffle}
             onBrowse={(kind) => push({ type: 'browse', kind, tab: view.section.type === 'movie' ? 'movie' : 'show', section: view.section })}
             onCollection={(c) => push({ type: 'list', title: c.title.replace(/^_+/, ''), subtitle: 'Collection', source: { kind: 'collection', id: c.ratingKey } })} />}
           {view.type === 'libraries' && <Libraries server={server} token={token} all={allSections} onOpen={open} onShuffle={shuffle} onScan={scanLibrary}
@@ -390,7 +395,7 @@ function Main({ token, server, allSections, profiles, me, onSwitch, onSignOut }:
         </main>
       </FocusContext.Provider>
 
-      {details.length > 0 && <Detail key={`${details[details.length - 1]}.${refreshKey}`} watchKey={watchKey} ratingKey={details[details.length - 1]} server={server} token={token}
+      {details.length > 0 && <Detail key={`${details[details.length - 1]}.${refreshKey}`} watchKey={watchKey + scanTick} ratingKey={details[details.length - 1]} server={server} token={token}
         focusEpisode={epFocus && epFocus.show === details[details.length - 1] ? epFocus : undefined}
         onClose={() => { setDetails((d) => d.slice(0, -1)); setEpFocus(undefined) }} onPlay={play} onShuffle={shuffle} onEdited={edited} onOpen={open} onCollection={openCollection} onActor={openActor} />}
       {layer === 'account' && <MinimalAccountMenu streams={streams} onClose={() => setLayer(null)} onDashboard={() => { setLayer(null); navigate({ type: 'dashboard' }) }} onProfiles={() => setLayer('profile')} />}
@@ -448,7 +453,6 @@ function Session({ token, onToken, onSignOut }: { token: string; onToken: (t: st
   const [sections, setSections] = useState<PlexSection[]>(snap?.sections ?? [])
   const [profiles, setProfiles] = useState<PlexProfile[]>(snap?.profiles ?? [])
   const [me, setMe] = useState<Me | undefined>(snap?.me)
-  useEffect(() => { if (snap) setBooted(true) }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const [error, setError] = useState<string>()
   const [needsPick, setNeedsPick] = useState(false)
   const [shared, setShared] = useState<{ tmdbKey?: string; overseerrUrl?: string }>({})
@@ -549,8 +553,10 @@ function Session({ token, onToken, onSignOut }: { token: string; onToken: (t: st
 export default function App() {
   const [token, setToken] = useState(() => (DEMO ? 'demo' : localStorage.getItem('plex_token')))
   const onToken = useCallback((t: string) => { if (!DEMO) localStorage.setItem('plex_token', t); setToken(t) }, [])
-  const signOut = () => { localStorage.removeItem('plex_token'); store.removeItem(CHOSEN_KEY); invalidateCache(); clearHomeCache(); clearRecsCache(); clearBoot(); clearResume(); setToken(null) }
+  const signOut = () => { localStorage.removeItem('plex_token'); store.removeItem(CHOSEN_KEY); invalidateCache(); clearHomeCache(); clearRecsCache(); clearRemembered(); clearBoot(); clearResume(); setToken(null) }
   const booted = useBooted()
+  // The loading screen never lasts past 15 seconds, however slow or stuck the server is: whatever is ready by then is shown.
+  useEffect(() => { if (booted || !token) return; const t = setTimeout(() => setBooted(true), 15_000); return () => clearTimeout(t) }, [booted, token])
   return (
     <>
       <Suspense fallback={null}>{token ? <Session token={token} onToken={onToken} onSignOut={signOut} /> : <Login onToken={onToken} />}</Suspense>

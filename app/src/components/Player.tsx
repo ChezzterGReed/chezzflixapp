@@ -372,7 +372,16 @@ export function Player({ server, media, onClose: finishClose, onPlayNext, onSwit
   }, [mode, finishClose])
 
   // Four hours of playback: close the stream, exactly as Back would, and let the screen it returns to ask "Are you still watching?".
-  useEffect(() => { if (askingStill && !closing) { askStill({ item: media }); stillHere(); close() } }, [askingStill]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (askingStill && !closing) { if (!suggestRef.current) askStill({ item: media }); stillHere(); close() } }, [askingStill]) // eslint-disable-line react-hooks/exhaustive-deps
+  // The movie is over and the what-next screen has been left alone for five minutes: just go back to where you were (nothing to ask about).
+  useEffect(() => {
+    if (!suggest) return
+    let t = 0
+    const wait = () => { clearTimeout(t); t = window.setTimeout(close, 5 * 60_000) }
+    wait()
+    window.addEventListener('keydown', wait, true); window.addEventListener('pointerdown', wait, true); window.addEventListener('pointermove', wait, true)
+    return () => { clearTimeout(t); window.removeEventListener('keydown', wait, true); window.removeEventListener('pointerdown', wait, true); window.removeEventListener('pointermove', wait, true) }
+  }, [suggest, close])
 
   // A movie ending (or its credits skipped): offer what to watch next, if that's switched on; otherwise just leave.
   const finish = useCallback(() => {
@@ -537,7 +546,7 @@ export function Player({ server, media, onClose: finishClose, onPlayNext, onSwit
   useEffect(() => {
     if (!paused || !ready || closing || sleepDone || error) return
     const t = setTimeout(() => {
-      if (!pausedRef.current || closingRef.current) return
+      if (!pausedRef.current || closingRef.current || suggestRef.current) return   // (the what-next screen has its own, quieter way out)
       idleRef.current = true
       askStill({ item: media, idle: true })
       close()

@@ -56,6 +56,8 @@ const norm = (t: string) => t.toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g
 
 interface LibIndex { byTitle: Map<string, PlexMedia[]>; byHead: Map<string, PlexMedia[]> }
 const indexMemo = new Map<string, { at: number; p: Promise<LibIndex> }>()   // (Home's row and its banner both ask for the same library: read it once)
+/** After a library scan: the lists are matched against the library again. */
+export const forgetLibraryIndex = () => indexMemo.clear()
 function libraryIndex(server: PlexServer, sections: PlexSection[]): Promise<LibIndex> {
   const k = server.uri + '|' + sections.map((x) => x.key).join(',')
   const hit = indexMemo.get(k)
