@@ -14,6 +14,7 @@ import { hexA } from '../lib/seasonal'
 import { setNowPlaying, setPlayback, startNowPlaying } from '../lib/nowPlaying'
 import { dbLabel, useLevelEngine } from '../lib/leveling'
 import { VolumePill } from './VolumePill'
+import { listedInContinue } from '../lib/continueState'
 import { chooseTracks, slotAt, useGuide, type Channel, type Slot } from '../lib/tvguide'
 
 interface Props { server: PlexServer; channels: Channel[]; start: number; /** Closed; `idx` is the channel that was on screen. */ onClose: (idx: number) => void; /** Nobody answered "Are you still watching?" */ onIdle?: (idx: number) => void }
@@ -315,34 +316,42 @@ export function ChannelPlayer({ server, channels, start, onClose, onIdle }: Prop
   // If the app was closed while a guide stream was being reported, put that title's resume position back now.
   useEffect(() => {
     try {
-      const r = JSON.parse(localStorage.getItem(RESTORE_KEY) ?? 'null') as { uri: string; key: string; offset: number; count?: number } | null
-      if (r && r.uri === server.uri) void undoGuideProgress(server, r.key, r.offset, r.count ?? 1).then((ok) => { if (ok) localStorage.removeItem(RESTORE_KEY) })
+      const r = JSON.parse(localStorage.getItem(RESTORE_KEY) ?? 'null') as { uri: string; key: string; offset: number; count?: number; listed?: boolean } | null
+      if (r && r.uri === server.uri) void undoGuideProgress(server, r.key, r.offset, r.count ?? 1, r.listed ?? true).then((ok) => { if (ok) localStorage.removeItem(RESTORE_KEY) })
     } catch { /* nothing saved */ }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
-  const orig = useRef<{ key: string; offset: number; count: number }>({ key: '', offset: 0, count: 0 })   // how a title was before the first report (later reloads of its details already include our own)
+  const orig = useRef<{ key: string; offset: number; count: number; listed: boolean }>({ key: '', offset: 0, count: 0, listed: true })   // how a title was before the first report (later reloads of its details already include our own)
   const [reported, setReported] = useState(false)   // Plex has accepted the playing reports (shown on the banner)
   useEffect(() => {
     if (!settings.guideSession || mode !== 'native' || status !== 'playing' || !slot || !media || media.ratingKey !== slot.key) return
     const dur = media.duration ?? 0
     if (dur < 35 * 60_000) return
     if (watchSince.current.key !== slot.key) watchSince.current = { key: slot.key, at: Date.now() }
-    let last = 0, sent = false
+    let last = 0, sent = false, busy = false, over = false
     const t = setInterval(async () => {
       if (Date.now() - watchSince.current.at < 15 * 60_000) return
       const pos = Number(await mpvGet('time-pos').catch(() => null))
       if (!isFinite(pos) || pos * 1000 > dur * 0.85) return
-      if (orig.current.key !== media.ratingKey) orig.current = { key: media.ratingKey, offset: media.viewOffset ?? 0, count: media.viewCount ?? 0 }
-      if (!sent) { try { localStorage.setItem(RESTORE_KEY, JSON.stringify({ uri: server.uri, key: orig.current.key, offset: orig.current.offset, count: orig.current.count })) } catch { /* private mode */ } }   // what to put back, kept in case the app is closed first
+      if (orig.current.key !== media.ratingKey) {
+        // How it was before the first report, including whether it was in Continue Watching at all.
+        if (busy) return
+        busy = true
+        const listed = await listedInContinue(server, media, settingsRef.current)
+        busy = false
+        if (over) return
+        orig.current = { key: media.ratingKey, offset: media.viewOffset ?? 0, count: media.viewCount ?? 0, listed }
+      }
+      if (!sent) { try { localStorage.setItem(RESTORE_KEY, JSON.stringify({ uri: server.uri, key: orig.current.key, offset: orig.current.offset, count: orig.current.count, listed: orig.current.listed })) } catch { /* private mode */ } }   // what to put back, kept in case the app is closed first
       last = pos * 1000; sent = true
       void reportProgress(server, media, 'playing', last).then((ok) => setReported(ok))
     }, 10_000)
     return () => {
-      clearInterval(t); setReported(false)
+      over = true; clearInterval(t); setReported(false)
       if (!sent) return
       // Done reporting: end the stream, then put the resume position back to what it was, so it doesn't sit in Continue Watching.
       void (async () => {
         await reportProgress(server, media, 'stopped', last)
-        await undoGuideProgress(server, orig.current.key, orig.current.offset, orig.current.count)
+        await undoGuideProgress(server, orig.current.key, orig.current.offset, orig.current.count, orig.current.listed)
         try { if (JSON.parse(localStorage.getItem(RESTORE_KEY) ?? '{}').key === media.ratingKey) localStorage.removeItem(RESTORE_KEY) } catch { /* nothing to clear */ }
       })()
     }

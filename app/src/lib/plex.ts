@@ -30,7 +30,7 @@ function baseHeaders(token?: string): Record<string, string> {
   const h: Record<string, string> = {
     Accept: 'application/json',
     'X-Plex-Product': PRODUCT,
-    'X-Plex-Version': '0.9.17',
+    'X-Plex-Version': '0.9.18',
     'X-Plex-Client-Identifier': clientId(),
     'X-Plex-Platform': DEVICE.platform,
     'X-Plex-Device': DEVICE.device,
@@ -696,9 +696,29 @@ export async function reportProgress(server: PlexServer, m: PlexMedia, state: 'p
 /**
  * Undoes what reporting a guide stream leaves behind: the title goes back to how it was (not started, part-way at the old position, or watched).
  * Each step is checked against what the server then says, and the next, firmer one is tried if the entry is still there.
+ * `listed` is whether it was in Continue Watching beforehand: if not, it is taken off again (the saved position stays).
  */
-export async function undoGuideProgress(server: PlexServer, ratingKey: string, wasOffset: number, wasCount: number): Promise<boolean> {
+export async function undoGuideProgress(server: PlexServer, ratingKey: string, wasOffset: number, wasCount: number, listed = true): Promise<boolean> {
   if (server.uri === DEMO_URI) return false
+  const ok = await restoreProgress(server, ratingKey, wasOffset, wasCount)
+  if (!listed) await takeOffContinue(server, ratingKey)
+  return ok
+}
+
+/** Takes a title off Continue Watching, along with anything else from its show that the report put there (the next episode, say). */
+async function takeOffContinue(server: PlexServer, ratingKey: string) {
+  await removeFromContinueWatching(server, ratingKey)
+  try {
+    const show = (await getMetadataFresh(server, ratingKey)).grandparentRatingKey
+    if (!show) return
+    invalidateWatchState()
+    const [hubs, deck] = await Promise.all([getHubs(server), getOnDeck(server)])
+    const left = [...(hubs.find((h) => /continue/i.test(h.hubIdentifier))?.Metadata ?? []), ...deck].filter((x) => x.grandparentRatingKey === show)
+    for (const key of new Set(left.map((x) => x.ratingKey))) await removeFromContinueWatching(server, key)
+  } catch { /* the title itself is off; that's the main thing */ }
+}
+
+async function restoreProgress(server: PlexServer, ratingKey: string, wasOffset: number, wasCount: number): Promise<boolean> {
   const call = (path: string, p: Record<string, string>, method = 'GET') => fetch(`${server.uri}${path}?${new URLSearchParams(p)}`, { method, headers: baseHeaders(server.accessToken) }).then((r) => r.ok).catch(() => false)
   const base = { key: ratingKey, identifier: 'com.plexapp.plugins.library' }
   const left = async () => { invalidateCache(); invalidateWatchState(); try { return (await getMetadataFresh(server, ratingKey)).viewOffset ?? 0 } catch { return -1 } }

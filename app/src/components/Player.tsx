@@ -7,6 +7,7 @@ import { setNowPlaying, setPlayback, startNowPlaying, type MediaKey } from '../l
 import { StallOffer } from './StallOffer'
 import { VolumePill } from './VolumePill'
 import { isUntracked, queueNeighbors } from '../lib/shuffleQueue'
+import { listedInContinue } from '../lib/continueState'
 import { keepAlive } from '../lib/keepAlive'
 import { EndsAt } from './EndsAt'
 import { saveResume } from '../lib/resume'
@@ -395,16 +396,17 @@ export function Player({ server, media, onClose: finishClose, onPlayNext, onSwit
   // A holiday playlist leaves no record, but a long episode still has to be reported for a while or the server drops the stream (see lib/keepAlive).
   useEffect(() => {
     if (!isUntracked(media)) return
-    return keepAlive(server, media, () => ({ sec: timeRef.current, paused: pausedRef.current }))
+    return keepAlive(server, media, () => ({ sec: timeRef.current, paused: pausedRef.current }), settings)
   }, [server, media])
 
   // ----- progress reporting -----
-  const wasRef = useRef<{ key: string; offset: number; count: number } | undefined>(undefined)
+  const wasRef = useRef<{ key: string; offset: number; count: number; listed?: Promise<boolean> } | undefined>(undefined)
   useEffect(() => {
     if (media.type === 'clip' || isUntracked(media)) return   // (a trailer or extra, or a holiday playlist: nothing to remember, so the show's progress stays as it was)
     // How it stood before this play (once per title), so leaving in its first seconds can put it back exactly.
     if (wasRef.current?.key !== media.ratingKey) {
-      const w = { key: media.ratingKey, offset: media.viewOffset ?? 0, count: media.viewCount ?? 0 }
+      const w: NonNullable<typeof wasRef.current> = { key: media.ratingKey, offset: media.viewOffset ?? 0, count: media.viewCount ?? 0 }
+      if (server.uri !== DEMO_URI) w.listed = listedInContinue(server, media, settings)   // (asked before anything is reported)
       wasRef.current = w
       if (server.uri !== DEMO_URI) getMetadataFresh(server, media.ratingKey).then((m) => { w.offset = m.viewOffset ?? 0; w.count = m.viewCount ?? 0 }).catch(() => {})
     }
@@ -417,7 +419,7 @@ export function Player({ server, media, onClose: finishClose, onPlayNext, onSwit
         // Left within the first seconds (even after skipping around): as if it was never started. Unwatched stays unwatched,
         // watched stays watched, part-way goes back to where it was.
         last.then(() => reportProgress(server, media, 'stopped', 0))
-          .then(() => undoGuideProgress(server, media.ratingKey, was.offset, was.count))
+          .then(async () => undoGuideProgress(server, media.ratingKey, was.offset, was.count, (await was.listed) ?? true))
           .then(() => window.dispatchEvent(new Event('chezz-watchstate')))
           .catch(() => {})
       } else reportProgress(server, media, 'stopped', at * 1000)
