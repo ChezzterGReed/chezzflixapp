@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react'
+import { useCallback, useSyncExternalStore } from 'react'
 import { navBlip } from './sfx'
 
 // One source of truth for "what is highlighted": the input mode (remote/keyboard vs mouse) and the single focused element.
@@ -8,6 +8,10 @@ let mode: InputMode = 'key'
 let focusedKey: string | null = null
 const subs = new Set<() => void>()
 const notify = () => subs.forEach((f) => f())
+// Highlights are asked about per button: when the cursor moves only the button it left and the one it reached are told, not every button on screen.
+const keyed = new Map<string, Set<() => void>>()
+const notifyKeys = (...ks: (string | null)[]) => { for (const k of ks) if (k) keyed.get(k)?.forEach((f) => f()) }
+const notifyAllKeyed = () => keyed.forEach((set) => set.forEach((f) => f()))
 
 const isEditable = (t: EventTarget | null) => t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement || (t instanceof HTMLElement && t.isContentEditable)
 let typing = false
@@ -19,19 +23,20 @@ export function setMode(next: InputMode) {
   if (next === mode) return
   mode = next
   document.documentElement.dataset.input = next
-  notify()
+  notify(); notifyAllKeyed()
 }
 
 // Timing of arrow presses, so "nothing further left" can be told apart from "still moving": navigation is async and slow on a TV.
 let arrowAt = 0, arrowRepeat = false, focusAt = 0, latency = 80
 export function setFocusedKey(key: string | null) {
   if (key === focusedKey) return
+  const prev = focusedKey
   focusedKey = key
   const now = performance.now()
   if (now - arrowAt < 900) latency = Math.max(40, Math.min(700, latency * 0.5 + (now - arrowAt) * 0.5))
   focusAt = now
   if (key && now - arrowAt < 300) navBlip()   // a step made with the arrow keys / remote (not programmatic focus)
-  notify()
+  notify(); notifyKeys(prev, key)
 }
 /** How long to wait after an arrow press before deciding focus really had nowhere to go (adapts to how slow this device is). */
 export const settleMs = () => Math.round(Math.max(130, Math.min(650, latency * 1.8 + 60)))
@@ -76,5 +81,11 @@ export function useInputMode(): InputMode {
 
 /** True only for the one focused element, and only while a remote/keyboard is in use. */
 export function useIsFocused(key: string): boolean {
-  return useSyncExternalStore(subscribe, () => mode === 'key' && focusedKey === key)
+  const sub = useCallback((cb: () => void) => {
+    let set = keyed.get(key)
+    if (!set) keyed.set(key, set = new Set())
+    set.add(cb)
+    return () => { set!.delete(cb); if (!set!.size) keyed.delete(key) }
+  }, [key])
+  return useSyncExternalStore(sub, () => mode === 'key' && focusedKey === key)
 }

@@ -19,11 +19,13 @@ interface Props {
   rightToContent?: boolean
   /** Called before the default move; return false to handle the arrow yourself (e.g. jump somewhere specific). */
   onArrow?: (dir: 'left' | 'right' | 'up' | 'down') => boolean | void
+  /** The screen moves its own view (the Minimal rows): skip the generic scroll-into-view work on every step. */
+  plain?: boolean
   children: ReactNode | ((focused: boolean) => ReactNode)
 }
 
 /** A D-pad/keyboard/mouse focus target. Style with `group-data-[hl=true]/f:`. */
-export function Focusable({ focusKey, onEnter, onLongPress, onFocus, className = '', title, leftToRail, rightToContent, onArrow, children }: Props) {
+export function Focusable({ focusKey, onEnter, onLongPress, onFocus, className = '', title, leftToRail, rightToContent, onArrow, plain, children }: Props) {
   const keyRef = useRef('')
   const keyTimer = useRef<number>(0)
   const keyLong = useRef(false)
@@ -51,9 +53,9 @@ export function Focusable({ focusKey, onEnter, onLongPress, onFocus, className =
       const el = ref.current as HTMLElement | null
       if (!el) return
       // Each step on its own, so one failing can never stop the screen's own reaction (a row sliding into view) from running.
-      try { revealInPanel(el) } catch { /* keep going */ }
+      if (!plain) try { revealInPanel(el) } catch { /* keep going */ }
       try { onFocus?.(el) } catch (e) { console.warn('[focus]', e) }
-      try { edgeSnap(el) } catch { /* keep going */ }
+      if (!plain) try { edgeSnap(el) } catch { /* keep going */ }
     },
     onArrowPress: (dir) => {
       if (onArrow && onArrow(dir as 'left' | 'right' | 'up' | 'down') === false) return false

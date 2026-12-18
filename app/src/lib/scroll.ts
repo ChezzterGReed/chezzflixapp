@@ -1,3 +1,5 @@
+import { isFast } from './calm'
+
 // One scroller for "keep the focused thing in view". The old approach asked the browser for a smooth scroll on every focus change; hold a
 // direction and those animations restart over and over, which looks jittery and lags behind the cursor. Here each scrollable area has a
 // single animation that glides toward the LATEST target (exponential easing), so rapid moves feel continuous and always catch up.
@@ -19,6 +21,7 @@ const set = (s: Element | Window, axis: 'x' | 'y', v: number) => {
 
 /** Glide a scroller toward `target` along one axis. Calling again just moves the target; the motion stays smooth. */
 export function scrollTo(s: Element | Window, axis: 'x' | 'y', target: number, instant = false) {
+  if (isFast()) instant = true   // holding a direction: the view stays exactly with the cursor instead of gliding behind it
   const t = Math.max(0, Math.min(maxPos(s, axis), target))
   const entry = anims.get(s) ?? {}; anims.set(s, entry)
   const cur = entry[axis]

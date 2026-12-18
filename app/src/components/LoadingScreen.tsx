@@ -3,6 +3,7 @@ import { useSeason } from '../lib/settings'
 import { shuffled } from '../lib/session'
 import { useLastBrand } from '../lib/brand'
 import { SwapText } from './SwapText'
+import { readPosters } from '../lib/loadPosters'
 
 const MIN_SHOW_MS = 2200
 const PLAIN_MESSAGES = ['Connecting to your server…', 'Gathering your libraries…', 'Dimming the lights…', 'Cueing up something good…']
@@ -51,11 +52,24 @@ export function LoadingScreen({ visible }: { visible: boolean }) {
   useEffect(() => { if (!shown) return; const t = setInterval(() => setI((x) => (x + 1) % MESSAGES.length), 2300); return () => clearInterval(t) }, [shown])
 
   const brand = useLastBrand()
+  // Posters from last time, drifting slowly behind everything, so the wait has something to look at.
+  const [posters] = useState(readPosters)
+  const lanes = posters.length >= 6 ? [0, 1, 2].map((k) => { const r = [...posters.slice(k * 3), ...posters.slice(0, k * 3)]; return [...r, ...r] }) : []
 
   if (!mounted) return null
   return (
     <div aria-live="polite" className={`fixed inset-0 z-[90] overflow-hidden transition-opacity duration-700 ease-in-out ${shown ? 'opacity-100' : 'pointer-events-none opacity-0'}`}>
       <div className="absolute inset-0 bg-[#07070a]" />
+      {lanes.length > 0 && (
+        <div aria-hidden className="absolute -inset-[8%] flex -rotate-6 flex-col justify-center gap-[2.2vw] opacity-[0.2]">
+          {lanes.map((lane, k) => (
+            <div key={k} className="wall-row flex w-max gap-[2.2vw]" style={{ ['--dur' as string]: `${150 + k * 40}s`, animationDirection: k % 2 ? 'reverse' : 'normal' }}>
+              {lane.map((src, n) => <img key={n} src={src} alt="" draggable={false} className="aspect-[2/3] w-[12vw] min-w-[96px] shrink-0 rounded-xl object-cover" />)}
+            </div>
+          ))}
+        </div>
+      )}
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(7,7,10,.82)_0%,rgba(7,7,10,.45)_45%,rgba(7,7,10,.7)_100%)]" />
       {/* just a reminder of the theme colour: a soft glow rising from the bottom edge */}
       <div className="load-glow absolute inset-x-0 bottom-0 h-[78%]" />
       <div className="relative z-10 grid h-full place-items-center">

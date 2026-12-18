@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useRef, useState } from 'react'
 import { Film, Info, Play, Tv } from 'lucide-react'
 import { FocusContext, doesFocusableExist, getCurrentFocusKey, setFocus, useFocusable } from '@noriginmedia/norigin-spatial-navigation'
 import { Focusable } from '../components/Focusable'
@@ -96,7 +96,17 @@ function Backdrop({ m, server }: { m: PlexMedia; server: PlexServer }) {
   )
 }
 
-function MCard({ m, server, focusKey, wide, near, onEnter, onFocus, fromContinue, fromRecs, onArrow }: { near: boolean; m: PlexMedia; server: PlexServer; focusKey: string; wide: boolean; onEnter: () => void; onFocus: (el: HTMLElement) => void; fromContinue?: boolean; fromRecs?: boolean; onArrow: (d: Dir) => boolean }) {
+// Only as far as needed to keep the card (and a hint of the next one) in view. Racing along a row, the row follows the cursor at once.
+function keepInView(t: HTMLElement | null, el: HTMLElement) {
+  if (!t) return
+  const left = el.offsetLeft - t.scrollLeft, right = left + el.offsetWidth
+  const fast = isFast()
+  if (left < 56) scrollTo(t, 'x', el.offsetLeft - 56, fast)
+  else if (right > t.clientWidth - 140) scrollTo(t, 'x', t.scrollLeft + right - (t.clientWidth - 140), fast)
+}
+
+// Memoised: moving the cursor re-draws only the cards whose own props changed (a handful), never the whole screen.
+const MCard = memo(function MCard({ m, server, rowId, n, track, wide, near, fromContinue, fromRecs, onPick, onAt, onArrow }: { m: PlexMedia; server: PlexServer; rowId: string; n: number; track: React.RefObject<HTMLDivElement | null>; wide: boolean; near: boolean; fromContinue?: boolean; fromRecs?: boolean; onPick: (m: PlexMedia, fromContinue?: boolean) => void; onAt: (row: string, n: number, title: boolean) => void; onArrow: (row: string, n: number, title: boolean, d: Dir) => boolean }) {
   const openMenu = useItemMenu()
   const art = wide ? (m.type === 'episode' ? m.thumb : backdropPath(m) ?? m.thumb) : posterPath(m)
   const [w, h] = wide ? WIDE : POSTER
@@ -109,9 +119,9 @@ function MCard({ m, server, focusKey, wide, near, onEnter, onFocus, fromContinue
   useEffect(() => { if (want || !near) return; return whenCalm(() => setWant(true)) }, [want, near])
   const retry = useImgRetry(art && want ? imageUrl(server, art, w, h) : undefined)
   return (
-    <Focusable focusKey={focusKey} onEnter={onEnter} onFocus={onFocus} title={m.title} className="shrink-0"
+    <Focusable focusKey={cardKey(rowId, n)} plain onEnter={() => onPick(m, fromContinue)} onFocus={(el) => { onAt(rowId, n, false); keepInView(track.current, el) }} title={m.title} className="shrink-0"
       onLongPress={m.type === 'collection' ? undefined : () => openMenu(m, { fromContinue, fromRecs })}
-      onArrow={onArrow}>
+      onArrow={(d) => onArrow(rowId, n, false, d)}>
       <div className={`relative h-[var(--mh)] overflow-hidden rounded-2xl bg-white/8 transition-[transform,box-shadow] duration-200 ease-out group-data-[hl=true]/f:scale-[1.07] group-data-[hl=true]/f:shadow-[0_0_0_3px_#fff,0_18px_40px_-8px_rgba(0,0,0,.8)] ${wide ? 'aspect-video' : 'aspect-[2/3]'}`}>
         {!loaded && <div className="absolute inset-0 grid place-items-center text-white/25">{m.type === 'movie' ? <Film size={40} /> : <Tv size={40} />}</div>}
         {art && want && <img key={art} src={retry.src} alt="" loading="lazy" decoding="async" draggable={false} onLoad={() => setLoaded(art)} onError={retry.onError} className={`absolute inset-0 size-full object-cover transition-opacity duration-300 ${loaded ? 'opacity-100' : 'opacity-0'}`} />}
@@ -120,28 +130,19 @@ function MCard({ m, server, focusKey, wide, near, onEnter, onFocus, fromContinue
       </div>
     </Focusable>
   )
-}
+})
 
-function MRow({ idx, row, cur, active, server, continueWide, onAt, onArrow, onTitle, onPick, onHoliday, themed }: { onHoliday: (a: HolidayAction) => void; themed?: boolean; onPick: (m: PlexMedia, fromContinue?: boolean) => void; idx: number; row: MRowData; /** Where the cursor is (or last was) in this row. */ cur: number; active: number; server: PlexServer; continueWide: boolean; /** The cursor arrived at place `n` of this row. */ onAt: (row: string, n: number, title: boolean) => void; onArrow: (row: string, n: number, title: boolean, d: Dir) => boolean; onTitle?: () => void }) {
+const MRow = memo(function MRow({ row, cur, opacity, server, continueWide, onAt, onArrow, onOpenRow, onPick, onHoliday, themed }: { onHoliday: (a: HolidayAction) => void; themed?: boolean; onPick: (m: PlexMedia, fromContinue?: boolean) => void; row: MRowData; /** Where the cursor is (or last was) in this row. */ cur: number; /** 1 for the row in view, fainter for the one peeking up behind it. */ opacity: number; server: PlexServer; continueWide: boolean; /** The cursor arrived at place `n` of this row. */ onAt: (row: string, n: number, title: boolean) => void; onArrow: (row: string, n: number, title: boolean, d: Dir) => boolean; onOpenRow: (r: MRowData) => void }) {
+  const onTitle = row.typeTab || row.seasonal ? () => onOpenRow(row) : undefined
   const { ref, focusKey } = useFocusable({ focusKey: `mrow-${row.id}`, saveLastFocusedChild: true, autoRestoreFocus: false })
   const track = useRef<HTMLDivElement>(null)
   const wide = !!row.continue && continueWide
-  const rel = idx - active
-  const opacity = rel < 0 ? 0 : rel === 0 ? 1 : rel === 1 ? 0.5 : 0
-  // Only as far as needed to keep the card (and a hint of the next one) in view.
-  const keepInView = (el: HTMLElement) => {
-    const t = track.current
-    if (!t) return
-    const left = el.offsetLeft - t.scrollLeft, right = left + el.offsetWidth
-    if (left < 56) scrollTo(t, 'x', el.offsetLeft - 56)
-    else if (right > t.clientWidth - 140) scrollTo(t, 'x', t.scrollLeft + right - (t.clientWidth - 140))
-  }
   return (
     <FocusContext.Provider value={focusKey}>
       <section ref={ref} className="h-[var(--mrow)] shrink-0 transition-opacity duration-300 ease-out" style={{ opacity }}>
         <div className="flex h-[2.7rem] items-center px-[var(--mg)]">
           {onTitle
-            ? <Focusable focusKey={titleKey(row.id)} onEnter={onTitle} title={row.title} onFocus={() => onAt(row.id, 0, true)} onArrow={(d) => onArrow(row.id, 0, true, d)}>
+            ? <Focusable focusKey={titleKey(row.id)} plain onEnter={onTitle} title={row.title} onFocus={() => onAt(row.id, 0, true)} onArrow={(d) => onArrow(row.id, 0, true, d)}>
                 <div className="flex items-center gap-1.5 rounded-full px-4 py-1 text-[1.25rem] font-bold tracking-tight transition-colors group-hover/f:bg-white/15 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black">{themed && <SeasonIcon size={24} className="-translate-y-px" />}<span className={themed ? 'text-accent group-data-[hl=true]/f:text-black' : ''}>{row.title}</span>{row.seasonal && <span className="ml-1 text-[0.9rem] font-semibold text-white/70 group-data-[hl=true]/f:text-black/60">See all {row.seasonal.total}</span>}<span className="text-white/70 group-data-[hl=true]/f:text-black/60">›</span></div>
               </Focusable>
             : <h2 className={`flex items-center gap-1.5 px-4 text-[1.25rem] font-bold tracking-tight ${themed ? 'text-accent' : 'text-white/90'}`}>{themed && <SeasonIcon size={24} className="-translate-y-px" />}{row.title}</h2>}
@@ -151,19 +152,16 @@ function MRow({ idx, row, cur, active, server, continueWide, onAt, onArrow, onTi
             <HolidayCard key={n} entry={e} row={row.holiday!} server={server} minimal focusKey={cardKey(row.id, n)}
               onArrow={(d) => onArrow(row.id, n, false, d)}
               onEnter={() => onHoliday(e.action)}
-              onFocus={(el) => { onAt(row.id, n, false); keepInView(el) }} />
+              onFocus={(el) => { onAt(row.id, n, false); keepInView(track.current, el) }} />
           ))}
           {!row.holiday && row.items.map((m, n) => (
-            <MCard key={n} m={m} server={server} focusKey={cardKey(row.id, n)} wide={wide} near={Math.abs(n - cur) <= 8} fromContinue={row.continue} fromRecs={row.recs}
-              onArrow={(d) => onArrow(row.id, n, false, d)}
-              onEnter={() => onPick(m, row.continue)}
-              onFocus={(el) => { onAt(row.id, n, false); keepInView(el) }} />
+            <MCard key={n} m={m} server={server} rowId={row.id} n={n} track={track} wide={wide} near={Math.abs(n - cur) <= 8} fromContinue={row.continue} fromRecs={row.recs} onPick={onPick} onAt={onAt} onArrow={onArrow} />
           ))}
         </div>
       </section>
     </FocusContext.Provider>
   )
-}
+})
 
 interface Props {
   server: PlexServer
@@ -247,7 +245,12 @@ export function MinimalHome({ server, sections, anime, tab, hero, rows, rotate, 
     const t = setTimeout(() => setFocus(cardKey(to.id, Math.max(0, Math.min(p.n, countOf(to) - 1)))), 60)
     return () => clearTimeout(t)
   }, [held]) // eslint-disable-line react-hooks/exhaustive-deps
-  const onAt = (row: string, n: number, title: boolean) => { if (!title) places.set(row, n); setAt({ row, n: title ? places.get(row) ?? 0 : n }) }
+  const onAt = useCallback((row: string, n: number, title: boolean) => { if (!title) places.set(row, n); setAt({ row, n: title ? places.get(row) ?? 0 : n }) }, [])
+  // What the rows are handed never changes identity, so moving the cursor doesn't re-draw rows that haven't changed.
+  const live = useRef({ onType, onSeasonal, onHoliday })
+  live.current = { onType, onSeasonal, onHoliday }
+  const stableHoliday = useCallback((a: HolidayAction) => live.current.onHoliday(a), [])
+  const openRow = useCallback((r: MRowData) => { if (r.typeTab) live.current.onType(r.typeTab); else if (r.seasonal) live.current.onSeasonal(r.seasonal.id) }, [])
   const inRows = !toHero && rowsMode
   const hasHero = !!hero?.length
   const heroItem = hasHero ? hero![hi % hero!.length] : undefined
@@ -255,6 +258,8 @@ export function MinimalHome({ server, sections, anime, tab, hero, rows, rotate, 
   const heroMode = !inRows && hasHero
   function firstCard() { const r = allRef.current[0]; return r && doesFocusableExist(cardIn(r)) ? cardIn(r) : undefined }
   const pick = (m: PlexMedia, c?: boolean) => (m.type === 'collection' ? onOpen(m) : onPlay(m, c))
+  const pickRef = useRef(pick); pickRef.current = pick
+  const stablePick = useCallback((m: PlexMedia, c?: boolean) => pickRef.current(m, c), [])
 
   // Back at the top (banner, tabs): the first row is the one in view again.
   useEffect(() => { if (key && key.startsWith('hero-')) setToHero(false) }, [key])
@@ -324,6 +329,9 @@ export function MinimalHome({ server, sections, anime, tab, hero, rows, rotate, 
     return false
   }
 
+  const arrowRef = useRef(onArrow); arrowRef.current = onArrow
+  const stableArrow = useCallback((r: string, n: number, t: boolean, d: Dir) => arrowRef.current(r, n, t, d), [])
+
   const m = shown
   const isEp = m?.type === 'episode'
   const title = m ? (isEp ? m.grandparentTitle ?? m.title : m.title) : ''
@@ -381,14 +389,14 @@ export function MinimalHome({ server, sections, anime, tab, hero, rows, rotate, 
           {!rows
             ? <div className="flex gap-4 px-[var(--mg)] pt-12">{Array.from({ length: 8 }, (_, i) => <div key={i} className="skeleton h-[var(--mh)] aspect-[2/3] shrink-0 rounded-2xl" />)}</div>
             : (
-              <div className="transition-transform duration-[380ms] ease-out" style={{ transform: `translateY(calc(var(--mrow) * ${-active}))` }}>
+              <div className="ease-out" style={{ transform: `translateY(calc(var(--mrow) * ${-active}))`, transition: `transform ${isFast() ? 90 : LOW_POWER ? 240 : 380}ms ease-out` }}>
                 {all.length === 0 && <p className="px-[var(--mg)] pt-10 text-white/70">Nothing to show here yet.</p>}
-                {all.map((r, i) => (
-                  <MRow key={r.id} onHoliday={onHoliday} idx={i} row={r} cur={at?.row === r.id ? at.n : places.get(r.id) ?? 0} active={active} server={server} continueWide={continueWide}
-                    onPick={pick} onAt={onAt} onArrow={onArrow}
-                    themed={!!r.holiday || !!r.seasonal || (season === 'halloween' && r.title === 'Spooky Season')}
-                    onTitle={r.typeTab ? () => onType(r.typeTab!) : r.seasonal ? () => onSeasonal(r.seasonal!.id) : undefined} />
-                ))}
+                {all.map((r, i) => {
+                  const rel = i - active
+                  return <MRow key={r.id} onHoliday={stableHoliday} row={r} cur={at?.row === r.id ? at.n : places.get(r.id) ?? 0} opacity={rel < 0 ? 0 : rel === 0 ? 1 : rel === 1 ? 0.5 : 0} server={server} continueWide={continueWide}
+                    onPick={stablePick} onAt={onAt} onArrow={stableArrow} onOpenRow={openRow}
+                    themed={!!r.holiday || !!r.seasonal || (season === 'halloween' && r.title === 'Spooky Season')} />
+                })}
               </div>
             )}
         </div>
