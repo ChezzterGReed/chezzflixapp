@@ -88,7 +88,7 @@ export function Login({ onToken }: { onToken: (t: string) => void }) {
           <div className="mt-7 space-y-4">
             <p className="text-[0.95rem] text-red-300">{error}</p>
             <Focusable focusKey="login-retry" onEnter={start}>
-              <div className="mx-auto inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 font-bold text-black transition-transform group-data-[hl=true]/f:scale-105"><RefreshCw size={18} />Try again</div>
+              <div className="mx-auto inline-flex items-center gap-2 rounded-full prim px-6 py-3 font-bold transition-transform group-data-[hl=true]/f:scale-105"><RefreshCw size={18} />Try again</div>
             </Focusable>
           </div>
         ) : (

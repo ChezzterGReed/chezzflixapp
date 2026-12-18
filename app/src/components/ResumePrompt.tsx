@@ -23,7 +23,7 @@ export function ResumePrompt({ server, item, onContinue, onRestart, onClose }: {
           <p className="mt-3 text-white/75">You stopped at <b className="text-white">{hms(item.viewOffset ?? 0)}</b>.</p>
           <div className="mt-5 flex flex-wrap gap-3">
             <Focusable focusKey="resume-continue" onEnter={onContinue} title="Continue">
-              <div className="flex items-center gap-2 rounded-full bg-white px-6 py-3 font-bold text-black transition-all group-hover/f:scale-105 group-data-[hl=true]/f:scale-105 group-data-[hl=true]/f:shadow-[0_0_0_3px_var(--accent)]"><Play size={18} fill="currentColor" />Continue from {hms(item.viewOffset ?? 0)}</div>
+              <div className="flex items-center gap-2 rounded-full prim px-6 py-3 font-bold transition-all group-hover/f:scale-105 group-data-[hl=true]/f:scale-105 group-data-[hl=true]/f:shadow-[0_0_0_3px_var(--accent)]"><Play size={18} fill="currentColor" />Continue from {hms(item.viewOffset ?? 0)}</div>
             </Focusable>
             <Focusable focusKey="resume-restart" onEnter={onRestart} title="Start from the beginning">
               <div className="flex items-center gap-2 rounded-full bg-white/15 px-6 py-3 font-semibold transition-all group-hover/f:bg-white/25 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black"><RotateCcw size={17} />Start from the beginning</div>

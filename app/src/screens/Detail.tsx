@@ -343,7 +343,7 @@ export function Detail({ ratingKey, server, token, focusEpisode, onClose, onPlay
               <div className="mt-7 flex flex-wrap items-center gap-3">
                 <div className="relative">
                 <Focusable focusKey="detail-play" onEnter={() => (picker ? closePicker() : requestPlay(resumeTarget ?? m, 'button'))} title="Play" onFocus={scrollToTopOf}>
-                  <div className="flex h-13 items-center gap-2.5 rounded-full bg-white px-8 text-[1.05rem] font-bold text-black transition-all duration-200 group-hover/f:bg-white/90 group-data-[hl=true]/f:scale-105 group-data-[hl=true]/f:shadow-[0_0_0_3px_var(--accent)]">
+                  <div className="flex h-13 items-center gap-2.5 rounded-full prim px-8 text-[1.05rem] font-bold transition-all duration-200 group-hover/f:brightness-110 group-data-[hl=true]/f:scale-105 group-data-[hl=true]/f:shadow-[0_0_0_3px_var(--accent)]">
                     <Play size={20} fill="currentColor" />{playLabel}{sub && <span className="font-semibold text-black/60">{sub}</span>}
                   </div>
                 </Focusable>
@@ -467,7 +467,7 @@ export function Detail({ ratingKey, server, token, focusEpisode, onClose, onPlay
               <div className="mt-2 text-sm text-white/75">{detail}</div>
               <div className="mt-5 flex gap-3">
                 <Focusable focusKey="ask-yes" onEnter={() => { setAsk(undefined); void yes() }} title="Yes">
-                  <div className="rounded-full bg-white px-8 py-2.5 font-bold text-black transition-all group-data-[hl=true]/f:scale-105 group-data-[hl=true]/f:shadow-[0_0_0_3px_var(--accent)]">Yes</div>
+                  <div className="rounded-full prim px-8 py-2.5 font-bold transition-all group-data-[hl=true]/f:scale-105 group-data-[hl=true]/f:shadow-[0_0_0_3px_var(--accent)]">Yes</div>
                 </Focusable>
                 <Focusable focusKey="ask-no" onEnter={() => setAsk(undefined)} title="No">
                   <div className="rounded-full bg-white/15 px-8 py-2.5 font-semibold transition-all group-hover/f:bg-white/25 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black">No</div>
@@ -485,7 +485,7 @@ export function Detail({ ratingKey, server, token, focusEpisode, onClose, onPlay
             <div className="mt-2 text-sm text-white/75">This removes the spoiler blur from every episode of {m?.title}, for good. Other shows keep their blur.</div>
             <div className="mt-5 flex gap-3">
               <Focusable onEnter={() => { update({ spoilerFreeShows: { ...settings.spoilerFreeShows, [showKey]: true } }); setConfirmShow(false) }} title="Yes, reveal it all">
-                <div className="rounded-full bg-white px-6 py-2.5 font-bold text-black transition-all group-data-[hl=true]/f:scale-105 group-data-[hl=true]/f:shadow-[0_0_0_3px_var(--accent)]">Yes, reveal it all</div>
+                <div className="rounded-full prim px-6 py-2.5 font-bold transition-all group-data-[hl=true]/f:scale-105 group-data-[hl=true]/f:shadow-[0_0_0_3px_var(--accent)]">Yes, reveal it all</div>
               </Focusable>
               <Focusable onEnter={() => setConfirmShow(false)} title="No">
                 <div className="rounded-full bg-white/15 px-6 py-2.5 font-semibold transition-all group-hover/f:bg-white/25 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black">No</div>

@@ -179,3 +179,9 @@ html[data-on-accent="light"] .bg-accent .text-black, html[data-on-accent="light"
 @layer base {
   main [data-fk]:not(:where(.fixed) [data-fk]) { position: relative; z-index: 6; }
 }
+
+/* Main buttons (Play, Next, Add channel...): the accent colour while the cursor is elsewhere, white only while it is on them,
+   so a white button always means "the cursor is here". */
+.prim { background: var(--accent); color: #000; }
+html[data-on-accent="light"] .prim { color: #fff; }
+.group\/f[data-hl="true"] .prim, .group\/f[data-hl="true"].prim { background: #fff; color: #000; }

@@ -14,6 +14,7 @@ import { hexA } from '../lib/seasonal'
 import { setNowPlaying, setPlayback, startNowPlaying } from '../lib/nowPlaying'
 import { dbLabel, useLevelEngine } from '../lib/leveling'
 import { VolumePill } from './VolumePill'
+import { getTrackPref, pickTracks, saveTrackPref } from '../lib/trackPrefs'
 import { listedInContinue } from '../lib/continueState'
 import { chooseTracks, slotAt, useGuide, type Channel, type Slot } from '../lib/tvguide'
 
@@ -38,6 +39,7 @@ export function ChannelPlayer({ server, channels, start, onClose, onIdle }: Prop
   const [status, setStatus] = useState<'tuning' | 'playing' | 'error'>('tuning')
   const [slot, setSlot] = useState<Slot>()
   const [media, setMedia] = useState<PlexMedia>()
+  const mediaRef = useRef<PlexMedia | undefined>(undefined)
   const [loadedTick, setLoadedTick] = useState(0)
   const [banner, setBanner] = useState(true)
   const [leaving, setLeaving] = useState(false)
@@ -104,7 +106,9 @@ export function ChannelPlayer({ server, channels, start, onClose, onIdle }: Prop
       const tracks = await mpvTracks()
       if (!tracks.length && tries < 3) { await new Promise((r) => setTimeout(r, 600)); return applyTracks(tries + 1) }
       const s = settingsRef.current
-      const pick = chooseTracks(tracks, channels[idxRef.current]?.prefs, { subs: s.guideSubs, subLang: s.guideSubLang, audioLang: s.guideAudioLang })
+      // What was picked for this show (or movie) while watching it elsewhere comes first; else this channel's own choice, else the guide's defaults.
+      const saved = mediaRef.current ? getTrackPref(mediaRef.current) : undefined
+      const pick = saved ? pickTracks(tracks, saved) : chooseTracks(tracks, channels[idxRef.current]?.prefs, { subs: s.guideSubs, subLang: s.guideSubLang, audioLang: s.guideAudioLang })
       if (pick.aid !== undefined) await mpvSet('aid', pick.aid)
       if (pick.sid === 'no') await mpvSet('sid', 'no')
       else if (pick.sid !== undefined) await mpvSet('sid', pick.sid)
@@ -148,6 +152,16 @@ export function ChannelPlayer({ server, channels, start, onClose, onIdle }: Prop
   const pickTrack = (t: MpvTrack | 'off') => {
     if (t === 'off') mpvSet('sid', 'no').catch(() => {})
     else mpvSet(t.type === 'audio' ? 'aid' : 'sid', t.id).catch(() => {})
+    // Remembered for this show (or movie), so it carries over to watching it outside the guide, and back.
+    const m = mediaRef.current
+    if (m) {
+      if (t === 'off') saveTrackPref(m, { sub: 'off' })
+      else if (t.type === 'audio') saveTrackPref(m, { audio: { lang: t.lang, title: t.title } })
+      else {
+        const side = t.external ? sidecars.current.find((x) => x.name && x.name === t.title) ?? sidecars.current[0] : undefined
+        saveTrackPref(m, { sub: { lang: t.lang ?? side?.lang, title: t.title, forced: t.forced, codec: t.codec, ext: !!t.external } })
+      }
+    }
     setTracksOpen(false); flash()
   }
   const trackLabel = (t: MpvTrack) => trackName(t)
@@ -174,6 +188,7 @@ export function ChannelPlayer({ server, channels, start, onClose, onIdle }: Prop
     try {
       const media: PlexMedia = await getMetadataFresh(server, s.key)
       if (my !== seq.current) return
+      mediaRef.current = media
       setMedia(media)
       const dur = (media.duration ?? s.end - s.start) / 1000
       const offset = Math.max(0, Math.min(Math.max(0, Date.now() - s.start) / 1000, Math.max(0, dur - 8)))

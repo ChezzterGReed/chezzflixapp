@@ -17,7 +17,7 @@ export const hasTabBanner = (t: Tab) => !!LOOKS[t]
 
 const MAX_PICKS = 10
 const ROTATE_MS = 8000
-const pill = 'flex h-11 items-center gap-2 rounded-full px-5 text-[0.95rem] font-bold transition-all duration-200'
+const pill = 'flex h-11 items-center gap-2 whitespace-nowrap rounded-full px-5 text-[0.95rem] font-bold transition-all duration-200'
 
 /** The banner for the For You, Movies, Shows and Anime tabs: each has its own colour, a few numbers about your library, and a spotlight pick (instead of Home's rotating hero). */
 export function TabBanner({ tab, server, visible, anime, picks: all, rotate, topGenres, count, profileName, tabKey, onPlay, onInfo }: {
@@ -78,7 +78,7 @@ export function TabBanner({ tab, server, visible, anime, picks: all, rotate, top
             </div>
             <div className="mt-3 flex items-center gap-2.5">
               <Focusable focusKey="hero-play" onEnter={() => onPlay(m)} onArrow={up} title="Play" leftToRail>
-                <div className={`${pill} bg-white text-black group-data-[hl=true]/f:scale-105 group-data-[hl=true]/f:shadow-[0_0_0_3px_var(--accent)]`}><Play size={18} fill="currentColor" />{playLabel(m)}</div>
+                <div className={`${pill} prim group-data-[hl=true]/f:scale-105 group-data-[hl=true]/f:shadow-[0_0_0_3px_var(--accent)]`}><Play size={18} fill="currentColor" />{playLabel(m)}</div>
               </Focusable>
               <Focusable focusKey="hero-info" onEnter={() => onInfo(m)} onArrow={up} title="More info">
                 <div className={`${pill} bg-white/15 group-hover/f:bg-white/25 group-data-[hl=true]/f:scale-105 group-data-[hl=true]/f:bg-white/30 group-data-[hl=true]/f:shadow-[0_0_0_3px_var(--accent)]`}><Info size={18} />Info</div>

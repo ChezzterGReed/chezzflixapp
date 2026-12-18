@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { ArrowLeft, Check, Film, Loader2, Tv, X } from 'lucide-react'
-import { setFocus } from '@noriginmedia/norigin-spatial-navigation'
+import { getCurrentFocusKey, setFocus } from '@noriginmedia/norigin-spatial-navigation'
 import { Layer } from './Layer'
 import { Focusable } from './Focusable'
 import { getAllSectionItems, getGenres, getYears, isOtherSection, type PlexMedia, type PlexSection, type PlexServer } from '../lib/plex'
@@ -22,9 +22,9 @@ export function Choice({ icon, label, hint, onEnter, focusKey }: { icon: ReactNo
 }
 
 /** `right`: the focus key Right jumps to (a Next button, so a long list needn't be scrolled to its end to carry on). */
-export function CheckRow({ label, sub, on, onEnter, below, right }: { label: string; sub?: string; on: boolean; onEnter: () => void; below?: boolean; right?: string }) {
+export function CheckRow({ label, sub, on, onEnter, below, right, focusKey }: { label: string; sub?: string; on: boolean; onEnter: () => void; below?: boolean; right?: string; focusKey?: string }) {
   return (
-    <Focusable onEnter={onEnter} title={label} onArrow={right ? (d) => { if (d === 'right') { setFocus(right); return false } } : undefined}>
+    <Focusable focusKey={focusKey} onEnter={onEnter} title={label} onArrow={right ? (d) => { if (d === 'right') { setFocus(right); return false } } : undefined}>
       <div className="flex items-center gap-3 rounded-xl px-3.5 py-2.5 transition-colors group-hover/f:bg-white/10 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black">
         <span className={`grid size-6 shrink-0 place-items-center rounded-md ring-1 transition-colors ${on ? 'bg-accent text-black ring-accent' : 'ring-white/30'}`}>{on && <Check size={15} strokeWidth={3} />}</span>
         <span className="min-w-0 flex-1"><span className="block truncate font-semibold">{label}</span>{sub && below && <span className="block truncate text-sm opacity-55">{sub}</span>}</span>
@@ -66,7 +66,7 @@ export function Pill({ active, onEnter, children }: { active?: boolean; onEnter:
 export function Btn({ children, onEnter, primary, focusKey, disabled }: { children: ReactNode; onEnter: () => void; primary?: boolean; focusKey?: string; disabled?: boolean }) {
   return (
     <Focusable focusKey={focusKey} onEnter={disabled ? undefined : onEnter}>
-      <div className={`flex items-center gap-2 rounded-full px-6 py-2.5 text-[0.95rem] font-bold transition-all ${disabled ? 'bg-white/5 text-white/65' : primary ? 'bg-white text-black group-data-[hl=true]/f:scale-105 group-data-[hl=true]/f:shadow-[0_0_0_3px_var(--accent)]' : 'bg-white/12 group-hover/f:bg-white/20 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black'}`}>{children}</div>
+      <div className={`flex items-center gap-2 rounded-full px-6 py-2.5 text-[0.95rem] font-bold transition-all ${disabled ? 'bg-white/5/65' : primary ? 'prim text-white group-data-[hl=true]/f:scale-105 group-data-[hl=true]/f:shadow-[0_0_0_3px_var(--accent)]' : 'bg-white/12 group-hover/f:bg-white/20 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black'}`}>{children}</div>
     </Focusable>
   )
 }
@@ -130,6 +130,12 @@ export function AddChannel({ server, sections, existing, onClose, onCreate }: Pr
     return () => clearTimeout(t)
   }, [step])
 
+  // Showing more keeps the cursor (and so the view) where it was: it lands on the first of the new ones, right where the button sat.
+  const showMore = () => {
+    const first = filtered[limit]
+    setLimit((l) => l + PAGE)
+    if (first) setTimeout(() => setFocus(`add-show-${first.ratingKey}`), 50)
+  }
   const toggleShow = (m: PlexMedia) => setPickedShows((p) => (p.some((x) => x.ratingKey === m.ratingKey) ? p.filter((x) => x.ratingKey !== m.ratingKey) : [...p, m]))
   const toggleGenre = (g: string) => setPickedGenres((p) => (p.includes(g) ? p.filter((x) => x !== g) : [...p, g]))
 
@@ -144,6 +150,13 @@ export function AddChannel({ server, sections, existing, onClose, onCreate }: Pr
     else onCreate({ name: finalName, kind: 'shows', shows: pickedShows.map((m) => ({ key: m.ratingKey, title: m.title, thumb: m.thumb, art: m.art, seasons: seasonSel[m.ratingKey] })), perBlock: pickedShows.length > 1 ? perBlock : 1, episodeOrder })
   }
 
+  // Back while moving about a list (shows, genres, ratings, options) first goes down to the Next button; from there (or the Back button) it steps back.
+  const LISTS: Step[] = ['shows', 'seasons', 'movies', 'ratings', 'showOpts', 'movieOpts']
+  const remoteBack = () => {
+    const k = getCurrentFocusKey()
+    if (LISTS.includes(step) && k !== 'add-next' && k !== 'add-back' && k !== 'add-close') { setFocus('add-next'); return }
+    back()
+  }
   const back = () => {
     if (step === 'type') return onClose()
     setStep({ shows: 'type', seasons: 'shows', showOpts: seasonsShown ? 'seasons' : 'shows', movies: 'type', ratings: 'movies', movieOpts: 'ratings', name: movieMode() ? 'movieOpts' : 'showOpts' }[step] as Step)
@@ -155,11 +168,11 @@ export function AddChannel({ server, sections, existing, onClose, onCreate }: Pr
   const title = { type: 'Add a channel', shows: 'Choose shows', seasons: 'Which seasons?', showOpts: 'How should it play?', movies: 'Genres & years', ratings: 'Which ratings?', movieOpts: 'How should it play?', name: 'Name your channel' }[step]
 
   return (
-    <Layer onClose={back} scrim="bg-black/70 backdrop-blur-sm" className="absolute left-1/2 top-1/2 flex max-h-[88vh] w-[min(660px,94vw)] -translate-x-1/2 -translate-y-1/2 flex-col">
+    <Layer onClose={remoteBack} scrim="bg-black/70 backdrop-blur-sm" className="absolute left-1/2 top-1/2 flex max-h-[88vh] w-[min(660px,94vw)] -translate-x-1/2 -translate-y-1/2 flex-col">
       <div className="pop flex max-h-[88vh] flex-col overflow-hidden rounded-3xl bg-[#17171c]/95 shadow-[0_30px_80px_-10px_rgba(0,0,0,.9)] ring-1 ring-white/10">
         <div className="flex shrink-0 items-center gap-3 border-b border-white/8 px-6 py-4">
           <h2 className="flex-1 text-xl font-extrabold tracking-tight">{title}</h2>
-          <Focusable onEnter={onClose} title="Close"><div className="grid size-9 place-items-center rounded-full transition-colors group-hover/f:bg-white/10 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black"><X size={18} /></div></Focusable>
+          <Focusable focusKey="add-close" onEnter={onClose} title="Close"><div className="grid size-9 place-items-center rounded-full transition-colors group-hover/f:bg-white/10 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black"><X size={18} /></div></Focusable>
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto p-4">
@@ -176,8 +189,8 @@ export function AddChannel({ server, sections, existing, onClose, onCreate }: Pr
               {shows && <LetterBar letters={letters} value={filter ? '' : letter} onPick={(l) => { setLetter(l); setFilter(''); setLimit(PAGE) }} />}
               {!shows ? <div className="grid place-items-center py-16"><Loader2 className="animate-spin text-white/70" size={30} /></div>
                 : <>
-                  {filtered.slice(0, limit).map((m) => <CheckRow key={m.ratingKey} label={m.title} sub={m.year ? String(m.year) : undefined} on={pickedShows.some((x) => x.ratingKey === m.ratingKey)} onEnter={() => toggleShow(m)} right="add-next" />)}
-                  {filtered.length > limit && <div className="pt-2"><Btn onEnter={() => setLimit((l) => l + PAGE)}>Show more ({filtered.length - limit} left)</Btn></div>}
+                  {filtered.slice(0, limit).map((m) => <CheckRow key={m.ratingKey} focusKey={`add-show-${m.ratingKey}`} label={m.title} sub={m.year ? String(m.year) : undefined} on={pickedShows.some((x) => x.ratingKey === m.ratingKey)} onEnter={() => toggleShow(m)} right="add-next" />)}
+                  {filtered.length > limit && <div className="pt-2"><Btn onEnter={showMore}>Show more ({filtered.length - limit} left)</Btn></div>}
                   {filtered.length === 0 && <p className="py-10 text-center text-white/70">No shows match.</p>}
                 </>}
             </>
@@ -232,7 +245,7 @@ export function AddChannel({ server, sections, existing, onClose, onCreate }: Pr
         </div>
 
         <div className="flex shrink-0 items-center gap-3 border-t border-white/8 px-6 py-4">
-          <Btn onEnter={back}><ArrowLeft size={16} />{step === 'type' ? 'Cancel' : 'Back'}</Btn>
+          <Btn focusKey="add-back" onEnter={back}><ArrowLeft size={16} />{step === 'type' ? 'Cancel' : 'Back'}</Btn>
           <div className="flex-1" />
           {step === 'shows' && <Btn focusKey="add-next" primary disabled={!pickedShows.length} onEnter={() => { setSeasonsShown(true); setStep('seasons') }}>Next · {pickedShows.length} selected</Btn>}
           {step === 'seasons' && <Btn focusKey="add-next" primary onEnter={() => setStep('showOpts')}>Next</Btn>}

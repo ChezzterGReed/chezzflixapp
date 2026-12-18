@@ -21,7 +21,7 @@ export function SelectionBar({ active, count, noun, actions, note, onCancel }: {
         <div className="pop pointer-events-auto flex items-center gap-2.5 rounded-full bg-[#17171c]/95 py-2 pl-6 pr-2 shadow-[0_20px_60px_-10px_rgba(0,0,0,.9)] ring-1 ring-white/15">
           <span className="mr-2 text-[0.95rem] font-bold tabular-nums">{note ?? `${count} selected`}</span>
           <Focusable focusKey="bulk-actions" onEnter={() => setOpen(true)} title="Actions">
-            <div className="rounded-full bg-white px-5 py-2.5 text-sm font-bold text-black transition-transform group-data-[hl=true]/f:scale-105 group-data-[hl=true]/f:shadow-[0_0_0_3px_var(--accent)]">Actions</div>
+            <div className="rounded-full prim px-5 py-2.5 text-sm font-bold transition-transform group-data-[hl=true]/f:scale-105 group-data-[hl=true]/f:shadow-[0_0_0_3px_var(--accent)]">Actions</div>
           </Focusable>
           <Focusable focusKey="bulk-cancel" onEnter={onCancel} title="Cancel selection">
             <div className="grid size-10 place-items-center rounded-full bg-white/12 transition-colors group-hover/f:bg-white/25 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black"><X size={18} /></div>

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Info, Play } from 'lucide-react'
+import { Film, Info, Play, Tv } from 'lucide-react'
 import { FocusContext, doesFocusableExist, getCurrentFocusKey, setFocus, useFocusable } from '@noriginmedia/norigin-spatial-navigation'
 import { Focusable } from '../components/Focusable'
 import { useItemMenu } from '../lib/itemMenu'
@@ -11,7 +11,9 @@ import { SeasonIcon } from '../components/SeasonIcon'
 import { backdropPath, episodeLabel, formatRuntime, getSectionItems, imageUrl, logoPath, posterPath, progressOf, type PlexMedia, type PlexSection, type PlexServer } from '../lib/plex'
 import type { AnimeInfo, HomeRow, Tab } from '../lib/homeData'
 import { playLabel } from '../components/Hero'
+import { MorphLabel } from '../components/MorphLabel'
 import { useImgRetry } from '../lib/img'
+import { isFast, whenCalm } from '../lib/calm'
 import { HolidayCard, holidayEntries, type HolidayAction } from '../components/HolidayCards'
 import { pendingFocus, tabDown } from '../lib/layout'
 
@@ -94,20 +96,25 @@ function Backdrop({ m, server }: { m: PlexMedia; server: PlexServer }) {
   )
 }
 
-function MCard({ m, server, focusKey, wide, onEnter, onFocus, fromContinue, fromRecs, onArrow }: { m: PlexMedia; server: PlexServer; focusKey: string; wide: boolean; onEnter: () => void; onFocus: (el: HTMLElement) => void; fromContinue?: boolean; fromRecs?: boolean; onArrow: (d: Dir) => boolean }) {
+function MCard({ m, server, focusKey, wide, near, onEnter, onFocus, fromContinue, fromRecs, onArrow }: { near: boolean; m: PlexMedia; server: PlexServer; focusKey: string; wide: boolean; onEnter: () => void; onFocus: (el: HTMLElement) => void; fromContinue?: boolean; fromRecs?: boolean; onArrow: (d: Dir) => boolean }) {
   const openMenu = useItemMenu()
   const art = wide ? (m.type === 'episode' ? m.thumb : backdropPath(m) ?? m.thumb) : posterPath(m)
   const [w, h] = wide ? WIDE : POSTER
   const p = progressOf(m)
   const [loadedArt, setLoaded] = useState<string>()
   const loaded = !!art && loadedArt === art
-  const retry = useImgRetry(art ? imageUrl(server, art, w, h) : undefined)
+  // A picture is only asked for once the cursor is close to it, and (while the cursor is racing along) once it has been still for a moment;
+  // until then the card is a placeholder you can still land on.
+  const [want, setWant] = useState(() => near && !isFast())
+  useEffect(() => { if (want || !near) return; return whenCalm(() => setWant(true)) }, [want, near])
+  const retry = useImgRetry(art && want ? imageUrl(server, art, w, h) : undefined)
   return (
     <Focusable focusKey={focusKey} onEnter={onEnter} onFocus={onFocus} title={m.title} className="shrink-0"
       onLongPress={m.type === 'collection' ? undefined : () => openMenu(m, { fromContinue, fromRecs })}
       onArrow={onArrow}>
       <div className={`relative h-[var(--mh)] overflow-hidden rounded-2xl bg-white/8 transition-[transform,box-shadow] duration-200 ease-out group-data-[hl=true]/f:scale-[1.07] group-data-[hl=true]/f:shadow-[0_0_0_3px_#fff,0_18px_40px_-8px_rgba(0,0,0,.8)] ${wide ? 'aspect-video' : 'aspect-[2/3]'}`}>
-        {art && <img key={art} src={retry.src} alt="" loading="lazy" decoding="async" draggable={false} onLoad={() => setLoaded(art)} onError={retry.onError} className={`absolute inset-0 size-full object-cover transition-opacity duration-300 ${loaded ? 'opacity-100' : 'opacity-0'}`} />}
+        {!loaded && <div className="absolute inset-0 grid place-items-center text-white/25">{m.type === 'movie' ? <Film size={40} /> : <Tv size={40} />}</div>}
+        {art && want && <img key={art} src={retry.src} alt="" loading="lazy" decoding="async" draggable={false} onLoad={() => setLoaded(art)} onError={retry.onError} className={`absolute inset-0 size-full object-cover transition-opacity duration-300 ${loaded ? 'opacity-100' : 'opacity-0'}`} />}
         {m.newSeason && <div className="absolute left-2 top-2 rounded-full bg-accent px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-white">New</div>}
         {p > 0 && <div className="absolute inset-x-0 bottom-0 h-1.5 bg-white/25"><div className="h-full bg-accent" style={{ width: `${p * 100}%` }} /></div>}
       </div>
@@ -115,7 +122,7 @@ function MCard({ m, server, focusKey, wide, onEnter, onFocus, fromContinue, from
   )
 }
 
-function MRow({ idx, row, active, server, continueWide, onAt, onArrow, onTitle, onPick, onHoliday, themed }: { onHoliday: (a: HolidayAction) => void; themed?: boolean; onPick: (m: PlexMedia, fromContinue?: boolean) => void; idx: number; row: MRowData; active: number; server: PlexServer; continueWide: boolean; /** The cursor arrived at place `n` of this row. */ onAt: (row: string, n: number, title: boolean) => void; onArrow: (row: string, n: number, title: boolean, d: Dir) => boolean; onTitle?: () => void }) {
+function MRow({ idx, row, cur, active, server, continueWide, onAt, onArrow, onTitle, onPick, onHoliday, themed }: { onHoliday: (a: HolidayAction) => void; themed?: boolean; onPick: (m: PlexMedia, fromContinue?: boolean) => void; idx: number; row: MRowData; /** Where the cursor is (or last was) in this row. */ cur: number; active: number; server: PlexServer; continueWide: boolean; /** The cursor arrived at place `n` of this row. */ onAt: (row: string, n: number, title: boolean) => void; onArrow: (row: string, n: number, title: boolean, d: Dir) => boolean; onTitle?: () => void }) {
   const { ref, focusKey } = useFocusable({ focusKey: `mrow-${row.id}`, saveLastFocusedChild: true, autoRestoreFocus: false })
   const track = useRef<HTMLDivElement>(null)
   const wide = !!row.continue && continueWide
@@ -147,7 +154,7 @@ function MRow({ idx, row, active, server, continueWide, onAt, onArrow, onTitle, 
               onFocus={(el) => { onAt(row.id, n, false); keepInView(el) }} />
           ))}
           {!row.holiday && row.items.map((m, n) => (
-            <MCard key={n} m={m} server={server} focusKey={cardKey(row.id, n)} wide={wide} fromContinue={row.continue} fromRecs={row.recs}
+            <MCard key={n} m={m} server={server} focusKey={cardKey(row.id, n)} wide={wide} near={Math.abs(n - cur) <= 8} fromContinue={row.continue} fromRecs={row.recs}
               onArrow={(d) => onArrow(row.id, n, false, d)}
               onEnter={() => onPick(m, row.continue)}
               onFocus={(el) => { onAt(row.id, n, false); keepInView(el) }} />
@@ -222,7 +229,11 @@ export function MinimalHome({ server, sections, anime, tab, hero, rows, rotate, 
   const active = !at ? 0 : found >= 0 ? found : Math.max(0, Math.min(lastActive.current, all.length - 1))
   lastActive.current = active
   const seenRow = at ? all[active] : undefined
-  const seen = seenRow?.items[Math.min(at!.n, seenRow.items.length - 1)]   // the title under the cursor
+  const seenNow = seenRow?.items[Math.min(at!.n, seenRow.items.length - 1)]   // the title under the cursor
+  // While the cursor is racing along, the picture and details stay on the last title it rested on; they follow once it has been still for half a second.
+  const [settled, setSettled] = useState<PlexMedia>()
+  useEffect(() => { if (seenNow) return whenCalm(() => setSettled(seenNow)) }, [seenNow])
+  const seen = isFast() && settled ? settled : seenNow
   // The row in view always follows the cursor, even if that card's own focus callback didn't run in time.
   useEffect(() => { const p = parseKey(key); if (p) setAt((a) => (a?.row === p.row && (p.title || a.n === p.n) ? a : { row: p.row, n: p.title ? places.get(p.row) ?? 0 : p.n })) }, [key])
   // If the spot the cursor was on is gone after a re-read (a shorter row, a row that left), it moves to the nearest one.
@@ -344,10 +355,10 @@ export function MinimalHome({ server, sections, anime, tab, hero, rows, rotate, 
             {heroMode && (
               <div className="mt-6 flex items-center gap-3">
                 <Focusable focusKey="hero-play" onEnter={() => onPlay(m)} title="Play" onArrow={(d) => { if (d === 'up') return toTop(); if (d === 'down') return toRows(); if (d === 'left') return false }}>
-                  <div className="flex h-13 items-center gap-2.5 rounded-full bg-white px-8 text-[1.05rem] font-bold text-black transition-all duration-200 group-data-[hl=true]/f:scale-105 group-data-[hl=true]/f:shadow-[0_0_0_3px_var(--accent)]"><Play size={20} fill="currentColor" />{playLabel(m)}</div>
+                  <div className="flex h-13 items-center gap-2.5 whitespace-nowrap rounded-full prim px-8 text-[1.05rem] font-bold transition-all duration-200 group-data-[hl=true]/f:scale-105 group-data-[hl=true]/f:shadow-[0_0_0_3px_var(--accent)]"><Play size={20} fill="currentColor" className="shrink-0" /><MorphLabel text={playLabel(m)} /></div>
                 </Focusable>
                 <Focusable focusKey="hero-info" onEnter={() => onOpen(m)} title="More info" onArrow={(d) => { if (d === 'up') return toTop(); if (d === 'down') return toRows() }}>
-                  <div className="flex h-13 items-center gap-2.5 rounded-full bg-white/18 px-7 text-[1.05rem] font-semibold transition-all duration-200 group-data-[hl=true]/f:scale-105 group-data-[hl=true]/f:bg-white/30 group-data-[hl=true]/f:shadow-[0_0_0_3px_var(--accent)]"><Info size={20} />{m.holidaySlide ? m.holidaySlide.explore : 'More info'}</div>
+                  <div className="flex h-13 items-center gap-2.5 whitespace-nowrap rounded-full bg-white/18 px-7 text-[1.05rem] font-semibold transition-all duration-200 group-data-[hl=true]/f:scale-105 group-data-[hl=true]/f:bg-white/30 group-data-[hl=true]/f:shadow-[0_0_0_3px_var(--accent)]"><Info size={20} className="shrink-0" /><MorphLabel text={m.holidaySlide ? m.holidaySlide.explore : 'More info'} /></div>
                 </Focusable>
                 {hero!.length > 1 && (
                   <div className="ml-3 flex items-center">
@@ -373,7 +384,7 @@ export function MinimalHome({ server, sections, anime, tab, hero, rows, rotate, 
               <div className="transition-transform duration-[380ms] ease-out" style={{ transform: `translateY(calc(var(--mrow) * ${-active}))` }}>
                 {all.length === 0 && <p className="px-[var(--mg)] pt-10 text-white/70">Nothing to show here yet.</p>}
                 {all.map((r, i) => (
-                  <MRow key={r.id} onHoliday={onHoliday} idx={i} row={r} active={active} server={server} continueWide={continueWide}
+                  <MRow key={r.id} onHoliday={onHoliday} idx={i} row={r} cur={at?.row === r.id ? at.n : places.get(r.id) ?? 0} active={active} server={server} continueWide={continueWide}
                     onPick={pick} onAt={onAt} onArrow={onArrow}
                     themed={!!r.holiday || !!r.seasonal || (season === 'halloween' && r.title === 'Spooky Season')}
                     onTitle={r.typeTab ? () => onType(r.typeTab!) : r.seasonal ? () => onSeasonal(r.seasonal!.id) : undefined} />

@@ -201,7 +201,7 @@ export function TVGuide({ server, sections, scope, tune, onLeave, onOpenInfo }: 
         <div className="grid size-11 place-items-center rounded-full bg-white/12 transition-colors group-hover/f:bg-white/20 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black"><Home size={19} /></div>
       </Focusable>
       <Focusable focusKey="guide-add" onEnter={() => setAdding(true)} title="Add channel" onArrow={(d) => { if (d === 'down' && guide.ready && channels.length) { setFocus('guide-grid'); return false } if (d === 'up') return false }}>
-        <div className="flex h-11 items-center gap-2 rounded-full bg-white px-3.5 text-[0.86rem] whitespace-nowrap font-bold text-black transition-transform group-data-[hl=true]/f:scale-105 group-data-[hl=true]/f:shadow-[0_0_0_3px_var(--accent)]"><Plus size={18} />Add channel</div>
+        <div className="flex h-11 items-center gap-2 rounded-full prim px-3.5 text-[0.86rem] whitespace-nowrap font-bold transition-transform group-data-[hl=true]/f:scale-105 group-data-[hl=true]/f:shadow-[0_0_0_3px_var(--accent)]"><Plus size={18} />Add channel</div>
       </Focusable>
       {channels.length > 0 && (
         <Focusable focusKey="guide-options" onEnter={() => { const c = channels[selRef.current.row]; if (c) setMenu(c) }} title="Edit the highlighted channel" onArrow={(d) => { if (d === 'down' && guide.ready && channels.length) { setFocus('guide-grid'); return false } if (d === 'up') return false }}>

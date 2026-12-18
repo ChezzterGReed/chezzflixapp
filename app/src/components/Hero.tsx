@@ -4,6 +4,7 @@ import { BIG_IMAGE } from '../lib/perf'
 import { Info, Play } from 'lucide-react'
 import { FocusContext, setFocus, useFocusable } from '@noriginmedia/norigin-spatial-navigation'
 import { Focusable } from './Focusable'
+import { MorphLabel } from './MorphLabel'
 import { useSettings } from '../lib/settings'
 import { backdropPath, episodeLabel, formatRuntime, imageUrl, logoPath, type PlexMedia, type PlexServer } from '../lib/plex'
 
@@ -80,7 +81,8 @@ export function Hero({ items, server, rotate, tabKey, onPlay, onInfo }: Props) {
         <div className="absolute inset-0 bg-linear-to-t from-bg via-transparent via-40% to-transparent" />
         <div className="absolute inset-x-0 top-0 h-40 bg-linear-to-b from-black/60 to-transparent" />
 
-        <div key={m.ratingKey} onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)} className="fade-up absolute bottom-[9%] left-[var(--gutter)] max-w-[min(760px,60vw)]">
+        <div onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)} className="absolute bottom-[9%] left-[var(--gutter)] max-w-[min(760px,60vw)]">
+          <div key={m.ratingKey} className="fade-up">
           {m.newSeason && <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-accent px-3.5 py-1 text-[0.8rem] font-extrabold uppercase tracking-[0.04em] text-white shadow-lg [text-shadow:0_1px_2px_rgba(0,0,0,.4)]">New Season<span className="font-semibold normal-case tracking-normal opacity-90">· S{m.newSeason.season}{m.newSeason.count > 1 ? ` · ${m.newSeason.count} new episodes` : ''}</span></div>}
           {m.holidaySlide && <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-accent px-3.5 py-1 text-[0.8rem] font-extrabold uppercase tracking-[0.04em] text-white shadow-lg [text-shadow:0_1px_2px_rgba(0,0,0,.4)]">{m.holidaySlide.label}</div>}
           {logo
@@ -88,15 +90,16 @@ export function Hero({ items, server, rotate, tabKey, onPlay, onInfo }: Props) {
             : <h1 className={`mb-4 ${titleSize} text-balance font-extrabold leading-[1] tracking-[-0.035em] drop-shadow-2xl`}>{m.title}</h1>}
           <Meta m={m} />
           {settings.showInfo && <p className={`${long ? 'clamp-2' : 'clamp-3'} mt-4 max-w-[34rem] text-[1.05rem] leading-relaxed text-white/80`}>{m.summary}</p>}
+          </div>
           <div className="mt-7 flex items-center gap-3">
             <Focusable focusKey="hero-play" onEnter={() => onPlay(m)} onFocus={toTop} onArrow={up} title="Play" leftToRail>
-              <div className="flex h-13 items-center gap-2.5 rounded-full bg-white px-8 text-[1.05rem] font-bold text-black transition-all duration-200 group-hover/f:bg-white/90 group-data-[hl=true]/f:scale-105 group-data-[hl=true]/f:shadow-[0_0_0_3px_var(--accent)]">
-                <Play size={20} fill="currentColor" />{playLabel(m)}
+              <div className="flex h-13 items-center gap-2.5 whitespace-nowrap rounded-full prim px-8 text-[1.05rem] font-bold transition-all duration-200 group-hover/f:brightness-110 group-data-[hl=true]/f:scale-105 group-data-[hl=true]/f:shadow-[0_0_0_3px_var(--accent)]">
+                <Play size={20} fill="currentColor" className="shrink-0" /><MorphLabel text={playLabel(m)} />
               </div>
             </Focusable>
             <Focusable focusKey="hero-info" onEnter={() => onInfo(m)} onFocus={toTop} onArrow={up} title="More info">
-              <div className="flex h-13 items-center gap-2.5 rounded-full bg-white/15 px-7 text-[1.05rem] font-semibold transition-all duration-200 group-hover/f:bg-white/25 group-data-[hl=true]/f:scale-105 group-data-[hl=true]/f:bg-white/30 group-data-[hl=true]/f:shadow-[0_0_0_3px_var(--accent)]">
-                <Info size={20} />{m.holidaySlide ? m.holidaySlide.explore : 'More info'}
+              <div className="flex h-13 items-center gap-2.5 whitespace-nowrap rounded-full bg-white/15 px-7 text-[1.05rem] font-semibold transition-all duration-200 group-hover/f:bg-white/25 group-data-[hl=true]/f:scale-105 group-data-[hl=true]/f:bg-white/30 group-data-[hl=true]/f:shadow-[0_0_0_3px_var(--accent)]">
+                <Info size={20} className="shrink-0" /><MorphLabel text={m.holidaySlide ? m.holidaySlide.explore : 'More info'} />
               </div>
             </Focusable>
           </div>

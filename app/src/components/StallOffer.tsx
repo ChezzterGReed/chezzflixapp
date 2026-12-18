@@ -11,7 +11,7 @@ export function StallOffer({ lighter, onSwitch, onDismiss }: { lighter: Version;
         <div className="mt-1 text-sm text-white/75">You may have better luck with the {lighter.label} version{lighter.detail ? ` (${lighter.detail})` : ''}. It will pick up right where you are.</div>
         <div className="mt-4 flex gap-3">
           <Focusable onEnter={onSwitch} title={`Switch to ${lighter.label}`}>
-            <div className="rounded-full bg-white px-6 py-2.5 text-[0.95rem] font-bold text-black transition-all group-data-[hl=true]/f:scale-105 group-data-[hl=true]/f:shadow-[0_0_0_3px_var(--accent)]">Switch to {lighter.label}</div>
+            <div className="rounded-full prim px-6 py-2.5 text-[0.95rem] font-bold transition-all group-data-[hl=true]/f:scale-105 group-data-[hl=true]/f:shadow-[0_0_0_3px_var(--accent)]">Switch to {lighter.label}</div>
           </Focusable>
           <Focusable onEnter={onDismiss} title="Keep watching">
             <div className="rounded-full bg-white/15 px-6 py-2.5 text-[0.95rem] font-semibold transition-all group-hover/f:bg-white/25 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black">No thanks</div>

@@ -23,7 +23,7 @@ export function StillWatching({ server, ask, onResume, onClose }: { server: Plex
           {sub && <div className="truncate text-[0.95rem] text-white/85">{sub}</div>}
           <div className="mt-6 flex flex-wrap gap-3">
             <Focusable focusKey="still-resume" onEnter={onResume} title="Resume">
-              <div className="flex items-center gap-2 rounded-full bg-white px-7 py-3 text-[1.02rem] font-bold text-black transition-all group-hover/f:scale-105 group-data-[hl=true]/f:scale-105 group-data-[hl=true]/f:shadow-[0_0_0_3px_var(--accent)]"><Play size={18} fill="currentColor" />Resume</div>
+              <div className="flex items-center gap-2 rounded-full prim px-7 py-3 text-[1.02rem] font-bold transition-all group-hover/f:scale-105 group-data-[hl=true]/f:scale-105 group-data-[hl=true]/f:shadow-[0_0_0_3px_var(--accent)]"><Play size={18} fill="currentColor" />Resume</div>
             </Focusable>
             <Focusable focusKey="still-no" onEnter={onClose} title="Not now">
               <div className="rounded-full bg-white/15 px-6 py-3 text-[1.02rem] font-semibold text-white transition-all group-hover/f:bg-white/25 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black">Not now</div>
