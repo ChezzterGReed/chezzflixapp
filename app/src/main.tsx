@@ -19,6 +19,9 @@ try {
   document.documentElement.dataset.onAccent = textOnAccent(accent)
 } catch { /* storage unavailable: defaults apply */ }
 
+// TVs (and `?tv` in a browser) get the larger text sizes; see the type scale in index.css.
+if (/Android/i.test(navigator.userAgent) || new URLSearchParams(location.search).has('tv')) document.documentElement.dataset.tv = ''
+
 // Android (TV and tablets): lay the page out on a wider virtual canvas so the whole UI fits a 10-foot screen.
 if (/Android/i.test(navigator.userAgent)) {
   document.documentElement.dataset.platform = 'android'

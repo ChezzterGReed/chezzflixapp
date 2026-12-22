@@ -56,13 +56,13 @@ export function RecapNudge({ server, target, prev, days, onSkip, onNever, onPlay
             <p className="mx-auto mt-2 max-w-md text-white/75">It’s been {days} day{days === 1 ? '' : 's'} since you last watched. Want a quick recap of {episodeLabel(prev)} before {episodeLabel(target)}?</p>
             <div className="mt-7 flex flex-wrap justify-center gap-3">
               <Focusable focusKey="nudge-recap" onEnter={watchRecap} title="Watch recap">
-                <div className="rounded-full prim px-7 py-3 text-[1rem] font-bold transition-all group-data-[hl=true]/f:scale-105 group-data-[hl=true]/f:shadow-[0_0_0_3px_var(--accent)]">Watch recap</div>
+                <div className="rounded-full prim px-7 py-3 text-base font-bold transition-all group-data-[hl=true]/f:scale-105">Watch recap</div>
               </Focusable>
               <Focusable onEnter={() => { onSkip(); play() }} title="Skip">
-                <div className="rounded-full bg-white/15 px-7 py-3 text-[1rem] font-semibold transition-all group-hover/f:bg-white/25 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black">Skip</div>
+                <div className="rounded-full bg-white/15 px-7 py-3 text-base font-semibold transition-all group-hover/f:bg-white/25 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black">Skip</div>
               </Focusable>
               <Focusable onEnter={() => { onNever(); play() }} title="Not for this show">
-                <div className="rounded-full bg-white/15 px-7 py-3 text-[1rem] font-semibold transition-all group-hover/f:bg-white/25 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black">Not for this show</div>
+                <div className="rounded-full bg-white/15 px-7 py-3 text-base font-semibold transition-all group-hover/f:bg-white/25 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black">Not for this show</div>
               </Focusable>
             </div>
           </div>

@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { BIG_IMAGE } from '../lib/perf'
-import { reveal, scrollTo as glide, scrollToTopOf } from '../lib/scroll'
+import { reveal, scrollToTopOf, toTopEdge } from '../lib/scroll'
 import { VersionRows, focusFirstVersion } from '../components/VersionPicker'
 import { findVersions, type Version } from '../lib/versions'
 import { useBack } from '../lib/back'
-import { ArrowLeft, BookmarkCheck, BookmarkPlus, Check, Clapperboard, Eye, EyeOff, History, Layers, Loader2, Pin, PinOff, Play, Pencil, Radio, Shuffle, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
+import { ArrowLeft, BookmarkCheck, BookmarkPlus, Check, Clapperboard, Ellipsis, Eye, EyeOff, History, Layers, Loader2, Pin, PinOff, Play, Pencil, Radio, Shuffle, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
 import { useSettings } from '../lib/settings'
 import { AddToChannel } from '../components/AddToChannel'
 import { getWatchlist, setOnWatchlist, watchItemOf, watchKey } from '../lib/watchlist'
-import { setFocus } from '@noriginmedia/norigin-spatial-navigation'
+import { doesFocusableExist, setFocus } from '@noriginmedia/norigin-spatial-navigation'
 import { Layer } from '../components/Layer'
 import { EditInfo } from '../components/EditInfo'
 import { EpisodeMenu } from '../components/EpisodeMenu'
@@ -27,12 +27,22 @@ import {
 } from '../lib/plex'
 
 /** On the season buttons, the Episodes heading goes to the top of the screen and the episodes stay underneath it (not the buttons sliding to the bottom). */
-const toSeasons = (el: HTMLElement) => { const sec = el.closest('section'); if (sec) glide(window, 'y', window.scrollY + sec.getBoundingClientRect().top - 72) }
+const toSeasons = (el: HTMLElement) => { const sec = el.closest('section'); if (sec) toTopEdge(sec) }
 
 function Pill({ children, onEnter, active, focusKey, onArrow }: { children: React.ReactNode; onEnter: () => void; active?: boolean; focusKey?: string; onArrow?: (d: 'left' | 'right' | 'up' | 'down') => boolean | void }) {
   return (
-    <Focusable focusKey={focusKey} onEnter={onEnter} onArrow={onArrow} onFocus={toSeasons}>
-      <div className={`whitespace-nowrap rounded-full px-5 py-2 text-[0.92rem] font-semibold transition-colors group-hover/f:bg-white/20 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black ${active ? 'bg-accent text-black' : 'bg-white/8 text-white/70'}`}>{children}</div>
+    <Focusable plain focusKey={focusKey} onEnter={onEnter} onArrow={onArrow} onFocus={toSeasons}>
+      <div className={`whitespace-nowrap rounded-full px-5 py-2 text-md font-semibold transition-colors group-hover/f:bg-white/20 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black ${active ? 'bg-accent text-black' : 'bg-white/8 text-white/70'}`}>{children}</div>
+    </Focusable>
+  )
+}
+
+/** A round button on the page's main row; its name appears underneath while the cursor (or pointer) is on it. */
+function IconButton({ focusKey, label, icon, on, onEnter, onArrow }: { focusKey: string; label: string; icon: React.ReactNode; /** Switched on (e.g. it's on your Watchlist). */ on?: boolean; onEnter: () => void; onArrow?: (d: 'left' | 'right' | 'up' | 'down') => boolean | void }) {
+  return (
+    <Focusable focusKey={focusKey} onEnter={onEnter} onArrow={onArrow} title={label} onFocus={scrollToTopOf} className="relative">
+      <div className={`grid size-13 place-items-center rounded-full bg-white/15 transition-all duration-200 group-hover/f:bg-white/25 group-data-[hl=true]/f:scale-105 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black ${on ? 'text-accent' : ''}`}>{icon}</div>
+      <div aria-hidden className="pointer-events-none absolute left-1/2 top-full mt-2 -translate-x-1/2 whitespace-nowrap text-sm font-semibold text-white opacity-0 transition-opacity duration-200 [text-shadow:0_1px_4px_rgba(0,0,0,.9)] group-hover/f:opacity-100 group-data-[hl=true]/f:opacity-100">{label}</div>
     </Focusable>
   )
 }
@@ -48,11 +58,11 @@ function SeasonSelect({ seasons, season, onPick, onArrow }: { seasons: PlexMedia
   const round = 'grid size-10 place-items-center rounded-full transition-colors group-hover/f:bg-white/20 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black'
   return (
     <>
-      <Focusable focusKey="season-prev" onFocus={toSeasons} onEnter={() => step(-1)} onArrow={onArrow} title="Previous season"><div className={`${round} ${at > 0 ? 'bg-white/10' : 'bg-white/5 text-white/65'}`}><ChevronLeft size={20} /></div></Focusable>
-      <Focusable focusKey="season-select" onFocus={toSeasons} onEnter={() => setOpen(true)} onArrow={onArrow} title="Choose a season">
-        <div className="flex items-center gap-2 whitespace-nowrap rounded-full bg-accent px-5 py-2 text-[0.92rem] font-semibold text-black transition-colors group-hover/f:bg-accent/85 group-data-[hl=true]/f:bg-white">{cur?.title ?? 'Seasons'}<ChevronDown size={16} /></div>
+      <Focusable plain focusKey="season-prev" onFocus={toSeasons} onEnter={() => step(-1)} onArrow={onArrow} title="Previous season"><div className={`${round} ${at > 0 ? 'bg-white/10' : 'bg-white/5 text-white/65'}`}><ChevronLeft size={20} /></div></Focusable>
+      <Focusable plain focusKey="season-select" onFocus={toSeasons} onEnter={() => setOpen(true)} onArrow={onArrow} title="Choose a season">
+        <div className="flex items-center gap-2 whitespace-nowrap rounded-full bg-accent px-5 py-2 text-md font-semibold text-black transition-colors group-hover/f:bg-accent/85 group-data-[hl=true]/f:bg-white">{cur?.title ?? 'Seasons'}<ChevronDown size={16} /></div>
       </Focusable>
-      <Focusable focusKey="season-next" onFocus={toSeasons} onEnter={() => step(1)} onArrow={onArrow} title="Next season"><div className={`${round} ${at >= 0 && at < seasons.length - 1 ? 'bg-white/10' : 'bg-white/5 text-white/65'}`}><ChevronRight size={20} /></div></Focusable>
+      <Focusable plain focusKey="season-next" onFocus={toSeasons} onEnter={() => step(1)} onArrow={onArrow} title="Next season"><div className={`${round} ${at >= 0 && at < seasons.length - 1 ? 'bg-white/10' : 'bg-white/5 text-white/65'}`}><ChevronRight size={20} /></div></Focusable>
       {open && (
         <Layer onClose={() => { setOpen(false); setTimeout(() => setFocus('season-select'), 30) }} scrim="bg-black/60 backdrop-blur-sm" className="absolute left-1/2 top-1/2 w-[min(360px,92vw)] -translate-x-1/2 -translate-y-1/2">
           <div className="pop rounded-3xl bg-[#17171c]/95 p-2 shadow-[0_30px_80px_-10px_rgba(0,0,0,.9)] ring-1 ring-white/10">
@@ -60,7 +70,7 @@ function SeasonSelect({ seasons, season, onPick, onArrow }: { seasons: PlexMedia
             <div className="max-h-[56vh] overflow-y-auto overscroll-contain [scrollbar-width:none]">
               {seasons.map((x) => (
                 <Focusable key={x.ratingKey} focusKey={`smenu-${x.ratingKey}`} onEnter={() => { onPick(x.ratingKey); setOpen(false); setTimeout(() => setFocus('season-select'), 30) }} title={x.title}>
-                  <div className="flex h-12 items-center gap-3 rounded-xl px-3.5 text-[0.95rem] font-semibold transition-colors group-hover/f:bg-white/10 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black"><span className="flex-1">{x.title}</span>{x.ratingKey === season && <Check size={18} />}</div>
+                  <div className="flex h-12 items-center gap-3 rounded-xl px-3.5 text-md font-semibold transition-colors group-hover/f:bg-white/10 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black"><span className="flex-1">{x.title}</span>{x.ratingKey === season && <Check size={18} />}</div>
                 </Focusable>
               ))}
             </div>
@@ -85,12 +95,12 @@ function Episode({ ep, server, spoiler, onReveal, onRevealShow, onPlay, onRecap,
             </div>
             <div className="min-w-0 flex-1 py-1">
               <div className="flex items-baseline gap-3">
-                <span className="text-[0.85rem] font-bold tabular-nums text-white/65">{ep.index}</span>
-                <h4 className="truncate text-[1.05rem] font-bold">{ep.title}</h4>
+                <span className="text-sm font-bold tabular-nums text-white/65">{ep.index}</span>
+                <h4 className="truncate text-base font-bold">{ep.title}</h4>
                 {isWatched(ep) && <Check size={16} className="shrink-0 text-accent" />}
                 <span className="ml-auto shrink-0 text-sm text-white/70">{p > 0 ? formatLeft(ep) : formatRuntime(ep.duration)}</span>
               </div>
-              <p className={`clamp-3 mt-1.5 text-[0.92rem] leading-relaxed text-white/70 transition-all duration-500 ${spoiler ? 'select-none blur-[6px]' : ''}`}>{ep.summary}</p>
+              <p className={`clamp-3 mt-1.5 text-md leading-relaxed text-white/70 transition-all duration-500 ${spoiler ? 'select-none blur-[6px]' : ''}`}>{ep.summary}</p>
             </div>
           </div>
         </Focusable>
@@ -265,7 +275,8 @@ export function Detail({ ratingKey, server, token, focusEpisode, onClose, onPlay
     return () => { alive = false }
   }, [wKey, token])
   const toggleList = async () => {
-    if (!m || !wKey || onList === undefined) return
+    if (!m || !wKey) return
+    if (onList === undefined) { flash('Couldn’t reach your Watchlist right now.'); return }
     const next = !onList
     setOnList(next)
     try { await setOnWatchlist(token, watchItemOf(wKey, m), next); flash(next ? `Added ${m.title} to your Watchlist` : `Removed ${m.title} from your Watchlist`) }
@@ -309,6 +320,17 @@ export function Detail({ ratingKey, server, token, focusEpisode, onClose, onPlay
   const score = m?.audienceRating ?? m?.rating
   const cast = (m?.Role ?? []).slice(0, 14)
   const minimal = settings.infoStyle === 'minimal'
+  const [moreMenu, setMoreMenu] = useState(false)
+  // The less-used actions sit behind "More".
+  const extraActions = !m ? [] : [
+    { id: 'pin', label: pinned ? 'Unpin from Continue Watching' : 'Pin to Continue Watching', icon: pinned ? <PinOff size={20} /> : <Pin size={20} />, run: () => setAsk('pin') },
+    ...(settings.tvGuide && (m.type === 'show' || m.type === 'movie') ? [{ id: 'channel', label: 'Add to a TV Guide channel', icon: <Radio size={20} />, run: () => setAddToChannel(true) }] : []),
+    ...(canEdit(server) ? [{ id: 'edit', label: 'Edit info', icon: <Pencil size={20} />, run: () => setEditing(m) }] : []),
+  ]
+  // Down from the buttons goes to the season you're on, and down again to the episode you're up to. (Up from the seasons passes "Part of" on the way back.)
+  const seasonKey = seasons.length > MANY_SEASONS ? 'season-select' : `season-${season}`
+  const toEpisodes = (d: string) => { if (d === 'down' && m?.type === 'show' && season && doesFocusableExist(seasonKey)) { setFocus(seasonKey); return false } }
+  const upNext = episodes.find((e) => e.ratingKey === next?.ratingKey) ?? episodes.find((e) => !isWatched(e)) ?? episodes[0]
 
   return (
     <Layer onClose={onClose} scrim="bg-bg" className="absolute inset-0 overflow-y-auto overflow-x-hidden">
@@ -335,18 +357,18 @@ export function Detail({ ratingKey, server, token, focusEpisode, onClose, onPlay
               {logoPath(m) && !minimal
                 ? <img src={imageUrl(server, logoPath(m), 800, 300)} alt={m.title} className="mb-5 max-h-40 max-w-[30rem] object-contain object-left" />
                 : <h1 className="mb-4 text-[clamp(2.6rem,5.2vw,5rem)] font-extrabold leading-[0.98] tracking-[-0.035em]">{m.title}</h1>}
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[0.95rem] font-medium text-white/85">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-md font-medium text-white/85">
                 {score ? <span className="flex items-center gap-1 font-bold"><span className="text-accent">★</span>{score.toFixed(1)}</span> : null}
-                {m.contentRating && <span className="rounded border border-white/40 px-1.5 py-px text-[0.75rem] font-semibold">{m.contentRating}</span>}
+                {m.contentRating && <span className="rounded border border-white/40 px-1.5 py-px text-xs font-semibold">{m.contentRating}</span>}
                 {[m.year, m.type === 'show' ? `${m.childCount ?? seasons.length} Season${(m.childCount ?? seasons.length) === 1 ? '' : 's'}` : formatRuntime(m.duration)].filter(Boolean).map((b, i) => <span key={i} className="flex items-center gap-3"><i className="size-1 rounded-full bg-white/40" />{b}</span>)}
               </div>
               {m.tagline && <p className="mt-4 text-lg font-semibold italic text-white/70">{m.tagline}</p>}
-              <p className="mt-4 max-w-[40rem] text-[1.05rem] leading-relaxed text-white/80">{m.summary}</p>
+              <p className="mt-4 max-w-[40rem] text-base leading-relaxed text-white/80">{m.summary}</p>
 
               <div className="mt-7 flex flex-wrap items-center gap-3">
                 <div className="relative">
-                <Focusable focusKey="detail-play" onEnter={() => (picker ? closePicker() : requestPlay(resumeTarget ?? m, 'button'))} title="Play" onFocus={scrollToTopOf}>
-                  <div className="flex h-13 items-center gap-2.5 rounded-full prim px-8 text-[1.05rem] font-bold transition-all duration-200 group-hover/f:brightness-110 group-data-[hl=true]/f:scale-105 group-data-[hl=true]/f:shadow-[0_0_0_3px_var(--accent)]">
+                <Focusable focusKey="detail-play" onEnter={() => (picker ? closePicker() : requestPlay(resumeTarget ?? m, 'button'))} title="Play" onFocus={scrollToTopOf} onArrow={picker ? undefined : toEpisodes}>
+                  <div className="flex h-13 items-center gap-2.5 rounded-full prim px-8 text-base font-bold transition-all duration-200 group-hover/f:brightness-110 group-data-[hl=true]/f:scale-105">
                     <Play size={20} fill="currentColor" />{playLabel}{sub && <span className="font-semibold text-black/60">{sub}</span>}
                   </div>
                 </Focusable>
@@ -356,40 +378,16 @@ export function Detail({ ratingKey, server, token, focusEpisode, onClose, onPlay
                   </div>
                 )}
                 </div>
-                {m.type === 'show' && (
-                  <Focusable focusKey="detail-shuffle" onEnter={shuffleShow} title="Shuffle episodes" onFocus={scrollToTopOf}>
-                    <div className="grid size-13 place-items-center rounded-full bg-white/15 transition-all duration-200 group-hover/f:bg-white/25 group-data-[hl=true]/f:scale-105 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black group-data-[hl=true]/f:shadow-[0_0_0_3px_var(--accent)]">
-                      {shuffleBusy ? <Loader2 size={20} className="animate-spin" /> : <Shuffle size={20} />}
-                    </div>
-                  </Focusable>
-                )}
-                {canEdit(server) && (
-                  <Focusable focusKey="detail-edit" onEnter={() => setEditing(m)} title="Edit info" onFocus={scrollToTopOf}>
-                    <div className="grid size-13 place-items-center rounded-full bg-white/15 transition-all duration-200 group-hover/f:bg-white/25 group-data-[hl=true]/f:scale-105 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black group-data-[hl=true]/f:shadow-[0_0_0_3px_var(--accent)]"><Pencil size={20} /></div>
-                  </Focusable>
-                )}
-                <Focusable onEnter={() => setAsk('watched')} title={watched ? 'Mark as unwatched' : 'Mark as watched'} onFocus={scrollToTopOf}>
-                  <div className="grid size-13 place-items-center rounded-full bg-white/15 transition-all duration-200 group-hover/f:bg-white/25 group-data-[hl=true]/f:scale-105 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black group-data-[hl=true]/f:shadow-[0_0_0_3px_var(--accent)]">{watched ? <EyeOff size={20} /> : <Eye size={20} />}</div>
-                </Focusable>
-                <Focusable focusKey="detail-preview" onEnter={preview} title={'Preview'} onFocus={scrollToTopOf}>
-                  <div className="grid size-13 place-items-center rounded-full bg-white/15 transition-all duration-200 group-hover/f:bg-white/25 group-data-[hl=true]/f:scale-105 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black group-data-[hl=true]/f:shadow-[0_0_0_3px_var(--accent)]">{busy ? <Loader2 size={20} className="animate-spin" /> : <Clapperboard size={20} />}</div>
-                </Focusable>
-                <Focusable onEnter={() => setAsk('pin')} title={pinned ? 'Unpin from Continue Watching' : 'Pin to Continue Watching'} onFocus={scrollToTopOf}>
-                  <div className="grid size-13 place-items-center rounded-full bg-white/15 transition-all duration-200 group-hover/f:bg-white/25 group-data-[hl=true]/f:scale-105 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black group-data-[hl=true]/f:shadow-[0_0_0_3px_var(--accent)]">{pinned ? <PinOff size={20} className="text-accent" /> : <Pin size={20} />}</div>
-                </Focusable>
-                {settings.tvGuide && (m.type === 'show' || m.type === 'movie') && (
-                  <Focusable onEnter={() => setAddToChannel(true)} title={'Add to a TV Guide channel'} onFocus={scrollToTopOf}>
-                  <div className="grid size-13 place-items-center rounded-full bg-white/15 transition-all duration-200 group-hover/f:bg-white/25 group-data-[hl=true]/f:scale-105 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black group-data-[hl=true]/f:shadow-[0_0_0_3px_var(--accent)]"><Radio size={20} /></div>
-                </Focusable>
-                )}
-                {onList !== undefined && (
-                  <Focusable onEnter={toggleList} title={onList ? 'Remove from Watchlist' : 'Add to Watchlist'} onFocus={scrollToTopOf}>
-                  <div className="grid size-13 place-items-center rounded-full bg-white/15 transition-all duration-200 group-hover/f:bg-white/25 group-data-[hl=true]/f:scale-105 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black group-data-[hl=true]/f:shadow-[0_0_0_3px_var(--accent)]">{onList ? <BookmarkCheck size={20} className="text-accent" /> : <BookmarkPlus size={20} />}</div>
-                </Focusable>
-                )}
+                {m.type === 'show' && <IconButton focusKey="detail-shuffle" label="Shuffle" icon={shuffleBusy ? <Loader2 size={20} className="animate-spin" /> : <Shuffle size={20} />} onEnter={shuffleShow} onArrow={toEpisodes} />}
+                {wKey && <IconButton focusKey="detail-watchlist" label={onList ? 'On your Watchlist' : 'Add to Watchlist'} icon={onList ? <BookmarkCheck size={20} /> : <BookmarkPlus size={20} />} on={onList} onEnter={toggleList} onArrow={toEpisodes} />}
+                <IconButton focusKey="detail-watched" label={watched ? 'Mark unwatched' : 'Mark watched'} icon={watched ? <EyeOff size={20} /> : <Eye size={20} />} onEnter={() => setAsk('watched')} onArrow={toEpisodes} />
+                <IconButton focusKey="detail-preview" label="Preview" icon={busy ? <Loader2 size={20} className="animate-spin" /> : <Clapperboard size={20} />} onEnter={preview} onArrow={toEpisodes} />
+                {extraActions.length === 1
+                  ? <IconButton focusKey="detail-more" label={extraActions[0].label} icon={extraActions[0].icon} onEnter={extraActions[0].run} onArrow={toEpisodes} />
+                  : <IconButton focusKey="detail-more" label="More" icon={<Ellipsis size={22} />} onEnter={() => setMoreMenu(true)} onArrow={toEpisodes} />}
               </div>
 
-              <dl className="mt-8 grid max-w-[40rem] grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-[0.9rem]">
+              <dl className="mt-12 grid max-w-[40rem] grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
                 {cast.length > 0 && <><dt className="text-white/65">Starring</dt><dd className="text-white/80">{cast.slice(0, 4).map((c) => c.tag).join(', ')}</dd></>}
                 {(m.Genre?.length ?? 0) > 0 && <><dt className="text-white/65">Genres</dt><dd className="text-white/80">{m.Genre!.map((g) => g.tag).join(', ')}</dd></>}
                 {m.studio && <><dt className="text-white/65">Studio</dt><dd className="text-white/80">{m.studio}</dd></>}
@@ -397,9 +395,9 @@ export function Detail({ ratingKey, server, token, focusEpisode, onClose, onPlay
                   <>
                     <dt className="pt-1.5 text-white/65">Part of</dt>
                     <dd className="flex flex-wrap gap-2">
-                      {m.Collection!.map((c) => (
-                        <Focusable key={c.tag} onEnter={() => onCollection(c.tag, m.librarySectionID)} title={c.tag}>
-                          <div className="flex items-center gap-1.5 rounded-full bg-white/10 px-3.5 py-1.5 text-[0.85rem] font-semibold text-white/90 transition-colors group-hover/f:bg-white/20 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black"><Layers size={14} className="text-accent group-data-[hl=true]/f:text-black" />{c.tag.replace(/^_+/, '')}</div>
+                      {m.Collection!.map((c, i) => (
+                        <Focusable key={c.tag} focusKey={i === 0 ? 'detail-partof' : undefined} onArrow={toEpisodes} onEnter={() => onCollection(c.tag, m.librarySectionID)} title={c.tag}>
+                          <div className="flex items-center gap-1.5 rounded-full bg-white/10 px-3.5 py-1.5 text-sm font-semibold text-white/90 transition-colors group-hover/f:bg-white/20 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black"><Layers size={14} className="text-accent group-data-[hl=true]/f:text-black" />{c.tag.replace(/^_+/, '')}</div>
                         </Focusable>
                       ))}
                     </dd>
@@ -413,9 +411,9 @@ export function Detail({ ratingKey, server, token, focusEpisode, onClose, onPlay
           {m.type === 'show' && (
             <section className="relative mt-16 px-[var(--gutter)]">
               <div className="mb-5 flex flex-wrap items-center gap-3">
-                <h2 className="mr-3 text-[1.35rem] font-bold tracking-tight">Episodes</h2>
+                <h2 className="mr-3 text-row font-bold tracking-tight">Episodes</h2>
                 {(() => {
-                  const seasonArrow = (d: 'left' | 'right' | 'up' | 'down') => { if (d === 'down' && episodes[0]) { setFocus(`ep-${episodes[0].ratingKey}`); return false } if (d === 'up') { setFocus('detail-play'); return false } }
+                  const seasonArrow = (d: 'left' | 'right' | 'up' | 'down') => { if (d === 'down' && upNext) { setFocus(`ep-${upNext.ratingKey}`); return false } if (d === 'up') { setFocus(doesFocusableExist('detail-partof') ? 'detail-partof' : 'detail-play'); return false } }
                   return seasons.length > MANY_SEASONS
                     ? <SeasonSelect seasons={seasons} season={season} onPick={setSeason} onArrow={seasonArrow} />
                     : seasons.map((s) => <Pill key={s.ratingKey} focusKey={`season-${s.ratingKey}`} active={s.ratingKey === season} onEnter={() => setSeason(s.ratingKey)} onArrow={seasonArrow}>{s.title}</Pill>)
@@ -433,12 +431,12 @@ export function Detail({ ratingKey, server, token, focusEpisode, onClose, onPlay
 
           {cast.length > 0 && (
             <section className="relative mt-14">
-              <h2 className="mb-4 px-[var(--gutter)] text-[1.35rem] font-bold tracking-tight">Cast</h2>
+              <h2 className="mb-4 px-[var(--gutter)] text-row font-bold tracking-tight">Cast</h2>
               <div className="flex gap-6 overflow-x-auto px-[var(--gutter)] pb-2">
                 {cast.map((c) => (
                   <Focusable key={c.tag} onEnter={() => onActor({ name: c.tag, id: c.id != null ? String(c.id) : undefined })} onFocus={(el) => reveal(el, { block: 'center', inline: 'center' })} title={`${c.tag}: everything with them on your server`} className="w-24 shrink-0">
                   <div className="text-center">
-                    <div className="relative mx-auto size-20 overflow-hidden rounded-full transition-all group-hover/f:ring-2 group-hover/f:ring-white/60 group-data-[hl=true]/f:scale-110 group-data-[hl=true]/f:ring-4 group-data-[hl=true]/f:ring-white">
+                    <div className="relative mx-auto size-20 overflow-hidden rounded-full transition-all group-hover/f:ring-2 group-hover/f:ring-white/60 group-data-[hl=true]/f:scale-105 group-data-[hl=true]/f:ring-4 group-data-[hl=true]/f:ring-white">
                       <Avatar name={c.tag} size={80} />
                       {c.thumb && <img src={imageUrl(server, c.thumb, 160, 160)} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" onError={(e) => (e.currentTarget.style.display = 'none')} />}
                     </div>
@@ -455,6 +453,18 @@ export function Detail({ ratingKey, server, token, focusEpisode, onClose, onPlay
           {related.length > 0 && <div className="relative mt-14"><Row title="More like this" items={related} server={server} onSelect={onOpen} /></div>}
         </div>
       )}
+      {moreMenu && (
+        <Layer onClose={() => { setMoreMenu(false); setTimeout(() => setFocus('detail-more'), 30) }} scrim="bg-black/60" className="absolute left-1/2 top-1/2 w-[min(400px,92vw)] -translate-x-1/2 -translate-y-1/2">
+          <div className="pop rounded-3xl bg-[#17171c]/95 p-2 shadow-[0_30px_80px_-10px_rgba(0,0,0,.9)] ring-1 ring-white/10">
+            <div className="truncate px-3.5 pb-2 pt-3 text-lg font-bold">{m?.title}</div>
+            {extraActions.map((a) => (
+              <Focusable key={a.id} focusKey={`more-${a.id}`} onEnter={() => { setMoreMenu(false); setTimeout(a.run, 60) }} title={a.label}>
+                <div className="flex h-12 items-center gap-3.5 rounded-xl px-3.5 text-md font-semibold transition-colors group-hover/f:bg-white/10 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black">{a.icon}{a.label}</div>
+              </Focusable>
+            ))}
+          </div>
+        </Layer>
+      )}
       {ask && m && (() => {
         const yes = ask === 'pin' ? togglePin : toggleWatched
         const q = ask === 'pin'
@@ -470,7 +480,7 @@ export function Detail({ ratingKey, server, token, focusEpisode, onClose, onPlay
               <div className="mt-2 text-sm text-white/75">{detail}</div>
               <div className="mt-5 flex gap-3">
                 <Focusable focusKey="ask-yes" onEnter={() => { setAsk(undefined); void yes() }} title="Yes">
-                  <div className="rounded-full prim px-8 py-2.5 font-bold transition-all group-data-[hl=true]/f:scale-105 group-data-[hl=true]/f:shadow-[0_0_0_3px_var(--accent)]">Yes</div>
+                  <div className="rounded-full prim px-8 py-2.5 font-bold transition-all group-data-[hl=true]/f:scale-105">Yes</div>
                 </Focusable>
                 <Focusable focusKey="ask-no" onEnter={() => setAsk(undefined)} title="No">
                   <div className="rounded-full bg-white/15 px-8 py-2.5 font-semibold transition-all group-hover/f:bg-white/25 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black">No</div>
@@ -488,7 +498,7 @@ export function Detail({ ratingKey, server, token, focusEpisode, onClose, onPlay
             <div className="mt-2 text-sm text-white/75">This removes the spoiler blur from every episode of {m?.title}, for good. Other shows keep their blur.</div>
             <div className="mt-5 flex gap-3">
               <Focusable onEnter={() => { update({ spoilerFreeShows: { ...settings.spoilerFreeShows, [showKey]: true } }); setConfirmShow(false) }} title="Yes, reveal it all">
-                <div className="rounded-full prim px-6 py-2.5 font-bold transition-all group-data-[hl=true]/f:scale-105 group-data-[hl=true]/f:shadow-[0_0_0_3px_var(--accent)]">Yes, reveal it all</div>
+                <div className="rounded-full prim px-6 py-2.5 font-bold transition-all group-data-[hl=true]/f:scale-105">Yes, reveal it all</div>
               </Focusable>
               <Focusable onEnter={() => setConfirmShow(false)} title="No">
                 <div className="rounded-full bg-white/15 px-6 py-2.5 font-semibold transition-all group-hover/f:bg-white/25 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black">No</div>
@@ -500,13 +510,13 @@ export function Detail({ ratingKey, server, token, focusEpisode, onClose, onPlay
       {picker?.anchor === 'modal' && (
         <Layer onClose={() => setPicker(undefined)} className="absolute left-1/2 top-1/2 w-[min(420px,92vw)] -translate-x-1/2 -translate-y-1/2">
           <div className="pop overflow-hidden rounded-3xl bg-[#17171c]/95 p-2 shadow-[0_30px_80px_-10px_rgba(0,0,0,.9)] ring-1 ring-white/10">
-            <div className="px-3.5 pb-2 pt-3"><div className="truncate text-[1.02rem] font-bold">{picker.title}</div><div className="text-sm text-white/70">Choose a version to play</div></div>
+            <div className="px-3.5 pb-2 pt-3"><div className="truncate text-base font-bold">{picker.title}</div><div className="text-sm text-white/70">Choose a version to play</div></div>
             <VersionRows prefix="vermodal" versions={picker.versions} onPick={pickVersion} />
           </div>
         </Layer>
       )}
       {epMenu && <EpisodeMenu server={server} ep={epMenu} onClose={() => { const k = epMenu.ratingKey; setEpMenu(undefined); setTimeout(() => setFocus(`ep-${k}`), 60) }} onContinue={() => requestPlay(epMenu, 'modal', true)} onPlay={() => requestPlay(epMenu, 'modal', (epMenu.viewOffset ?? 0) >= 15_000 ? 'beginning' : undefined)} onToggleWatched={() => markEpisode(epMenu)} />}
-      {editing && <EditInfo server={server} item={editing} onClose={() => { setEditing(undefined); setTimeout(() => setFocus(editing.type === 'episode' ? `edit-${editing.ratingKey}` : 'detail-edit'), 60) }} onSaved={onEdited} />}
+      {editing && <EditInfo server={server} item={editing} onClose={() => { setEditing(undefined); setTimeout(() => setFocus(editing.type === 'episode' ? `edit-${editing.ratingKey}` : 'detail-more'), 60) }} onSaved={onEdited} />}
       {addToChannel && m && <AddToChannel server={server} items={[m]} channels={settings.channels} onSave={(channels) => update({ channels })} onClose={() => setAddToChannel(false)} />}
       {clip && <ClipPopup key={clip.media.ratingKey + clip.segments.length} server={server} media={clip.media} segments={clip.segments} heading={clip.heading} subheading={clip.subheading} onClose={() => setClip(undefined)} />}
     </Layer>

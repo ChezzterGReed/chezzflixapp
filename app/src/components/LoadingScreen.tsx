@@ -5,7 +5,7 @@ import { useLastBrand } from '../lib/brand'
 import { SwapText } from './SwapText'
 import { readPosters } from '../lib/loadPosters'
 
-const MIN_SHOW_MS = 2200
+const MIN_SHOW_MS = 1200
 const PLAIN_MESSAGES = ['Connecting to your server…', 'Gathering your libraries…', 'Dimming the lights…', 'Cueing up something good…']
 
 // October: spookier status lines (in a different order each launch).

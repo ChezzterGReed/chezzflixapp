@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { isTvDevice } from '../lib/layout'
 import { Home, ArrowDown, ArrowLeft, ArrowUp, ArrowUpDown, Copy, Info as InfoIcon, Languages, ListChecks, Play as PlayIcon, RefreshCw, Loader2, Pencil, Plus, Radio, SlidersHorizontal, Sparkles, Trash2 } from 'lucide-react'
 import { setFocus } from '@noriginmedia/norigin-spatial-navigation'
 import { AddChannel, Btn, CheckRow, NameField, Pill } from '../components/AddChannel'
@@ -16,8 +17,9 @@ import { cloneChannel, ensureGuide, HOUR, LANGS, resetGuide, newChannel, slotAt,
 
 const MIN = 60_000
 const PPM = 10       // pixels per minute (so 30 minutes = 300px)
-const ROW_H = 66
-const CH_W = 150
+// (TVs use larger text, so the rows and the channel column are larger there too.)
+const ROW_H = isTvDevice ? 76 : 66
+const CH_W = isTvDevice ? 178 : 150
 const SLOW_MS = 8000 // after this long, offer to leave while the guide keeps building
 
 const clock = (t: number) => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
@@ -201,26 +203,26 @@ export function TVGuide({ server, sections, scope, tune, onLeave, onOpenInfo, on
         <div className="grid size-11 place-items-center rounded-full bg-white/12 transition-colors group-hover/f:bg-white/20 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black"><Home size={19} /></div>
       </Focusable>
       <Focusable focusKey="guide-add" onEnter={() => setAdding(true)} title="Add channel" onArrow={(d) => { if (d === 'down' && guide.ready && channels.length) { setFocus('guide-grid'); return false } if (d === 'up') return false }}>
-        <div className="flex h-11 items-center gap-2 rounded-full prim px-3.5 text-[0.86rem] whitespace-nowrap font-bold transition-transform group-data-[hl=true]/f:scale-105 group-data-[hl=true]/f:shadow-[0_0_0_3px_var(--accent)]"><Plus size={18} />Add channel</div>
+        <div className="flex h-11 items-center gap-2 rounded-full prim px-3.5 text-sm whitespace-nowrap font-bold transition-transform group-data-[hl=true]/f:scale-105"><Plus size={18} />Add channel</div>
       </Focusable>
       {channels.length > 0 && (
         <Focusable focusKey="guide-options" onEnter={() => { const c = channels[selRef.current.row]; if (c) setMenu(c) }} title="Edit the highlighted channel" onArrow={(d) => { if (d === 'down' && guide.ready && channels.length) { setFocus('guide-grid'); return false } if (d === 'up') return false }}>
-          <div className="flex h-11 items-center gap-2 rounded-full bg-white/12 px-3.5 text-[0.86rem] whitespace-nowrap font-semibold transition-colors group-hover/f:bg-white/20 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black"><ListChecks size={17} />Edit</div>
+          <div className="flex h-11 items-center gap-2 rounded-full bg-white/12 px-3.5 text-sm whitespace-nowrap font-semibold transition-colors group-hover/f:bg-white/20 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black"><ListChecks size={17} />Edit</div>
         </Focusable>
       )}
       {userChannels.length > 1 && (
         <Focusable focusKey="guide-reorder" onEnter={() => setReorder(true)} title="Change channel order" onArrow={(d) => { if (d === 'down' && guide.ready && channels.length) { setFocus('guide-grid'); return false } if (d === 'up') return false }}>
-          <div className="flex h-11 items-center gap-2 rounded-full bg-white/12 px-3.5 text-[0.86rem] whitespace-nowrap font-semibold transition-colors group-hover/f:bg-white/20 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black"><ArrowUpDown size={17} />Order</div>
+          <div className="flex h-11 items-center gap-2 rounded-full bg-white/12 px-3.5 text-sm whitespace-nowrap font-semibold transition-colors group-hover/f:bg-white/20 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black"><ArrowUpDown size={17} />Order</div>
         </Focusable>
       )}
       <Focusable focusKey="guide-refresh" onEnter={refreshGuide} title="Refresh guide" onArrow={(d) => { if (d === 'down' && guide.ready && channels.length) { setFocus('guide-grid'); return false } if (d === 'up') return false }}>
-        <div className="flex h-11 items-center gap-2 rounded-full bg-white/12 px-3.5 text-[0.86rem] whitespace-nowrap font-semibold transition-colors group-hover/f:bg-white/20 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black"><RefreshCw size={17} />Refresh</div>
+        <div className="flex h-11 items-center gap-2 rounded-full bg-white/12 px-3.5 text-sm whitespace-nowrap font-semibold transition-colors group-hover/f:bg-white/20 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black"><RefreshCw size={17} />Refresh</div>
       </Focusable>
       <Focusable focusKey="guide-settings" onEnter={() => setGuideSettings(true)} title="Guide settings" onArrow={(d) => { if (d === 'down' && guide.ready && channels.length) { setFocus('guide-grid'); return false } if (d === 'up') return false }}>
-        <div className="flex h-11 items-center gap-2 rounded-full bg-white/12 px-3.5 text-[0.86rem] whitespace-nowrap font-semibold transition-colors group-hover/f:bg-white/20 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black"><SlidersHorizontal size={17} />Settings</div>
+        <div className="flex h-11 items-center gap-2 rounded-full bg-white/12 px-3.5 text-sm whitespace-nowrap font-semibold transition-colors group-hover/f:bg-white/20 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black"><SlidersHorizontal size={17} />Settings</div>
       </Focusable>
       <Focusable focusKey="guide-suggest" onEnter={() => setSuggesting(true)} title="Suggested channels" onArrow={(d) => { if (d === 'down' && guide.ready && channels.length) { setFocus('guide-grid'); return false } if (d === 'up') return false }}>
-        <div className="flex h-11 items-center gap-2 rounded-full bg-white/12 px-3.5 text-[0.86rem] whitespace-nowrap font-semibold transition-colors group-hover/f:bg-white/20 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black"><Sparkles size={17} />Suggested</div>
+        <div className="flex h-11 items-center gap-2 rounded-full bg-white/12 px-3.5 text-sm whitespace-nowrap font-semibold transition-colors group-hover/f:bg-white/20 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black"><Sparkles size={17} />Suggested</div>
       </Focusable>
     </div>
   )
@@ -263,7 +265,7 @@ export function TVGuide({ server, sections, scope, tune, onLeave, onOpenInfo, on
             {cur ? <>
               <div className="truncate text-[1.45rem] font-extrabold leading-tight">{cur.title}</div>
               {cur.sub && <div className="truncate text-white/70">{cur.sub}</div>}
-              <p className="clamp-2 mt-1.5 text-[0.9rem] leading-snug text-white/75">{summary}</p>
+              <p className="clamp-2 mt-1.5 text-sm leading-snug text-white/75">{summary}</p>
               <div className="mt-2 text-sm font-semibold text-white/70">
                 {clock(cur.start)} – {clock(cur.end)} · {cur.start <= now && now < cur.end ? <span className="text-accent">On now · {until(cur.end - now)} left</span> : cur.start > now ? `Starts in ${until(cur.start - now)}` : 'Aired'}
               </div>
@@ -303,11 +305,11 @@ export function TVGuide({ server, sections, scope, tune, onLeave, onOpenInfo, on
                           const on = !chan && sel.row === row && cur?.start === s.start
                           return (
                             <div key={s.start} id={`cell-${row}-${s.start}`} onPointerDown={() => { selRef.current = { row, t: s.start + 1 }; setSel(selRef.current); setChan(false) }} onContextMenu={() => { selRef.current = { row, t: s.start + 1 }; setSel(selRef.current); setChan(false) }}
-                              className={`absolute inset-y-[3px] rounded-lg py-1.5 ring-1 transition-colors ${on ? 'bg-white text-black ring-white group-data-[hl=true]/f:shadow-[0_0_0_3px_var(--accent)]' : ch.accent ? '' : 'bg-white/[0.07] ring-white/10'}`}
+                              className={`absolute inset-y-[3px] rounded-lg py-1.5 ring-1 transition-colors ${on ? 'bg-white text-black ring-white' : ch.accent ? '' : 'bg-white/[0.07] ring-white/10'}`}
                               style={{ left: left + 2, width: Math.max(8, right - left - 4), background: !on && ch.accent ? hexA(ch.accent, 0.16) : undefined, ...(!on && ch.accent ? { ['--tw-ring-color' as string]: hexA(ch.accent, 0.4) } : {}) }}>
                               {/* The text stays pinned to the left edge of the visible guide while the block scrolls past, until the block is gone */}
                               <div className="sticky w-fit px-3" style={{ left: CH_W + 2, maxWidth: Math.min(Math.max(8, right - left - 4), 380) }}>
-                                <div className="flex items-center gap-1.5 truncate text-[0.98rem] font-bold">{s.start < origin && <span className="opacity-60">◂</span>}<span className="truncate">{s.title}</span></div>
+                                <div className="flex items-center gap-1.5 truncate text-md font-bold">{s.start < origin && <span className="opacity-60">◂</span>}<span className="truncate">{s.title}</span></div>
                                 <div className={`truncate text-xs ${on ? 'text-black/60' : 'text-white/70'}`}>{s.sub}</div>
                               </div>
                               {s.start <= now && now < s.end && <div className={`absolute inset-x-0 bottom-0 h-[3px] overflow-hidden rounded-b-lg ${on ? 'bg-black/20' : 'bg-white/10'}`}><div className="h-full bg-accent" style={{ width: `${((now - s.start) / (s.end - s.start)) * 100}%` }} /></div>}
@@ -343,7 +345,7 @@ export function TVGuide({ server, sections, scope, tune, onLeave, onOpenInfo, on
       {menu && (
         <Layer onClose={() => setMenu(undefined)} scrim="bg-black/55 backdrop-blur-sm" className="absolute left-1/2 top-1/2 w-[min(380px,92vw)] -translate-x-1/2 -translate-y-1/2">
           <div className="pop overflow-hidden rounded-3xl bg-[#17171c]/95 p-2 shadow-[0_30px_80px_-10px_rgba(0,0,0,.9)] ring-1 ring-white/10">
-            <div className="px-3.5 pb-2 pt-3"><div className="truncate text-[1.02rem] font-bold">{menu.seasonal ? '' : `${menu.number} · `}{menu.name}</div><div className="text-sm text-white/70">{menu.seasonal ? 'Seasonal channel · built from this season’s list' : 'Channel options'}</div></div>
+            <div className="px-3.5 pb-2 pt-3"><div className="truncate text-base font-bold">{menu.seasonal ? '' : `${menu.number} · `}{menu.name}</div><div className="text-sm text-white/70">{menu.seasonal ? 'Seasonal channel · built from this season’s list' : 'Channel options'}</div></div>
             {!menu.seasonal && <MenuItem icon={<ListChecks size={20} />} label="Edit content" onEnter={() => { setEditing(menu.id); setMenu(undefined) }} />}
             {!menu.seasonal && userChannels.length > 1 && <MenuItem icon={<ArrowUpDown size={20} />} label="Change order" onEnter={() => { setReorder(menu.id); setMenu(undefined) }} />}
             <MenuItem icon={<Languages size={20} />} label="Preferences" onEnter={() => { setPrefsFor(menu); setMenu(undefined) }} />
@@ -365,7 +367,7 @@ export function TVGuide({ server, sections, scope, tune, onLeave, onOpenInfo, on
 function MenuItem({ icon, label, onEnter, danger }: { icon: React.ReactNode; label: string; onEnter: () => void; danger?: boolean }) {
   return (
     <Focusable onEnter={onEnter} title={label}>
-      <div className={`flex h-12 items-center gap-3 rounded-xl px-3.5 text-[0.95rem] font-semibold transition-colors group-hover/f:bg-white/10 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black ${danger ? 'text-red-300 group-data-[hl=true]/f:text-red-700' : ''}`}>{icon}{label}</div>
+      <div className={`flex h-12 items-center gap-3 rounded-xl px-3.5 text-md font-semibold transition-colors group-hover/f:bg-white/10 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black ${danger ? 'text-red-300 group-data-[hl=true]/f:text-red-700' : ''}`}>{icon}{label}</div>
     </Focusable>
   )
 }
@@ -517,7 +519,7 @@ function ProgramInfo({ server, slot, channel, now, onClose, onOpen, onTune, onOp
             <div className="mt-1 text-2xl font-extrabold leading-tight">{slot.title}</div>
             {slot.sub && <div className="mt-0.5 text-white/70">{slot.sub}</div>}
             <div className="mt-2 text-sm font-semibold text-white/70">{clock(slot.start)} – {clock(slot.end)} · {airing ? <span className="text-accent">On now · {until(slot.end - now)} left</span> : slot.start > now ? `Starts in ${until(slot.start - now)}` : 'Aired'}</div>
-            <p className="clamp-3 mt-3 text-[0.95rem] leading-relaxed text-white/75">{summary}</p>
+            <p className="clamp-3 mt-3 text-md leading-relaxed text-white/75">{summary}</p>
           </div>
         </div>
         <div className="mt-5 flex flex-wrap gap-2.5">

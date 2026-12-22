@@ -54,6 +54,12 @@ export function trackName(t: MpvTrack, title: string | undefined = t.title): str
 
 const yes = (v: string | number | boolean) => v === true || v === 'yes' || v === 'true' || v === 1
 
+/** Android: put the TV in the refresh rate that suits a video's frame rate (waits until it has switched); 0 puts it back. */
+export async function matchRate(fps: number): Promise<void> {
+  if (!isAndroid || !inTauri) return
+  try { await droid('matchRate', { value: fps }) } catch { /* an older build, or a TV that can't */ }
+}
+
 /** Starts the engine (once). Resolves false where it isn't available (browser, Windows for now). */
 export async function nativeStart(): Promise<boolean> {
   if (!inTauri) return false

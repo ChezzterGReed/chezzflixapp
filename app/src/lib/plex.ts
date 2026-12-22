@@ -30,7 +30,7 @@ function baseHeaders(token?: string): Record<string, string> {
   const h: Record<string, string> = {
     Accept: 'application/json',
     'X-Plex-Product': PRODUCT,
-    'X-Plex-Version': '0.9.22',
+    'X-Plex-Version': '0.9.23',
     'X-Plex-Client-Identifier': clientId(),
     'X-Plex-Platform': DEVICE.platform,
     'X-Plex-Device': DEVICE.device,
@@ -116,7 +116,7 @@ export interface PlexMedia {
 }
 
 export interface PlexMarker { type: string; startTimeOffset: number; endTimeOffset: number }
-export interface PlexStream { id: number; colorTrc?: string; DOVIPresent?: boolean; extendedDisplayTitle?: string; streamType: 1 | 2 | 3 | number; codec?: string; language?: string; languageCode?: string; displayTitle?: string; selected?: boolean; key?: string; format?: string; forced?: boolean; default?: boolean; channels?: number }
+export interface PlexStream { id: number; /** Video: frames per second. */ frameRate?: number; colorTrc?: string; DOVIPresent?: boolean; extendedDisplayTitle?: string; streamType: 1 | 2 | 3 | number; codec?: string; language?: string; languageCode?: string; displayTitle?: string; selected?: boolean; key?: string; format?: string; forced?: boolean; default?: boolean; channels?: number }
 export interface PlexMediaInfo { Part: { key: string; file?: string; size?: number; Stream?: PlexStream[] }[]; container?: string; videoCodec?: string; audioCodec?: string; videoResolution?: string; bitrate?: number }
 
 export interface PlexHub {
@@ -124,6 +124,8 @@ export interface PlexHub {
   hubIdentifier: string
   type?: string
   Metadata?: PlexMedia[]
+  /** Search results for people come as tags. */
+  Directory?: { tag?: string; title?: string; id?: number | string; thumb?: string }[]
 }
 
 export interface PlexSection { key: string; title: string; type: string; agent?: string; scanner?: string }
@@ -425,7 +427,7 @@ export async function getMetadata(server: PlexServer, ratingKey: string): Promis
 }
 
 /** The letters a library's titles are filed under (by sort title: "The Accountant" is under A), with how many titles each holds. A-Z, and # for the rest. */
-export async function getFirstCharacters(server: PlexServer, sectionKey: string, year?: number, unwatched = false): Promise<{ l: string; n: number }[]> {
+export async function getFirstCharacters(server: PlexServer, sectionKey: string, year?: number, unwatched = false, genre?: string): Promise<{ l: string; n: number }[]> {
   const norm = (t: string) => { const c = t.trim().charAt(0).toUpperCase(); return c >= 'A' && c <= 'Z' ? c : '#' }
   const fold = (pairs: [string, number][]) => {
     const m = new Map<string, number>()
@@ -434,10 +436,10 @@ export async function getFirstCharacters(server: PlexServer, sectionKey: string,
   }
   try {
     if (server.uri === DEMO_URI) {
-      const all = await getAllSectionItems(server, sectionKey, 'titleAsc', year, 5000, unwatched)
+      const all = await getAllSectionItems(server, sectionKey, 'titleAsc', year, 5000, unwatched, false, genre)
       return fold(all.map((m) => [(m as { titleSort?: string }).titleSort || m.title, 1]))
     }
-    const c = await get<{ Directory?: { key: string; title?: string; size?: number }[] }>(server, `/library/sections/${sectionKey}/firstCharacter${year || unwatched ? `?${[year ? `year=${year}` : '', unwatched ? 'unwatched=1' : ''].filter(Boolean).join('&')}` : ''}`, year || unwatched ? 60_000 : 600_000)
+    const c = await get<{ Directory?: { key: string; title?: string; size?: number }[] }>(server, `/library/sections/${sectionKey}/firstCharacter${year || unwatched || genre ? `?${[year ? `year=${year}` : '', unwatched ? 'unwatched=1' : '', genre ? `genre=${encodeURIComponent(genre)}` : ''].filter(Boolean).join('&')}` : ''}`, year || unwatched || genre ? 60_000 : 600_000)
     return fold((c.Directory ?? []).map((d) => [d.title || d.key, d.size ?? 0]))
   } catch { return [] }
 }
@@ -482,18 +484,18 @@ export type SortKey = keyof typeof SORTS
 /** For poster grids: leave out the parts of each title a poster never shows (file and stream details, cast, summary…), so a page is much smaller. Open a title and it loads in full. */
 export const SLIM = '&excludeFields=summary,tagline&excludeElements=Media,Genre,Country,Role,Director,Writer,Producer,Label,Guid,Rating,Image,Similar,Chapter,Marker'
 
-export async function getSectionItems(server: PlexServer, key: string, sort: SortKey | string, start = 0, size = 120, year?: number, unwatched = false, slim = false) {
+export async function getSectionItems(server: PlexServer, key: string, sort: SortKey | string, start = 0, size = 120, year?: number, unwatched = false, slim = false, genre?: string) {
   const sortQ = (SORTS as Record<string, { q: string }>)[sort]?.q ?? sort
-  const q = `sort=${encodeURIComponent(sortQ)}&X-Plex-Container-Start=${start}&X-Plex-Container-Size=${size}${year ? `&year=${year}` : ''}${unwatched ? '&unwatched=1' : ''}${slim ? SLIM : ''}`
+  const q = `sort=${encodeURIComponent(sortQ)}&X-Plex-Container-Start=${start}&X-Plex-Container-Size=${size}${year ? `&year=${year}` : ''}${unwatched ? '&unwatched=1' : ''}${genre ? `&genre=${encodeURIComponent(genre)}` : ''}${slim ? SLIM : ''}`
   const c = await get<{ Metadata?: PlexMedia[]; totalSize?: number }>(server, `/library/sections/${key}/all?${q}`)
   return { items: c.Metadata ?? [], total: c.totalSize ?? c.Metadata?.length ?? 0 }
 }
 
 /** The whole library (paged in chunks) — used when collections are grouped client-side. */
-export async function getAllSectionItems(server: PlexServer, key: string, sort: SortKey | string, year?: number, cap = 5000, unwatched = false, slim = false): Promise<PlexMedia[]> {
+export async function getAllSectionItems(server: PlexServer, key: string, sort: SortKey | string, year?: number, cap = 5000, unwatched = false, slim = false, genre?: string): Promise<PlexMedia[]> {
   const out: PlexMedia[] = []
   for (let start = 0; start < cap; start += 500) {
-    const r = await getSectionItems(server, key, sort, start, 500, year, unwatched, slim)
+    const r = await getSectionItems(server, key, sort, start, 500, year, unwatched, slim, genre)
     out.push(...r.items)
     if (out.length >= r.total || r.items.length === 0) break
   }
@@ -549,9 +551,12 @@ export async function getRecentShows(server: PlexServer, sectionKey: string, siz
   } catch { return [] }
 }
 
-export async function search(server: PlexServer, query: string): Promise<PlexMedia[]> {
+export interface PersonHit { name: string; thumb?: string }
+export async function search(server: PlexServer, query: string): Promise<{ titles: PlexMedia[]; people: PersonHit[] }> {
   const c = await get<{ Hub?: PlexHub[] }>(server, `/hubs/search?query=${encodeURIComponent(query)}&limit=24`, 15_000)
-  return (c.Hub ?? []).filter((h) => ['movie', 'show'].includes(h.type ?? '')).flatMap((h) => h.Metadata ?? [])
+  const people = new Map<string, PersonHit>()   // (one person can be listed once per library)
+  for (const h of c.Hub ?? []) if (h.type === 'actor') for (const d of h.Directory ?? []) { const name = d.tag ?? d.title; if (name && !people.get(name)?.thumb) people.set(name, { name, thumb: d.thumb }) }
+  return { titles: (c.Hub ?? []).filter((h) => ['movie', 'show'].includes(h.type ?? '')).flatMap((h) => h.Metadata ?? []), people: [...people.values()].slice(0, 12) }
 }
 
 export async function setWatched(server: PlexServer, ratingKey: string, watched: boolean) {

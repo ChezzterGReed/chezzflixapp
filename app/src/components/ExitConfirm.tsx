@@ -13,10 +13,10 @@ export function ExitConfirm({ onStay, onExit }: { onStay: () => void; onExit: ()
         <p className="mt-2 text-white/70">You can pick up where you left off next time.</p>
         <div className="mt-6 flex justify-center gap-3">
           <Focusable focusKey="exit-stay" onEnter={onStay} title="Stay">
-            <div className="rounded-full bg-white/15 px-8 py-3 text-[1.02rem] font-bold transition-all group-hover/f:bg-white/25 group-data-[hl=true]/f:scale-105 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black">Stay</div>
+            <div className="rounded-full bg-white/15 px-8 py-3 text-base font-bold transition-all group-hover/f:bg-white/25 group-data-[hl=true]/f:scale-105 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black">Stay</div>
           </Focusable>
           <Focusable focusKey="exit-close" onEnter={onExit} title="Close app">
-            <div className="rounded-full bg-white/15 px-8 py-3 text-[1.02rem] font-bold transition-all group-hover/f:bg-white/25 group-data-[hl=true]/f:scale-105 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black">Close app</div>
+            <div className="rounded-full bg-white/15 px-8 py-3 text-base font-bold transition-all group-hover/f:bg-white/25 group-data-[hl=true]/f:scale-105 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black">Close app</div>
           </Focusable>
         </div>
       </div>

@@ -34,7 +34,7 @@ function NavItem({ icon, label, active, onEnter, onLongPress, focusKey, badge }:
       <div className={`relative flex h-12 items-center overflow-hidden rounded-xl transition-colors duration-200 group-hover/f:bg-white/10 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black ${active ? 'text-white' : 'text-white/70'}`}>
         {active && <i className="absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-r bg-accent group-data-[hl=true]/f:bg-black" />}
         <span className="relative grid w-[52px] shrink-0 place-items-center">{icon}{!!badge && <CountBadge n={badge} />}</span>
-        <span className="whitespace-nowrap pr-5 text-[0.95rem] font-semibold opacity-0 transition-opacity duration-200 group-data-[open=true]/nav:opacity-100">{label}</span>
+        <span className="whitespace-nowrap pr-5 text-md font-semibold opacity-0 transition-opacity duration-200 group-data-[open=true]/nav:opacity-100">{label}</span>
       </div>
     </Focusable>
   )
@@ -111,7 +111,7 @@ export function Sidebar({ sections, everySection, view, onNavigate, profileName,
 
         {/* Libraries scroll on their own so a long list never pushes the profile button off screen */}
         <div className="mt-6 flex min-h-0 flex-1 flex-col">
-          <div className={`mb-2 h-4 shrink-0 overflow-hidden whitespace-nowrap px-[18px] font-display text-[0.95rem] uppercase leading-4 tracking-[0.01em] text-white/85 transition-opacity duration-200 ${open ? 'opacity-100' : 'opacity-0'}`}>Libraries</div>
+          <div className={`mb-2 h-4 shrink-0 overflow-hidden whitespace-nowrap px-[18px] font-display text-md uppercase leading-4 tracking-[0.01em] text-white/85 transition-opacity duration-200 ${open ? 'opacity-100' : 'opacity-0'}`}>Libraries</div>
           <div className="min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-contain py-1">
             {listed.map((s) => (
               <NavItem key={s.key} focusKey={`nav-lib-${s.key}`} icon={s.type === 'movie' ? <Film size={22} /> : <Tv size={22} />} label={s.title} active={isLib(s.key)} onEnter={() => onNavigate({ type: 'library', section: s })} onLongPress={() => setScanMenu(s)} />
@@ -122,7 +122,7 @@ export function Sidebar({ sections, everySection, view, onNavigate, profileName,
         {scanMenu && (
           <Layer onClose={() => setScanMenu(undefined)} scrim="bg-black/55 backdrop-blur-sm" className="absolute left-1/2 top-1/2 w-[min(360px,92vw)] -translate-x-1/2 -translate-y-1/2">
             <div className="pop overflow-hidden rounded-3xl bg-[#17171c]/95 p-2 shadow-[0_30px_80px_-10px_rgba(0,0,0,.9)] ring-1 ring-white/10">
-              <div className="px-3.5 pb-2 pt-3"><div className="truncate text-[1.02rem] font-bold">{scanMenu.title}</div><div className="text-sm text-white/70">Library</div></div>
+              <div className="px-3.5 pb-2 pt-3"><div className="truncate text-base font-bold">{scanMenu.title}</div><div className="text-sm text-white/70">Library</div></div>
               <Focusable onEnter={() => { const s = scanMenu; setScanMenu(undefined); onScan?.(s) }} title="Scan library">
                 <div className="flex items-center gap-3 rounded-xl px-3.5 py-2.5 font-semibold transition-colors group-hover/f:bg-white/10 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black"><RefreshCw size={20} /><span><span className="block">Scan library</span><span className="block text-xs font-normal opacity-60">Look for new, changed or removed files</span></span></div>
               </Focusable>
@@ -140,7 +140,7 @@ export function Sidebar({ sections, everySection, view, onNavigate, profileName,
           <Focusable focusKey="nav-profile" onEnter={onProfile} title="Profile" rightToContent>
             <div className="flex h-14 items-center overflow-hidden rounded-xl transition-colors group-hover/f:bg-white/10 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black">
               <span className="relative grid w-[52px] shrink-0 place-items-center"><Avatar name={profileName} thumb={profileThumb} size={32} />{update && <UpdateDot className="absolute right-[7px] top-[-2px]" />}</span>
-              <span className="whitespace-nowrap pr-5 text-[0.95rem] font-semibold opacity-0 transition-opacity duration-200 group-data-[open=true]/nav:opacity-100">{profileName}</span>
+              <span className="whitespace-nowrap pr-5 text-md font-semibold opacity-0 transition-opacity duration-200 group-data-[open=true]/nav:opacity-100">{profileName}</span>
             </div>
           </Focusable>
         </div>
@@ -156,7 +156,7 @@ export function Sidebar({ sections, everySection, view, onNavigate, profileName,
           ...(showDashboard ? [{ label: 'Dashboard', icon: <span className="relative"><LayoutDashboard size={22} />{!!streams && <CountBadge n={streams} />}</span>, active: view.type === 'dashboard', go: () => onNavigate({ type: 'dashboard' }) }] : []),
           { label: 'You', icon: <span className="relative"><Avatar name={profileName} thumb={profileThumb} size={24} />{update && <UpdateDot className="absolute -right-1.5 -top-1.5" />}</span>, active: false, go: onProfile },
         ]).map((t) => (
-          <button key={t.label} onClick={t.go} className={`flex flex-1 flex-col items-center gap-1 py-2.5 text-[0.68rem] font-semibold ${t.active ? 'text-white' : 'text-white/70'}`}>
+          <button key={t.label} onClick={t.go} className={`flex flex-1 flex-col items-center gap-1 py-2.5 text-xs font-semibold ${t.active ? 'text-white' : 'text-white/70'}`}>
             {t.icon}{t.label}
           </button>
         ))}
@@ -174,8 +174,8 @@ function LibraryPicker({ sections, shown, activeKey, onClose, onPick }: { sectio
         <div className="max-h-[min(60vh,520px)] space-y-0.5 overflow-y-auto overscroll-contain p-2 pt-1">
           {sections.map((s) => (
             <Focusable key={s.key} focusKey={`pick-lib-${s.key}`} onEnter={() => onPick(s)} title={s.title}>
-              <div className={`flex h-12 items-center gap-3 rounded-xl px-3.5 text-[0.98rem] font-semibold transition-colors group-hover/f:bg-white/10 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black ${s.key === activeKey ? 'text-accent' : ''}`}>
-                {s.type === 'movie' ? <Film size={20} /> : <Tv size={20} />}<span className="min-w-0 flex-1 truncate">{s.title}</span>{!shown.some((x) => x.key === s.key) && <span className="shrink-0 rounded-full bg-white/10 px-2 py-0.5 text-[0.7rem] font-bold uppercase tracking-wide text-white/70 group-data-[hl=true]/f:bg-black/10 group-data-[hl=true]/f:text-black/60">Hidden</span>}
+              <div className={`flex h-12 items-center gap-3 rounded-xl px-3.5 text-md font-semibold transition-colors group-hover/f:bg-white/10 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black ${s.key === activeKey ? 'text-accent' : ''}`}>
+                {s.type === 'movie' ? <Film size={20} /> : <Tv size={20} />}<span className="min-w-0 flex-1 truncate">{s.title}</span>{!shown.some((x) => x.key === s.key) && <span className="shrink-0 rounded-full bg-white/10 px-2 py-0.5 text-xs font-bold uppercase tracking-wide text-white/70 group-data-[hl=true]/f:bg-black/10 group-data-[hl=true]/f:text-black/60">Hidden</span>}
               </div>
             </Focusable>
           ))}

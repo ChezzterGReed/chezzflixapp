@@ -69,9 +69,9 @@ export function Login({ onToken }: { onToken: (t: string) => void }) {
       <div className="fade-up w-[min(540px,100%)] rounded-[2rem] bg-white/[0.045] p-9 text-center shadow-[0_40px_120px_-30px_rgba(0,0,0,.9)] ring-1 ring-white/12 backdrop-blur-2xl sm:p-12">
         <BrandMark />
         <h1 className="mt-9 text-[2rem] font-extrabold leading-tight tracking-[-0.03em]">Sign in with Plex</h1>
-        <p className="mx-auto mt-2 max-w-sm text-[0.98rem] text-white/70">Link this device to your Plex account from your phone or computer. It only takes a moment.</p>
+        <p className="mx-auto mt-2 max-w-sm text-md text-white/70">Link this device to your Plex account from your phone or computer. It only takes a moment.</p>
 
-        <ol className="mx-auto mt-8 max-w-sm space-y-3.5 text-left text-[0.98rem]">
+        <ol className="mx-auto mt-8 max-w-sm space-y-3.5 text-left text-md">
           <li className="flex items-center gap-3.5"><span className="grid size-7 shrink-0 place-items-center rounded-full bg-accent text-sm font-extrabold text-black">1</span><span className="text-white/80">On another device, go to <b className="text-white">plex.tv/link</b></span></li>
           <li className="flex items-center gap-3.5"><span className="grid size-7 shrink-0 place-items-center rounded-full bg-accent text-sm font-extrabold text-black">2</span><span className="text-white/80">Enter this code</span></li>
         </ol>
@@ -86,7 +86,7 @@ export function Login({ onToken }: { onToken: (t: string) => void }) {
 
         {error ? (
           <div className="mt-7 space-y-4">
-            <p className="text-[0.95rem] text-red-300">{error}</p>
+            <p className="text-md text-red-300">{error}</p>
             <Focusable focusKey="login-retry" onEnter={start}>
               <div className="mx-auto inline-flex items-center gap-2 rounded-full prim px-6 py-3 font-bold transition-transform group-data-[hl=true]/f:scale-105"><RefreshCw size={18} />Try again</div>
             </Focusable>
@@ -104,7 +104,7 @@ export function Login({ onToken }: { onToken: (t: string) => void }) {
             <div className="my-8 flex items-center gap-4 text-xs font-semibold uppercase tracking-[0.06em] text-white/65"><i className="h-px flex-1 bg-white/10" />or<i className="h-px flex-1 bg-white/10" /></div>
 
             <Focusable focusKey="login-browser" onEnter={signInHere}>
-              <div className="mx-auto inline-flex items-center gap-2.5 rounded-full bg-white/10 px-6 py-3.5 text-[0.98rem] font-semibold transition-all group-hover/f:bg-white/20 group-data-[hl=true]/f:scale-105 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black">
+              <div className="mx-auto inline-flex items-center gap-2.5 rounded-full bg-white/10 px-6 py-3.5 text-md font-semibold transition-all group-hover/f:bg-white/20 group-data-[hl=true]/f:scale-105 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black">
                 <ExternalLink size={18} />Sign in on this device instead
               </div>
             </Focusable>

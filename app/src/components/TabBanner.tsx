@@ -3,6 +3,8 @@ import { ArrowRight, Clapperboard, Info, Play, Sparkles, Tv, Wand2 } from 'lucid
 import { setFocus } from '@noriginmedia/norigin-spatial-navigation'
 import { Focusable } from './Focusable'
 import { Meta, playLabel } from './Hero'
+import { useFocusedWhere } from '../lib/input'
+import { onHomeCard } from '../lib/spot'
 import { tabStats, type AnimeInfo, type Tab, type TabStat } from '../lib/homeData'
 import { backdropPath, imageUrl, type PlexMedia, type PlexSection, type PlexServer } from '../lib/plex'
 
@@ -17,7 +19,7 @@ export const hasTabBanner = (t: Tab) => !!LOOKS[t]
 
 const MAX_PICKS = 10
 const ROTATE_MS = 8000
-const pill = 'flex h-11 items-center gap-2 whitespace-nowrap rounded-full px-5 text-[0.95rem] font-bold transition-all duration-200'
+const pill = 'flex h-11 items-center gap-2 whitespace-nowrap rounded-full px-5 text-md font-bold transition-all duration-200'
 
 /** The banner for the For You, Movies, Shows and Anime tabs: each has its own colour, a few numbers about your library, and a spotlight pick (instead of Home's rotating hero). */
 export function TabBanner({ tab, server, visible, anime, picks: all, rotate, topGenres, count, profileName, tabKey, onPlay, onInfo }: {
@@ -29,12 +31,13 @@ export function TabBanner({ tab, server, visible, anime, picks: all, rotate, top
   const picks = all.slice(0, MAX_PICKS)
   const [i, setI] = useState(0)
   const [hover, setHover] = useState(false)
+  const below = useFocusedWhere(onHomeCard)
   // Moves through the picks on its own, like the Home hero (it waits while the pointer rests on the card).
   useEffect(() => {
-    if (!rotate || hover || picks.length < 2 || document.documentElement.dataset.nativeVideo) return
+    if (!rotate || hover || below || picks.length < 2 || document.documentElement.dataset.nativeVideo) return
     const t = setTimeout(() => setI((x) => (x + 1) % picks.length), ROTATE_MS)
     return () => clearTimeout(t)
-  }, [i, rotate, hover, picks.length])
+  }, [i, rotate, hover, below, picks.length])
   useEffect(() => {
     let alive = true
     setStats([])
@@ -58,7 +61,7 @@ export function TabBanner({ tab, server, visible, anime, picks: all, rotate, top
         <div className="fade-up max-w-xl min-w-0">
           <h1 className="font-display text-[clamp(2.8rem,5.2vw,4.8rem)] uppercase leading-none tracking-[0.01em]">{title}</h1>
           <div className="mt-4 h-[3px] w-20 rounded-full bg-accent" />
-          <p className="mt-4 text-[1.02rem] text-white/75">{look.tagline}</p>
+          <p className="mt-4 text-base text-white/75">{look.tagline}</p>
           <div className="mt-4 flex flex-wrap gap-2">
             {shown.map((s) => <span key={s.label} className={`rounded-full px-3.5 py-1.5 text-sm font-semibold ring-1 ${look.chip}`}><b className="font-extrabold tabular-nums">{s.value.toLocaleString()}</b> {s.label}</span>)}
             {tab === 'foryou' && topGenres.slice(0, 3).map((g) => <span key={g} className="rounded-full bg-white/10 px-3.5 py-1.5 text-sm font-semibold text-white/80 ring-1 ring-white/15">{g}</span>)}
@@ -70,7 +73,7 @@ export function TabBanner({ tab, server, visible, anime, picks: all, rotate, top
             <div className="relative aspect-video overflow-hidden rounded-2xl bg-surface shadow-[0_24px_60px_-12px_rgba(0,0,0,.85)] ring-1 ring-white/15">
               <img src={imageUrl(server, backdropPath(m), 960, 540)} alt="" draggable={false} className="absolute inset-0 size-full object-cover" />
               <div className="absolute inset-0 bg-linear-to-t from-black/90 via-black/25 to-transparent" />
-              <div className="absolute left-4 top-3 rounded-full bg-black/55 px-3 py-1 text-[0.7rem] font-bold uppercase tracking-[0.06em] text-white/85">{m.newSeason ? 'New season' : tab === 'foryou' ? 'Top match' : 'Spotlight'}</div>
+              <div className="absolute left-4 top-3 rounded-full bg-black/55 px-3 py-1 text-xs font-bold uppercase tracking-[0.06em] text-white/85">{m.newSeason ? 'New season' : tab === 'foryou' ? 'Top match' : 'Spotlight'}</div>
               <div className="absolute inset-x-4 bottom-6">
                 <div className="truncate text-xl font-extrabold">{m.title}</div>
                 <Meta m={m} />
@@ -78,15 +81,15 @@ export function TabBanner({ tab, server, visible, anime, picks: all, rotate, top
             </div>
             <div className="mt-3 flex items-center gap-2.5">
               <Focusable focusKey="hero-play" onEnter={() => onPlay(m)} onArrow={up} title="Play" leftToRail>
-                <div className={`${pill} prim group-data-[hl=true]/f:scale-105 group-data-[hl=true]/f:shadow-[0_0_0_3px_var(--accent)]`}><Play size={18} fill="currentColor" />{playLabel(m)}</div>
+                <div className={`${pill} prim group-data-[hl=true]/f:scale-105`}><Play size={18} fill="currentColor" />{playLabel(m)}</div>
               </Focusable>
               <Focusable focusKey="hero-info" onEnter={() => onInfo(m)} onArrow={up} title="More info">
-                <div className={`${pill} bg-white/15 group-hover/f:bg-white/25 group-data-[hl=true]/f:scale-105 group-data-[hl=true]/f:bg-white/30 group-data-[hl=true]/f:shadow-[0_0_0_3px_var(--accent)]`}><Info size={18} />Info</div>
+                <div className={`${pill} bg-white/15 group-hover/f:bg-white/25 group-data-[hl=true]/f:scale-105 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black`}><Info size={18} />Info</div>
               </Focusable>
               {picks.length > 1 && (
                 <>
                 <Focusable focusKey="hero-another" onEnter={() => setI((x) => (x + 1) % picks.length)} onArrow={up} title="Next pick">
-                  <div className="grid size-11 place-items-center rounded-full bg-white/15 transition-all duration-200 group-hover/f:bg-white/25 group-data-[hl=true]/f:scale-105 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black group-data-[hl=true]/f:shadow-[0_0_0_3px_var(--accent)]"><ArrowRight size={19} /></div>
+                  <div className="grid size-11 place-items-center rounded-full bg-white/15 transition-all duration-200 group-hover/f:bg-white/25 group-data-[hl=true]/f:scale-105 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black"><ArrowRight size={19} /></div>
                 </Focusable>
                 <span className="ml-1 text-sm font-semibold tabular-nums text-white/70">{(i % picks.length) + 1} / {picks.length}</span>
                 </>

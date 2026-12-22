@@ -76,7 +76,7 @@ function TextField({ value, onChange, placeholder, suffix }: { value: string; on
   )
 }
 
-const Heading = ({ children }: { children: ReactNode }) => <div className="mb-1 mt-5 px-4 text-[0.68rem] font-bold uppercase tracking-[0.06em] text-white/65 first:mt-0">{children}</div>
+const Heading = ({ children }: { children: ReactNode }) => <div className="mb-1 mt-5 px-4 text-xs font-bold uppercase tracking-[0.06em] text-white/65 first:mt-0">{children}</div>
 
 // ---------------- panels ----------------
 function Appearance({ profileName, profileThumb }: { profileName: string; profileThumb?: string }) {
@@ -196,6 +196,7 @@ function Playback() {
           </div>
         </>
       )}
+      {isAndroid && <Toggle label="Match the TV’s refresh rate" hint="Switches the TV to suit each movie or episode, so slow camera moves stay smooth. The screen may go black for a second as it starts." on={settings.matchRate} onChange={(v) => update({ matchRate: v })} />}
       <Toggle label="Autoplay next episode" hint="Continue to the next episode after a short countdown" on={settings.autoplayNext} onChange={(v) => update({ autoplayNext: v })} />
       {settings.autoplayNext && (
         <>
@@ -512,7 +513,7 @@ function Recommendations() {
   return (
     <>
       <Toggle label="Personalized recommendations" hint="Adds Recommended for you and Because you watched… to Home, and a For You tab" on={settings.recs} onChange={(v) => update({ recs: v })} />
-      <div className="mx-4 mt-3 rounded-2xl bg-white/5 p-5 text-[0.92rem] leading-relaxed text-white/75 ring-1 ring-white/10">
+      <div className="mx-4 mt-3 rounded-2xl bg-white/5 p-5 text-md leading-relaxed text-white/75 ring-1 ring-white/10">
         <div className="mb-1.5 font-bold text-white">How it works</div>
         Chezzflix looks at what <b className="text-white">this profile</b> has watched or is watching, and notices the genres, release years, people and ratings you gravitate to. Things you're partway through and things you watched lately count the most. It then picks unwatched titles from your own library that fit.
         <div className="mt-2">It's worked out on this device from your Plex watch history. Nothing extra is sent anywhere. Hold OK or right-click a recommended title and choose <b className="text-white">Not interested</b> to tune it.</div>
@@ -587,7 +588,7 @@ function WhatsNew({ current, onClose }: { current: string; onClose: () => void }
                 {r.version === current && <span className="rounded-full bg-white/12 px-2.5 py-0.5 text-xs font-bold uppercase tracking-wide text-white/70">Installed</span>}
                 {r.date && <span className="text-sm text-white/65">{new Date(r.date).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' })}</span>}
               </div>
-              <div className="mt-2 space-y-1.5 text-[0.95rem] leading-relaxed text-white/70">
+              <div className="mt-2 space-y-1.5 text-md leading-relaxed text-white/70">
                 {lines(r.details).map((l, i) => /^[-*•]\s/.test(l) ? <div key={i} className="flex gap-2.5"><span className="mt-2 size-1.5 shrink-0 rounded-full bg-accent" /><span>{l.replace(/^[-*•]\s+/, '')}</span></div> : <p key={i}>{l}</p>)}
                 {!r.details && <p className="text-white/65">No notes for this version.</p>}
               </div>
@@ -716,11 +717,11 @@ export function SettingsModal({ server, token, sections, profileName, profileThu
           <div className="space-y-1">
             {PANELS.map((p) => (
               <Focusable key={p.id} focusKey={`set-${p.id}`} onEnter={() => setPanel(p.id)} title={p.label}>
-                <div className={`flex items-center gap-3 rounded-xl px-3.5 py-3 text-[0.95rem] font-semibold transition-colors group-hover/f:bg-white/10 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black ${panel === p.id ? 'bg-accent/20 text-accent' : 'text-white/70'}`}><p.icon size={20} /><span className="max-sm:hidden">{p.label}</span>{p.id === 'about' && updatePending && <UpdateDot className="ml-auto" />}</div>
+                <div className={`flex items-center gap-3 rounded-xl px-3.5 py-3 text-md font-semibold transition-colors group-hover/f:bg-white/10 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black ${panel === p.id ? 'bg-accent/20 text-accent' : 'text-white/70'}`}><p.icon size={20} /><span className="max-sm:hidden">{p.label}</span>{p.id === 'about' && updatePending && <UpdateDot className="ml-auto" />}</div>
               </Focusable>
             ))}
           </div>
-          <div className="mt-auto max-sm:hidden"><Focusable onEnter={onClose} title="Close"><div className="flex items-center gap-3 rounded-xl px-3.5 py-3 text-[0.95rem] font-semibold text-white/70 transition-colors group-hover/f:bg-white/10 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black"><X size={20} />Close</div></Focusable></div>
+          <div className="mt-auto max-sm:hidden"><Focusable onEnter={onClose} title="Close"><div className="flex items-center gap-3 rounded-xl px-3.5 py-3 text-md font-semibold text-white/70 transition-colors group-hover/f:bg-white/10 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black"><X size={20} />Close</div></Focusable></div>
         </aside>
         <PanelBox key={panel} elRef={panelEl}>
           <h2 className="mb-5 flex items-center gap-2.5 px-4 text-2xl font-extrabold tracking-tight"><Type className="hidden" />{PANELS.find((p) => p.id === panel)!.label}</h2>

@@ -23,7 +23,7 @@ function AllLibraries({ all, hidden, onToggle, onOpen, onClose }: { all: PlexSec
               <div key={s.key} className="flex items-center gap-1.5">
                 <div className="min-w-0 flex-1">
                   <Focusable focusKey={`all-${s.key}`} onEnter={() => onToggle(s)} title={s.title}>
-                    <div className={`flex h-12 items-center gap-3 rounded-xl px-3.5 text-[1rem] font-semibold transition-colors group-hover/f:bg-white/10 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black ${off ? 'text-white/65' : ''}`}>
+                    <div className={`flex h-12 items-center gap-3 rounded-xl px-3.5 text-base font-semibold transition-colors group-hover/f:bg-white/10 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black ${off ? 'text-white/65' : ''}`}>
                       {typeIcon(s, 20)}<span className="min-w-0 flex-1 truncate">{s.title}</span>
                       <span className={`grid size-6 place-items-center rounded-md ring-1 ${off ? 'ring-white/25' : 'bg-accent text-black ring-accent'}`}>{!off && <Check size={16} strokeWidth={3} />}</span>
                     </div>
@@ -45,7 +45,7 @@ function AllLibraries({ all, hidden, onToggle, onOpen, onClose }: { all: PlexSec
 function LibraryMenu({ section, pinned, onPin, onScan, onClose }: { section: PlexSection; pinned: boolean; onPin: () => void; onScan: () => void; onClose: () => void }) {
   const Row = ({ icon, label, onEnter }: { icon: React.ReactNode; label: string; onEnter: () => void }) => (
     <Focusable onEnter={() => { onClose(); onEnter() }}>
-      <div className="flex h-12 items-center gap-3 rounded-xl px-3.5 text-[0.95rem] font-semibold transition-colors group-hover/f:bg-white/10 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black">{icon}{label}</div>
+      <div className="flex h-12 items-center gap-3 rounded-xl px-3.5 text-md font-semibold transition-colors group-hover/f:bg-white/10 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black">{icon}{label}</div>
     </Focusable>
   )
   return (
@@ -53,7 +53,7 @@ function LibraryMenu({ section, pinned, onPin, onScan, onClose }: { section: Ple
       <div className="pop overflow-hidden rounded-3xl bg-[#17171c]/95 shadow-[0_30px_80px_-10px_rgba(0,0,0,.9)] ring-1 ring-white/10">
         <div className="flex items-center gap-3 p-4 pb-3">
           <span className="grid size-10 place-items-center rounded-xl bg-white/10">{typeIcon(section, 20)}</span>
-          <div className="min-w-0 flex-1 truncate text-[1.05rem] font-bold">{section.title}</div>
+          <div className="min-w-0 flex-1 truncate text-base font-bold">{section.title}</div>
           <Focusable onEnter={onClose} title="Close"><div className="grid size-9 place-items-center rounded-full transition-colors group-hover/f:bg-white/10 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black"><X size={18} /></div></Focusable>
         </div>
         <div className="space-y-0.5 p-2 pt-0">
@@ -138,14 +138,14 @@ export function Libraries({ server, token, all, onOpen, onShuffle, onBrowse, onC
               }}>
                 <div className={`flex h-12 items-center overflow-hidden rounded-xl transition-colors group-hover/f:bg-white/10 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black ${s.key === sel?.key ? 'bg-white/14 text-white' : 'text-white/75'}`}>
                   <span className="grid w-[3.5rem] shrink-0 place-items-center">{typeIcon(s)}</span>
-                  <span className={`min-w-0 flex-1 truncate pr-4 text-[1rem] font-semibold transition-opacity duration-200 ${open ? 'opacity-100' : 'opacity-0'}`}>{s.title}</span>
+                  <span className={`min-w-0 flex-1 truncate pr-4 text-base font-semibold transition-opacity duration-200 ${open ? 'opacity-100' : 'opacity-0'}`}>{s.title}</span>
                 </div>
               </Focusable>
             ))}
             <Focusable focusKey="lib-viewall" onEnter={() => setPicker(true)} title="View all libraries" onArrow={(d) => { if (d === 'up') { setFocus(enabled.length ? keyOf(enabled[enabled.length - 1]) : 'mtab-libraries'); return false } if (d === 'down' || d === 'left') return false }}>
               <div className="flex h-12 items-center overflow-hidden rounded-xl text-white/75 transition-colors group-hover/f:bg-white/10 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black">
                 <span className="grid w-[3.5rem] shrink-0 place-items-center"><LibraryIcon size={22} /></span>
-                <span className={`min-w-0 flex-1 truncate pr-4 text-[1rem] font-semibold transition-opacity duration-200 ${open ? 'opacity-100' : 'opacity-0'}`}>View all</span>
+                <span className={`min-w-0 flex-1 truncate pr-4 text-base font-semibold transition-opacity duration-200 ${open ? 'opacity-100' : 'opacity-0'}`}>View all</span>
               </div>
             </Focusable>
           </div>

@@ -76,7 +76,7 @@ export interface Settings {
   /** The audio and subtitle choices made while watching (per show, and per movie), so they follow the person to their other devices. */
   trackPrefs: Record<string, TrackPref>
   /** Each library's sort order and year filter, kept for next time. */
-  libView: Record<string, { sort?: string; year?: number }>
+  libView: Record<string, { sort?: string; year?: number; genre?: { key: string; title: string } }>
   /** The volume level (boost) remembered for each title, so it follows the person to their other devices. */
   levels: Record<string, LevelMem>
   /** TV Guide, while watching: which arrows flip channels ('updown', the default) and which bring up the player controls. */
@@ -158,6 +158,8 @@ export interface Settings {
   /** Per library: show only titles you haven't watched. */
   unwatchedOnly: Record<string, boolean>
   autoSkipIntro: boolean
+  /** Android TV: switch the TV to the refresh rate that suits what is playing. */
+  matchRate: boolean
   /** Subtitle look for plain-text subtitles (.srt etc.); styled ones (.ass) keep their own. */
   subSize: 'small' | 'medium' | 'large' | 'huge'
   subFont: 'sans' | 'serif' | 'mono'
@@ -171,7 +173,7 @@ export interface Settings {
 export const DEFAULT_BRAND = 'CHEZZ'
 const DEFAULTS: Settings = {
   accent: ACCENTS[0].value, hero: true, heroRotate: true, hideWatched: false, hideWatchedTabs: {}, hideSpoilers: false, brand: DEFAULT_BRAND, avatarLogo: false,
-  hiddenLibraries: [], homeRows: {}, seasonal: true, tvGuide: true, liveUrl: '', liveEpgUrl: '', liveFavs: [], liveSort: 'number', guideHours: 12, guideSubs: 'off', guideSubLang: 'en', guideAudioLang: '', guideLeveling: false, guideSession: false, layout: 'classic', maxRating: 'all', trackPrefs: {}, levels: {}, libView: {}, showInfo: true, minimalTypeRows: true, guideZap: 'updown', seasonalPrefs: {}, channels: [], guideOffered: false, lightEffects: false, setupDone: false, genres: [], requests: true, recs: true, notInterested: {}, overseerrUrl: '', tmdbKey: '', dismissedContinue: {}, pinned: {}, continueDays: 90, collapseCollections: {}, player: 'app', autoLevel: false, syncSettings: true, recapNudge: true, recapNudgeDays: 9, recapNudgeOff: {}, recapNudgeSkipped: {}, holidayStyle: 'festive', spoilerFreeShows: {}, quietHintOff: true, dialogueBoost: false, autoplayNext: true, resumePrompt: true, screensaver: true, screensaverMins: 10, waitForScenes: true, endsAt: 'file', nextCountdown: 10, seekBack: 10, seekForward: 30, continueStyle: 'episode', continueOpen: 'play', movieSuggestions: true, navSounds: true, infoStyle: 'full', unwatchedOnly: {}, autoSkipIntro: false, subSize: 'medium', subFont: 'sans', subColor: 'white', subEdge: 'outline', subBackground: false, subLift: 0,
+  hiddenLibraries: [], homeRows: {}, seasonal: true, tvGuide: true, liveUrl: '', liveEpgUrl: '', liveFavs: [], liveSort: 'number', guideHours: 12, guideSubs: 'off', guideSubLang: 'en', guideAudioLang: '', guideLeveling: false, guideSession: false, layout: 'classic', maxRating: 'all', trackPrefs: {}, levels: {}, libView: {}, showInfo: true, minimalTypeRows: true, guideZap: 'updown', seasonalPrefs: {}, channels: [], guideOffered: false, lightEffects: false, setupDone: false, genres: [], requests: true, recs: true, notInterested: {}, overseerrUrl: '', tmdbKey: '', dismissedContinue: {}, pinned: {}, continueDays: 90, collapseCollections: {}, player: 'app', autoLevel: false, syncSettings: true, recapNudge: true, recapNudgeDays: 9, recapNudgeOff: {}, recapNudgeSkipped: {}, holidayStyle: 'festive', spoilerFreeShows: {}, quietHintOff: true, dialogueBoost: false, autoplayNext: true, resumePrompt: true, screensaver: true, screensaverMins: 10, waitForScenes: true, endsAt: 'file', nextCountdown: 10, seekBack: 10, seekForward: 30, continueStyle: 'episode', continueOpen: 'play', movieSuggestions: true, navSounds: true, infoStyle: 'full', unwatchedOnly: {}, autoSkipIntro: false, matchRate: true, subSize: 'medium', subFont: 'sans', subColor: 'white', subEdge: 'outline', subBackground: false, subLift: 0,
 }
 
 export const PUMPKIN = '#ff7a1a'

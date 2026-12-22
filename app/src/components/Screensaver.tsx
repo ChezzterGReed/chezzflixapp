@@ -96,7 +96,7 @@ export function Screensaver({ server, sections, enabled, minutes }: { server: Pl
   if (!mounted) return null
   const s = slides[at]
   return (
-    <div role="presentation" className={`fixed inset-0 z-[200] overflow-hidden bg-black transition-opacity duration-[1100ms] ease-in-out ${dark ? 'opacity-100' : 'opacity-0'} ${on ? '' : 'pointer-events-none'}`}>
+    <div role="presentation" className={`fixed inset-0 z-[200] overflow-hidden bg-black transition-opacity duration-700 ease-in-out ${dark ? 'opacity-100' : 'opacity-0'} ${on ? '' : 'pointer-events-none'}`}>
       <div className={`absolute inset-0 transition-opacity duration-700 ease-in-out ${content ? 'opacity-100' : 'opacity-0'}`}>
       {s && (
         <div key={at} className="ss-slide absolute inset-0">

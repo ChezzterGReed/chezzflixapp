@@ -26,7 +26,7 @@ const sortName = (t: string) => t.replace(/^(the|a|an)\s+/i, '').toLowerCase()
 function MenuItem({ icon, label, onEnter, danger }: { icon: React.ReactNode; label: string; onEnter: () => void; danger?: boolean }) {
   return (
     <Focusable onEnter={onEnter} title={label}>
-      <div className={`flex h-12 items-center gap-3 rounded-xl px-3.5 text-[0.95rem] font-semibold transition-colors group-hover/f:bg-white/10 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black ${danger ? 'text-red-300 group-data-[hl=true]/f:text-red-700' : ''}`}>{icon}{label}</div>
+      <div className={`flex h-12 items-center gap-3 rounded-xl px-3.5 text-md font-semibold transition-colors group-hover/f:bg-white/10 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black ${danger ? 'text-red-300 group-data-[hl=true]/f:text-red-700' : ''}`}>{icon}{label}</div>
     </Focusable>
   )
 }
@@ -42,12 +42,12 @@ function RemoteCard({ item, extra, onEnter, onLongPress, selecting, checked }: {
           ? <img src={item.poster} alt={item.title} loading="lazy" decoding="async" draggable={false} className="absolute inset-0 h-full w-full object-cover brightness-[.8]" />
           : <div className="absolute inset-0 grid place-items-center bg-linear-to-br from-white/10 to-white/[0.03] p-4 text-center text-lg font-bold text-white/70">{item.title}</div>}
         <div className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/85 via-black/40 to-transparent px-2.5 pb-2.5 pt-10">
-          <div className="inline-flex rounded-full bg-white/20 px-2.5 py-1 text-[0.72rem] font-extrabold uppercase tracking-wide">Not in library</div>
+          <div className="inline-flex rounded-full bg-white/20 px-2.5 py-1 text-xs font-extrabold uppercase tracking-wide">Not in library</div>
         </div>
       </div>
       <div className="mt-2.5 px-0.5 opacity-70 transition-opacity group-data-[hl=true]/f:opacity-100 group-hover/f:opacity-100">
-        <div className="truncate text-[0.95rem] font-semibold leading-tight">{item.title}</div>
-        <div className="mt-0.5 truncate text-[0.8rem] text-white/70">{[item.year, item.type === 'show' ? 'Series' : 'Movie', extra].filter(Boolean).join(' · ')}</div>
+        <div className="truncate text-md font-semibold leading-tight">{item.title}</div>
+        <div className="mt-0.5 truncate text-sm text-white/70">{[item.year, item.type === 'show' ? 'Series' : 'Movie', extra].filter(Boolean).join(' · ')}</div>
       </div>
     </Focusable>
   )
@@ -138,12 +138,12 @@ export function Watchlist({ server, token, sections, onOpen }: Props) {
       <div className="fade-up mb-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
         <div className="flex min-w-0 items-baseline gap-3">
           <h1 className="text-[2rem] font-extrabold leading-tight tracking-[-0.03em]">Watchlist</h1>
-          <span className="truncate text-[0.95rem] text-white/70">{items ? `${items.length} title${items.length === 1 ? '' : 's'} · hold OK on one for options` : ' '}</span>
+          <span className="truncate text-md text-white/70">{items ? `${items.length} title${items.length === 1 ? '' : 's'} · hold OK on one for options` : ' '}</span>
         </div>
         <div className="flex gap-2">
           {([['all', 'All'], ['movie', 'Movies'], ['show', 'TV Shows']] as const).map(([id, label], n) => (
             <Focusable key={id} focusKey={`wl-tab-${id}`} onEnter={() => setTab(id)} title={label} leftToRail={n === 0}>
-              <div className={`rounded-full px-4 py-1.5 text-[0.9rem] font-semibold transition-colors group-hover/f:bg-white/20 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black ${tab === id ? 'bg-accent text-black' : 'bg-white/10 text-white/70'}`}>{label}</div>
+              <div className={`rounded-full px-4 py-1.5 text-sm font-semibold transition-colors group-hover/f:bg-white/20 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black ${tab === id ? 'bg-accent text-black' : 'bg-white/10 text-white/70'}`}>{label}</div>
             </Focusable>
           ))}
         </div>
@@ -152,7 +152,7 @@ export function Watchlist({ server, token, sections, onOpen }: Props) {
         <div className="mb-5 flex flex-wrap items-center gap-2">
           {SORTS.map((o, n) => (
             <Focusable key={o.id} leftToRail={n === 0} focusKey={`wl-sort-${o.id}`} onEnter={() => pickSort(o.id)} title={sort === o.id ? `${o.label}: ${o.ways[dir === 1 ? 0 : 1]}. Choose again to reverse.` : `Sort by ${o.label.toLowerCase()}`}>
-              <div className={`flex items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors group-hover/f:bg-white/20 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black ${sort === o.id ? 'bg-white/90 text-black' : 'bg-white/10 text-white/70'}`}>
+              <div className={`flex items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors group-hover/f:bg-white/20 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black ${sort === o.id ? 'bg-accent text-black' : 'bg-white/10 text-white/70'}`}>
                 {o.label}{sort === o.id && <span className="flex items-center gap-0.5 opacity-70">{dir === 1 ? <ArrowDown size={14} /> : <ArrowUp size={14} />}<span className="text-xs">{o.ways[dir === 1 ? 0 : 1]}</span></span>}
               </div>
             </Focusable>
@@ -185,7 +185,7 @@ export function Watchlist({ server, token, sections, onOpen }: Props) {
             <div className="max-h-[56vh] overflow-y-auto overscroll-contain [scrollbar-width:none]">
               {[['', ofType.length] as [string, number], ...genreList].map(([g, n]) => (
                 <Focusable key={g || 'all'} focusKey={`wl-g-${g || 'all'}`} onEnter={() => { setGenre(g || undefined); setGenreMenu(false); setTimeout(() => setFocus('wl-genre'), 30) }} title={g || 'All genres'}>
-                  <div className="flex h-12 items-center gap-3 rounded-xl px-3.5 text-[0.95rem] font-semibold transition-colors group-hover/f:bg-white/10 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black"><span className="flex-1">{g || 'All genres'}</span><span className="text-sm opacity-50">{n}</span>{(g || undefined) === activeGenre && <Check size={18} />}</div>
+                  <div className="flex h-12 items-center gap-3 rounded-xl px-3.5 text-md font-semibold transition-colors group-hover/f:bg-white/10 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black"><span className="flex-1">{g || 'All genres'}</span><span className="text-sm opacity-50">{n}</span>{(g || undefined) === activeGenre && <Check size={18} />}</div>
                 </Focusable>
               ))}
             </div>
@@ -195,7 +195,7 @@ export function Watchlist({ server, token, sections, onOpen }: Props) {
       {menu && (
         <Layer onClose={() => setMenu(undefined)} scrim="bg-black/55 backdrop-blur-sm" className="absolute left-1/2 top-1/2 w-[min(380px,92vw)] -translate-x-1/2 -translate-y-1/2">
           <div className="pop overflow-hidden rounded-3xl bg-[#17171c]/95 p-2 shadow-[0_30px_80px_-10px_rgba(0,0,0,.9)] ring-1 ring-white/10 backdrop-blur-2xl">
-            <div className="px-3.5 pb-2 pt-3"><div className="truncate text-[1.02rem] font-bold">{menu.title}</div><div className="text-sm text-white/70">{[menu.year, menu.type === 'show' ? 'Series' : 'Movie'].filter(Boolean).join(' · ')}</div></div>
+            <div className="px-3.5 pb-2 pt-3"><div className="truncate text-base font-bold">{menu.title}</div><div className="text-sm text-white/70">{[menu.year, menu.type === 'show' ? 'Series' : 'Movie'].filter(Boolean).join(' · ')}</div></div>
             <div className="space-y-0.5">
               {onList && <MenuItem icon={<Info size={20} />} label="More info" onEnter={() => { setMenu(undefined); onOpen(onList) }} />}
               {!onList && canRequest && <MenuItem icon={<Plus size={20} />} label="Request" onEnter={() => request(menu)} />}
@@ -208,7 +208,7 @@ export function Watchlist({ server, token, sections, onOpen }: Props) {
       {confirm && (
         <Layer onClose={() => setConfirm(undefined)} scrim="bg-black/60" className="absolute left-1/2 top-1/2 w-[min(400px,92vw)] -translate-x-1/2 -translate-y-1/2">
           <div className="pop rounded-3xl bg-[#17171c]/95 p-6 shadow-[0_30px_80px_-10px_rgba(0,0,0,.9)] ring-1 ring-white/10 backdrop-blur-2xl">
-            <div className="text-[1.1rem] font-bold">{confirm.length === 1 ? 'Remove from Watchlist?' : `Remove ${confirm.length} titles?`}</div>
+            <div className="text-lg font-bold">{confirm.length === 1 ? 'Remove from Watchlist?' : `Remove ${confirm.length} titles?`}</div>
             <p className="mt-1.5 text-sm text-white/70">{confirm.length === 1 ? `“${confirm[0].title}” will be taken off your Plex Watchlist.` : `${confirm.length} titles will be taken off your Plex Watchlist.`}</p>
             <div className="mt-5 flex gap-2.5">
               <Focusable focusKey="wl-no" onEnter={() => setConfirm(undefined)} title="No">

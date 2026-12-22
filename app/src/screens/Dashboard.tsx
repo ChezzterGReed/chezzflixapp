@@ -101,7 +101,7 @@ export function Dashboard({ server, onOpen }: { server: PlexServer; onOpen: (m: 
         {info.memory != null && <Stat icon={<MemoryStick size={18} />} label="Server memory" value={`${Math.round(info.memory)}%`} />}
       </div>
 
-      <h2 className="mb-4 text-[1.3rem] font-bold tracking-tight">Now streaming</h2>
+      <h2 className="mb-4 text-row font-bold tracking-tight">Now streaming</h2>
       {error && <p className="mb-6 text-red-300">Couldn't read the server's activity. {error}</p>}
       {sessions && sessions.length === 0 && !error && <p className="mb-10 rounded-2xl bg-white/5 p-6 text-white/70">Nothing is streaming right now. This refreshes by itself.</p>}
       {!sessions && !error && <div className="skeleton mb-10 h-40 rounded-2xl" />}
@@ -109,27 +109,27 @@ export function Dashboard({ server, onOpen }: { server: PlexServer; onOpen: (m: 
         <div className="mb-12 grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(min(100%,430px),1fr))]">
           {list.map((s) => (
             <Focusable key={s.id} onEnter={() => onOpen({ ratingKey: s.ratingKey, type: s.type, title: s.title })} onFocus={(el) => reveal(el)} title={`${s.user.name} — ${s.title}`}>
-              <div className="flex gap-4 rounded-2xl bg-white/6 p-4 ring-1 ring-white/10 transition-all group-hover/f:bg-white/10 group-data-[hl=true]/f:scale-[1.02] group-data-[hl=true]/f:bg-white/12 group-data-[hl=true]/f:ring-2 group-data-[hl=true]/f:ring-accent">
+              <div className="flex gap-4 rounded-2xl bg-white/6 p-4 ring-1 ring-white/10 transition-all group-hover/f:bg-white/10 group-data-[hl=true]/f:scale-[1.02] group-data-[hl=true]/f:bg-white/12 group-data-[hl=true]/f:ring-2 group-data-[hl=true]/f:ring-white">
                 <img src={imageUrl(server, s.thumb, 200, 300)} alt="" draggable={false} className="h-36 w-24 shrink-0 rounded-lg bg-surface object-cover" />
                 <div className="flex min-w-0 flex-1 flex-col">
                   <div className="flex items-center gap-2.5"><Avatar name={s.user.name} thumb={s.user.thumb} size={26} /><span className="truncate font-bold">{s.user.name}</span>
                     <span className="ml-auto flex shrink-0 items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-white/70">{s.device.state === 'paused' ? <Pause size={13} fill="currentColor" /> : <Play size={13} fill="currentColor" />}{s.device.state}</span></div>
-                  <div className="mt-2 truncate text-[1.1rem] font-bold">{s.title}</div>
+                  <div className="mt-2 truncate text-lg font-bold">{s.title}</div>
                   <div className="truncate text-sm text-white/70">{s.subtitle}</div>
                   <div className="mt-auto pt-3">
                     {(() => {
                       const at = s.durationMs ? Math.min(s.durationMs, s.offsetMs + (s.device.state === 'playing' ? Math.max(0, tick - seenAt) : 0)) : 0
                       return <>
-                        <div className="h-1 overflow-hidden rounded-full bg-white/15"><div className="h-full rounded-full bg-accent transition-[width] duration-1000 ease-linear" style={{ width: `${s.durationMs ? (at / s.durationMs) * 100 : s.progress * 100}%` }} /></div>
-                        {s.durationMs > 0 && <div className="mt-1.5 flex justify-between text-[0.75rem] tabular-nums text-white/70"><span>{clock(at)}</span><span>{clock(s.durationMs)}</span></div>}
+                        <div className="h-1 overflow-hidden rounded-full bg-white/15"><div className="h-full rounded-full bg-accent transition-[width] duration-700 ease-linear" style={{ width: `${s.durationMs ? (at / s.durationMs) * 100 : s.progress * 100}%` }} /></div>
+                        {s.durationMs > 0 && <div className="mt-1.5 flex justify-between text-xs tabular-nums text-white/70"><span>{clock(at)}</span><span>{clock(s.durationMs)}</span></div>}
                       </>
                     })()}
-                    <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[0.8rem] text-white/70">
+                    <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm text-white/70">
                       <span className={`rounded-full px-2.5 py-0.5 font-bold ring-1 ${KIND[s.kind].cls}`}>{KIND[s.kind].label}</span>
                       <span>{s.detail}</span>
                       <span className="flex items-center gap-1"><Wifi size={12} />{s.location === 'lan' ? 'Home network' : 'Remote'}</span>
                     </div>
-                    <div className="mt-1 truncate text-[0.8rem] text-white/65">{s.device.name}{s.device.product ? ` · ${s.device.product}` : ''}</div>
+                    <div className="mt-1 truncate text-sm text-white/65">{s.device.name}{s.device.product ? ` · ${s.device.product}` : ''}</div>
                   </div>
                 </div>
               </div>
@@ -138,7 +138,7 @@ export function Dashboard({ server, onOpen }: { server: PlexServer; onOpen: (m: 
         </div>
       )}
 
-      <h2 className="mb-4 text-[1.3rem] font-bold tracking-tight">Recent activity</h2>
+      <h2 className="mb-4 text-row font-bold tracking-tight">Recent activity</h2>
       {!history && <div className="skeleton h-48 rounded-2xl" />}
       {history && history.length === 0 && <p className="rounded-2xl bg-white/5 p-6 text-white/70">No watch history yet.</p>}
       {history && history.length > 0 && (() => {

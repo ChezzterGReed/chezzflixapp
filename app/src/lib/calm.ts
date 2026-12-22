@@ -15,7 +15,18 @@ export function whenCalm(cb: () => void): () => void {
   return () => { waiting.delete(cb) }
 }
 
+// Any key at all, for work that should wait until nobody is using the remote (swapping in fresh rows, writing a big snapshot).
+let lastKey = 0
+/** Runs `cb` once no key has been pressed for `ms`. Returns a cancel function. */
+export function whenQuiet(cb: () => void, ms = 2500): () => void {
+  let t = 0
+  const check = () => { const left = ms - (performance.now() - lastKey); if (lastKey && left > 0) t = window.setTimeout(check, left + 20); else cb() }
+  check()
+  return () => clearTimeout(t)
+}
+
 if (typeof window !== 'undefined') {
+  window.addEventListener('keydown', () => { lastKey = performance.now() }, true)
   window.addEventListener('keydown', (e) => {
     if (!e.key.startsWith('Arrow')) return
     const now = performance.now()

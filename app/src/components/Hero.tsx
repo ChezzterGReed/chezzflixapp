@@ -6,6 +6,8 @@ import { FocusContext, setFocus, useFocusable } from '@noriginmedia/norigin-spat
 import { Focusable } from './Focusable'
 import { MorphLabel } from './MorphLabel'
 import { useSettings } from '../lib/settings'
+import { useFocusedWhere } from '../lib/input'
+import { onHomeCard } from '../lib/spot'
 import { backdropPath, episodeLabel, formatRuntime, imageUrl, logoPath, type PlexMedia, type PlexServer } from '../lib/plex'
 
 const ROTATE_MS = 8000
@@ -22,9 +24,9 @@ export function Meta({ m }: { m: PlexMedia }) {
   const length = m.type === 'show' ? (m.childCount ? `${m.childCount} Season${m.childCount > 1 ? 's' : ''}` : '') : formatRuntime(m.duration)
   const bits = [m.year, length, ...(m.Genre ?? []).slice(0, 3).map((g) => g.tag)].filter(Boolean)
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[0.95rem] font-medium text-white/85">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-md font-medium text-white/85">
       {score ? <span className="flex items-center gap-1 font-bold text-white"><span className="text-accent">★</span>{score.toFixed(1)}</span> : null}
-      {m.contentRating && <span className="rounded border border-white/40 px-1.5 py-px text-[0.75rem] font-semibold">{m.contentRating}</span>}
+      {m.contentRating && <span className="rounded border border-white/40 px-1.5 py-px text-xs font-semibold">{m.contentRating}</span>}
       {bits.map((b, i) => <span key={i} className="flex items-center gap-3">{i > 0 || score || m.contentRating ? <i className="size-1 rounded-full bg-white/40" /> : null}{b}</span>)}
     </div>
   )
@@ -47,7 +49,8 @@ export function Hero({ items, server, rotate, tabKey, onPlay, onInfo }: Props) {
     io.observe(el)
     return () => io.disconnect()
   }, [ref])
-  const paused = hover || !rotate || items.length < 2 || !onScreen
+  const below = useFocusedWhere(onHomeCard)   // the cursor is down in the rows: the banner that follows it covers this one
+  const paused = below || hover || !rotate || items.length < 2 || !onScreen
   // Set while the slideshow advances itself: the buttons remount and briefly regain focus, which must not scroll the page.
   const auto = useRef(false)
 
@@ -74,7 +77,7 @@ export function Hero({ items, server, rotate, tabKey, onPlay, onInfo }: Props) {
         {/* Backdrops crossfade; only neighbours are mounted so we don't pull every image up front */}
         {items.map((it, n) => Math.abs(n - i) <= 1 || (i === 0 && n === items.length - 1) ? (
           <img key={it.ratingKey} src={imageUrl(server, backdropPath(it), BIG_IMAGE.w, BIG_IMAGE.h)} alt="" draggable={false}
-            className={`absolute inset-0 h-full w-full object-cover object-[50%_20%] transition-opacity duration-[1100ms] ease-in-out ${n === i ? 'opacity-100' : 'opacity-0'}`} />
+            className={`absolute inset-0 h-full w-full object-cover object-[50%_20%] transition-opacity duration-700 ease-in-out ${n === i ? 'opacity-100' : 'opacity-0'}`} />
         ) : null)}
         <div className="absolute inset-0 bg-linear-to-r from-bg via-bg/70 via-35% to-transparent to-75%" />
         {m.holidaySlide && <div key={`wash-${m.ratingKey}`} className="fade-up absolute inset-0 bg-[radial-gradient(ellipse_at_15%_85%,color-mix(in_srgb,var(--accent)_38%,transparent),transparent_60%)]" />}
@@ -83,22 +86,22 @@ export function Hero({ items, server, rotate, tabKey, onPlay, onInfo }: Props) {
 
         <div onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)} className="absolute bottom-[9%] left-[var(--gutter)] max-w-[min(760px,60vw)]">
           <div key={m.ratingKey} className="fade-up">
-          {m.newSeason && <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-accent px-3.5 py-1 text-[0.8rem] font-extrabold uppercase tracking-[0.04em] text-white shadow-lg [text-shadow:0_1px_2px_rgba(0,0,0,.4)]">New Season<span className="font-semibold normal-case tracking-normal opacity-90">· S{m.newSeason.season}{m.newSeason.count > 1 ? ` · ${m.newSeason.count} new episodes` : ''}</span></div>}
-          {m.holidaySlide && <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-accent px-3.5 py-1 text-[0.8rem] font-extrabold uppercase tracking-[0.04em] text-white shadow-lg [text-shadow:0_1px_2px_rgba(0,0,0,.4)]">{m.holidaySlide.label}</div>}
+          {m.newSeason && <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-accent px-3.5 py-1 text-sm font-extrabold uppercase tracking-[0.04em] text-white shadow-lg [text-shadow:0_1px_2px_rgba(0,0,0,.4)]">New Season<span className="font-semibold normal-case tracking-normal opacity-90">· S{m.newSeason.season}{m.newSeason.count > 1 ? ` · ${m.newSeason.count} new episodes` : ''}</span></div>}
+          {m.holidaySlide && <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-accent px-3.5 py-1 text-sm font-extrabold uppercase tracking-[0.04em] text-white shadow-lg [text-shadow:0_1px_2px_rgba(0,0,0,.4)]">{m.holidaySlide.label}</div>}
           {logo
             ? <img src={imageUrl(server, logo, 800, 300)} alt={m.title} className="mb-5 max-h-36 max-w-[28rem] object-contain object-left drop-shadow-2xl" />
             : <h1 className={`mb-4 ${titleSize} text-balance font-extrabold leading-[1] tracking-[-0.035em] drop-shadow-2xl`}>{m.title}</h1>}
           <Meta m={m} />
-          {settings.showInfo && <p className={`${long ? 'clamp-2' : 'clamp-3'} mt-4 max-w-[34rem] text-[1.05rem] leading-relaxed text-white/80`}>{m.summary}</p>}
+          {settings.showInfo && <p className={`${long ? 'clamp-2' : 'clamp-3'} mt-4 max-w-[34rem] text-base leading-relaxed text-white/80`}>{m.summary}</p>}
           </div>
           <div className="mt-7 flex items-center gap-3">
             <Focusable focusKey="hero-play" onEnter={() => onPlay(m)} onFocus={toTop} onArrow={up} title="Play" leftToRail>
-              <div className="flex h-13 items-center gap-2.5 whitespace-nowrap rounded-full prim px-8 text-[1.05rem] font-bold transition-all duration-200 group-hover/f:brightness-110 group-data-[hl=true]/f:scale-105 group-data-[hl=true]/f:shadow-[0_0_0_3px_var(--accent)]">
+              <div className="flex h-13 items-center gap-2.5 whitespace-nowrap rounded-full prim px-8 text-base font-bold transition-all duration-200 group-hover/f:brightness-110 group-data-[hl=true]/f:scale-105">
                 <Play size={20} fill="currentColor" className="shrink-0" /><MorphLabel text={playLabel(m)} />
               </div>
             </Focusable>
             <Focusable focusKey="hero-info" onEnter={() => onInfo(m)} onFocus={toTop} onArrow={up} title="More info">
-              <div className="flex h-13 items-center gap-2.5 whitespace-nowrap rounded-full bg-white/15 px-7 text-[1.05rem] font-semibold transition-all duration-200 group-hover/f:bg-white/25 group-data-[hl=true]/f:scale-105 group-data-[hl=true]/f:bg-white/30 group-data-[hl=true]/f:shadow-[0_0_0_3px_var(--accent)]">
+              <div className="flex h-13 items-center gap-2.5 whitespace-nowrap rounded-full bg-white/15 px-7 text-base font-semibold transition-all duration-200 group-hover/f:bg-white/25 group-data-[hl=true]/f:scale-105 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black">
                 <Info size={20} className="shrink-0" /><MorphLabel text={m.holidaySlide ? m.holidaySlide.explore : 'More info'} />
               </div>
             </Focusable>

@@ -361,7 +361,7 @@ function Main({ token, server, allSections, profiles, me, onSwitch, onSignOut }:
       <SeasonalAmbient />
       {serverDown && !playing && (
         <div className="pointer-events-none fixed inset-x-0 top-24 z-[70] flex justify-center">
-          <div className="flex items-center gap-3 rounded-full bg-black/80 px-5 py-2.5 text-[0.95rem] font-semibold shadow-2xl ring-1 ring-white/15 backdrop-blur-xl"><Loader2 size={17} className="animate-spin text-accent" />Can’t reach your server. Trying again…</div>
+          <div className="flex items-center gap-3 rounded-full bg-black/80 px-5 py-2.5 text-md font-semibold shadow-2xl ring-1 ring-white/15 backdrop-blur-xl"><Loader2 size={17} className="animate-spin text-accent" />Can’t reach your server. Trying again…</div>
         </div>
       )}
       <Screensaver server={server} sections={sections} enabled={settings.screensaver && !playing} minutes={settings.screensaverMins} />
@@ -391,7 +391,9 @@ function Main({ token, server, allSections, profiles, me, onSwitch, onSignOut }:
           {view.type === 'live' && settings.liveUrl && <Suspense fallback={null}><LiveTV onHome={() => navigate({ type: 'home' })} /></Suspense>}
           {view.type === 'guide' && settings.tvGuide && <TVGuide server={server} sections={sections} scope={me.key} tune={view.tune} onLeave={() => navigate({ type: 'home' })} onWatch={async (m, ms) => { const full = m.versionIndex !== undefined ? m : await resolvePlayable(server, m); if (full) await startNow({ ...full, viewOffset: ms }) }} onOpenInfo={async (slot) => { if (slot.show) { setEpFocus({ show: slot.show, ep: slot.key }); setDetails((d) => (d[d.length - 1] === slot.show ? d : [...d, slot.show!])) } else { try { const m = await getMetadata(server, slot.key); if (m.type === 'episode') { const show = m.grandparentRatingKey ?? m.ratingKey; setEpFocus({ show, season: m.parentRatingKey, ep: m.ratingKey }); setDetails((d) => (d[d.length - 1] === show ? d : [...d, show])) } else open(m) } catch { setDetails((d) => (d[d.length - 1] === slot.key ? d : [...d, slot.key])) } } }} />}
           {view.type === 'watchlist' && <Watchlist server={server} token={token} sections={allSections} onOpen={open} />}
-          {view.type === 'search' && <Search server={server} token={token} sections={allSections} onOpen={open} />}
+          {view.type === 'search' && <Search server={server} token={token} sections={allSections} profileKey={me.key} onOpen={open} onActor={openActor}
+            onCollection={(c) => push({ type: 'list', title: c.title, subtitle: 'Collection', source: { kind: 'collection', id: c.ratingKey } })}
+            onGenre={(genre) => push({ type: 'list', title: genre, source: { kind: 'genre', tab: 'all', genre } })} />}
         </main>
       </FocusContext.Provider>
 

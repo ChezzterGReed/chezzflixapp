@@ -16,7 +16,7 @@ import { askStill, useStillWatching } from '../lib/stillWatching'
 import { getTrackPref, pickTracks, saveTrackPref, webChoice } from '../lib/trackPrefs'
 import { planPlayback, streamsOf, type PlaybackPlan, type TrackChoice } from '../lib/playback'
 import { backdropPath, DEMO_URI, directPlayUrl, episodeLabel, getNextEpisode, getPreviousEpisode, imageUrl, isSpoilerRisk, getMetadataFresh, reportProgress, stopTranscode, undoGuideProgress, type PlexMedia, type PlexServer } from '../lib/plex'
-import { applySubStyle, isAndroid, keepAwake, mpvCmd, mpvSet, mpvTracks, nativeStart, onMpv, setExternalSubs, setNativeVideoActive, trackName, type MpvTrack } from '../lib/native'
+import { applySubStyle, isAndroid, keepAwake, matchRate, mpvCmd, mpvSet, mpvTracks, nativeStart, onMpv, setExternalSubs, setNativeVideoActive, trackName, type MpvTrack } from '../lib/native'
 import { NextMovies } from './NextMovies'
 import { useBack } from '../lib/back'
 import { useSettings } from '../lib/settings'
@@ -193,6 +193,8 @@ export function Player({ server, media, onClose: finishClose, onPlayNext, onSwit
   // Volume / mute chosen in our UI -> mpv
   useEffect(() => { if (mode === 'native') { mpvSet('volume', Math.round(volume * 100)).catch(() => {}); mpvSet('mute', muted).catch(() => {}) } }, [mode, volume, muted])
 
+  const gone = useRef(false)   // the player was closed (nothing may start loading after that)
+  useEffect(() => { gone.current = false; return () => { gone.current = true } }, [])
   const loadNative = useCallback(async (startAt: number) => {
     const url = directPlayUrl(server, media)
     if (!url) return setError('No playable file was found for this title.')
@@ -203,6 +205,12 @@ export function Player({ server, media, onClose: finishClose, onPlayNext, onSwit
     mpvSet('af', '').catch(() => {})   // clean slate; the volume engine installs its filters once the file has loaded
     // Android's engine needs sidecar subtitles when the file loads (mpv adds them afterwards, below).
     setExternalSubs(plexSubs.filter((s) => s.key).map((s) => ({ url: `${server.uri}${s.key}?X-Plex-Token=${server.accessToken}`, lang: s.languageCode, name: cleanName(s.displayTitle) })))
+    // The TV changes to the video's frame rate first, behind the cover (it goes black for a moment while it does).
+    if (settings.matchRate) {
+      const fps = Number(media.Media?.[0]?.Part?.[0]?.Stream?.find((s) => s.streamType === 1)?.frameRate) || 0
+      if (fps > 0) await matchRate(fps)
+      if (gone.current || closingRef.current) return
+    }
     try { await mpvCmd('loadfile', url, 'replace', '-1', `start=${startAt > 1 ? startAt : 0},pause=yes`) } catch (e) { setError(String(e)) }
   }, [server, media])
 
@@ -292,7 +300,7 @@ export function Player({ server, media, onClose: finishClose, onPlayNext, onSwit
 
   // Leaving the player: stop mpv and let the app's own UI show again.
   useEffect(() => () => {
-    if (mode === 'native') mpvCmd('stop').catch(() => {})
+    if (mode === 'native') { mpvCmd('stop').catch(() => {}); if (!continuing) void matchRate(0) }   // (the next episode keeps the TV as it is)
     if (!engaged.current) return
     if (!continuing) {
       setNativeVideoActive(false)
@@ -984,12 +992,12 @@ export function Player({ server, media, onClose: finishClose, onPlayNext, onSwit
 
       {/* On-screen actions sit above the control bar and answer to the mouse and to OK/Enter */}
       {showSkipIntro && (
-        <button onClick={() => seek(intro!.endTimeOffset / 1000)} className="fade-in absolute bottom-60 right-12 z-[25] inline-flex items-center gap-2.5 rounded-xl bg-white px-7 py-3.5 text-[1.05rem] font-bold text-black shadow-2xl ring-4 ring-white/30 transition hover:scale-105 hover:ring-accent active:scale-95">
+        <button onClick={() => seek(intro!.endTimeOffset / 1000)} className="fade-in absolute bottom-60 right-12 z-[25] inline-flex items-center gap-2.5 rounded-xl bg-white px-7 py-3.5 text-base font-bold text-black shadow-2xl ring-4 ring-white/30 transition hover:scale-105 hover:ring-accent active:scale-95">
           <FastForward size={20} fill="currentColor" />Skip intro
         </button>
       )}
       {showSkipCredits && (
-        <button onClick={skipCredits} className="fade-in absolute bottom-60 right-12 z-[25] inline-flex items-center gap-2.5 rounded-xl bg-white px-7 py-3.5 text-[1.05rem] font-bold text-black shadow-2xl ring-4 ring-white/30 transition hover:scale-105 hover:ring-accent active:scale-95">
+        <button onClick={skipCredits} className="fade-in absolute bottom-60 right-12 z-[25] inline-flex items-center gap-2.5 rounded-xl bg-white px-7 py-3.5 text-base font-bold text-black shadow-2xl ring-4 ring-white/30 transition hover:scale-105 hover:ring-accent active:scale-95">
           <FastForward size={20} fill="currentColor" />Skip credits
         </button>
       )}
@@ -1041,7 +1049,7 @@ export function Player({ server, media, onClose: finishClose, onPlayNext, onSwit
 
         {levelPanel !== null && (
           <div data-nopause data-menu onMouseEnter={() => clearTimeout(menuLeave.current)} onMouseLeave={() => { menuLeave.current = window.setTimeout(() => { setPanel(null); setLevelPanel(null) }, 1000) }} className="pop absolute bottom-32 right-24 w-[24rem] rounded-2xl bg-[#17171c]/95 p-2.5 shadow-2xl ring-1 ring-white/10 backdrop-blur-xl">
-            <div className="px-3 pb-1 pt-1.5 text-[0.68rem] font-bold uppercase tracking-[0.06em] text-white/65">Volume boost</div>
+            <div className="px-3 pb-1 pt-1.5 text-xs font-bold uppercase tracking-[0.06em] text-white/65">Volume boost</div>
             {levelRows.map((r, i) => (
               <div key={r.label} onMouseEnter={() => setLevelPanel(i)} className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 transition-colors ${levelPanel === i ? 'bg-white text-black' : 'hover:bg-white/10'}`}>
                 <button onClick={() => { setLevelPanel(i); r.act() }} className="min-w-0 flex-1 text-left"><span className="block text-sm font-bold">{r.label}</span><span className={`block truncate text-xs ${levelPanel === i ? 'text-black/55' : 'text-white/65'}`}>{r.hint}</span></button>
@@ -1061,7 +1069,7 @@ export function Player({ server, media, onClose: finishClose, onPlayNext, onSwit
 
         {morePanel !== null && (
           <div data-nopause data-menu className="pop absolute bottom-32 right-8 w-[24rem] max-w-[92vw] rounded-2xl bg-[#17171c]/95 p-2.5 shadow-2xl ring-1 ring-white/10 backdrop-blur-xl">
-            <div className="px-3 pb-1 pt-1.5 text-[0.68rem] font-bold uppercase tracking-[0.06em] text-white/65">More</div>
+            <div className="px-3 pb-1 pt-1.5 text-xs font-bold uppercase tracking-[0.06em] text-white/65">More</div>
             {moreRows.map((r, i) => (
               <div key={r.label} onMouseEnter={() => setMorePanel(i)} className={`rounded-xl px-3 py-2.5 transition-colors ${morePanel === i ? 'bg-white text-black' : 'hover:bg-white/10'}`}>
                 <div className="flex items-center gap-3">
@@ -1078,7 +1086,7 @@ export function Player({ server, media, onClose: finishClose, onPlayNext, onSwit
 
         {stylePanel !== null && (
           <div data-nopause data-menu className="pop absolute bottom-32 right-8 w-[22rem] max-w-[92vw] rounded-2xl bg-[#17171c]/95 p-2.5 shadow-2xl ring-1 ring-white/10 backdrop-blur-xl">
-            <div className="px-3 pb-1 pt-1.5 text-[0.68rem] font-bold uppercase tracking-[0.06em] text-white/65">Subtitle style</div>
+            <div className="px-3 pb-1 pt-1.5 text-xs font-bold uppercase tracking-[0.06em] text-white/65">Subtitle style</div>
             {styleRows.map((r, i) => (
               <div key={r.key} onMouseEnter={() => setStylePanel(i)} className={`flex items-center gap-3 rounded-xl px-3 py-2.5 transition-colors ${stylePanel === i ? 'bg-white text-black' : 'hover:bg-white/10'}`}>
                 <span className="flex-1 text-sm font-bold">{r.label}</span>
@@ -1096,7 +1104,7 @@ export function Player({ server, media, onClose: finishClose, onPlayNext, onSwit
             {[{ t: 'Audio', rows: audio },
               { t: 'Subtitles', rows: [{ id: -1, label: 'Off', on: activeSub === null }, ...subs, { id: -2, label: 'Subtitle style…', on: false }] }].map((c, col) => (
               <div key={c.t} className="min-w-0 flex-1 max-h-[min(60vh,28rem)] overflow-y-auto overscroll-contain [scrollbar-width:thin]">
-                <div className="px-3 pb-1 pt-1 text-[0.68rem] font-bold uppercase tracking-[0.06em] text-white/65">{c.t}</div>
+                <div className="px-3 pb-1 pt-1 text-xs font-bold uppercase tracking-[0.06em] text-white/65">{c.t}</div>
                 {c.rows.map((r, idx) => (
                   <button key={r.id} ref={panel.col === col && panel.idx === idx ? (el) => el?.scrollIntoView({ block: 'nearest' }) : undefined} onClick={() => choose(col as 0 | 1, idx)}
                     className={`flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm font-semibold transition-colors hover:bg-white/10 ${panel.col === col && panel.idx === idx ? 'bg-white text-black hover:bg-white' : ''}`}>

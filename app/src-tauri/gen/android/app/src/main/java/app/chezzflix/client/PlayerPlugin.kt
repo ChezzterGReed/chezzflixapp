@@ -7,8 +7,10 @@ import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.content.Context
 import android.graphics.Typeface
+import android.hardware.display.DisplayManager
 import android.os.Handler
 import android.os.Looper
+import android.view.Display
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.WebView
@@ -334,6 +336,45 @@ class PlayerPlugin(private val activity: Activity) : Plugin(activity) {
   @Command fun setMute(invoke: Invoke) { val a = invoke.parseArgs(BoolArg::class.java); onUi(invoke) { muted = a.value; applyVolume(); emit("mute", muted) } }
   // 0 dB is exactly off: the samples pass through untouched.
   @Command fun setGain(invoke: Invoke) { val a = invoke.parseArgs(NumArg::class.java); onUi(invoke) { gainDb = a.value; gain.linear = if (kotlin.math.abs(gainDb) < 0.05) 1.0f else 10.0.pow(gainDb.coerceIn(-12.0, 15.0) / 20.0).toFloat() } }
+  // Match the TV's refresh rate to the video: film (23.976 fps) on a 60 Hz screen shows some frames longer than others, a visible stutter in slow
+  // pans. Picks a mode of the SAME resolution that shows every frame for equally long. `value` is the video's frame rate; 0 hands the choice back
+  // to the system. Answers once the TV has settled in the new mode (it goes black while it switches), so the video starts after that and not during it.
+  @Command fun matchRate(invoke: Invoke) {
+    val fps = invoke.parseArgs(NumArg::class.java).value
+    activity.runOnUiThread {
+      var answered = false
+      val answer = { changed: Boolean -> if (!answered) { answered = true; invoke.resolve(JSObject().put("changed", changed)) } }
+      try {
+        @Suppress("DEPRECATION") val display = activity.windowManager.defaultDisplay
+        val now = display.mode
+        val target = if (fps <= 0) 0 else rateMode(display.supportedModes, now, fps)
+        val lp = activity.window.attributes
+        if (lp.preferredDisplayModeId != target) { lp.preferredDisplayModeId = target; activity.window.attributes = lp }
+        if (target == 0 || target == now.modeId) { answer(false); return@runOnUiThread }
+        val dm = activity.getSystemService(Context.DISPLAY_SERVICE) as DisplayManager
+        val listener = object : DisplayManager.DisplayListener {
+          override fun onDisplayAdded(id: Int) {}
+          override fun onDisplayRemoved(id: Int) {}
+          override fun onDisplayChanged(id: Int) {
+            if (id != display.displayId || display.mode.modeId != target) return
+            dm.unregisterDisplayListener(this)
+            ui.postDelayed({ answer(true) }, 700)   // (the picture takes a moment to come back after the switch)
+          }
+        }
+        dm.registerDisplayListener(listener, ui)
+        ui.postDelayed({ dm.unregisterDisplayListener(listener); answer(false) }, 2600)   // the TV refused, or never said: play anyway
+      } catch (e: Exception) { answer(false) }
+    }
+  }
+  /** The mode to use for a frame rate, or 0 to leave things alone. */
+  private fun rateMode(modes: Array<Display.Mode>, now: Display.Mode, fps: Double): Int {
+    // How far the screen's rate is from a whole number of refreshes per frame.
+    fun off(m: Display.Mode): Double { val n = Math.round(m.refreshRate / fps); return if (n < 1) 1.0 else kotlin.math.abs(m.refreshRate / fps / n - 1) }
+    if (off(now) < 0.0015) return now.modeId   // already fine: never blank the screen for nothing
+    val fit = modes.filter { it.physicalWidth == now.physicalWidth && it.physicalHeight == now.physicalHeight && off(it) < 0.0015 }
+    return fit.minWithOrNull(compareBy({ if (off(it) < 0.0004) 0 else 1 }, { it.refreshRate }))?.modeId ?: 0
+  }
+
   @Command fun setKeepAwake(invoke: Invoke) { val a = invoke.parseArgs(BoolArg::class.java); onUi(invoke) { web?.keepScreenOn = a.value } }   // no screensaver while watching
   @Command fun setSubStyle(invoke: Invoke) { val a = invoke.parseArgs(SubStyleArg::class.java); onUi(invoke) { subStyle = a; applySubStyle() } }
 

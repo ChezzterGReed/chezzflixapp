@@ -39,13 +39,48 @@ export function scrollTo(s: Element | Window, axis: 'x' | 'y', target: number, i
   a.raf = requestAnimationFrame(tick)
 }
 
+// Which ancestors can scroll is worked out once per element and remembered: asking the browser for styles on every step of the cursor, for
+// every ancestor, was most of the work of moving around. (Whether one has anything to scroll right now is still checked each time.)
+type Chain = { x: Element[]; y: Element[] }
+const chains = new WeakMap<Element, Chain>()
+const NONE: Chain = { x: [], y: [] }
+function chainOf(n: Element | null): Chain {
+  if (!n || n === document.body || n === document.documentElement) return NONE
+  const known = chains.get(n)
+  if (known) return known
+  const up = chainOf(n.parentElement)
+  const st = getComputedStyle(n)
+  const can = (o: string) => o === 'auto' || o === 'scroll'
+  const mine: Chain = { x: can(st.overflowX) ? [n, ...up.x] : up.x, y: can(st.overflowY) ? [n, ...up.y] : up.y }
+  if (n.isConnected) chains.set(n, mine)
+  return mine
+}
 function scroller(el: HTMLElement, axis: 'x' | 'y'): Element | Window {
-  for (let n = el.parentElement; n && n !== document.body; n = n.parentElement) {
-    const st = getComputedStyle(n)
-    const ov = axis === 'y' ? st.overflowY : st.overflowX
-    if ((ov === 'auto' || ov === 'scroll') && (axis === 'y' ? n.scrollHeight > n.clientHeight + 1 : n.scrollWidth > n.clientWidth + 1)) return n
-  }
+  for (const n of chainOf(el.parentElement)[axis]) if (axis === 'y' ? n.scrollHeight > n.clientHeight + 1 : n.scrollWidth > n.clientWidth + 1) return n
   return window
+}
+
+/**
+ * The cursor landed on a card in a row: centre the card along the row and bring the row into place. One measurement of the row and nothing
+ * else, so it costs the same on every step. `inset`: something is pinned over the top of the page (the banner that follows the cursor), so the row sits just under it.
+ */
+export function revealRow(section: HTMLElement, track: HTMLElement, card: HTMLElement, inset = 0) {
+  scrollTo(track, 'x', card.offsetLeft + card.offsetWidth / 2 - track.clientWidth / 2)
+  const s = scroller(section, 'y')
+  const r = section.getBoundingClientRect()
+  const cur = pos(s, 'y')
+  const box = isRoot(s) ? { top: 0, h: window.innerHeight } : { top: (s as Element).getBoundingClientRect().top, h: (s as Element).clientHeight }
+  const top = r.top - box.top + cur
+  if (inset) { scrollTo(s, 'y', top - inset); return }
+  const max = maxPos(s, 'y')
+  scrollTo(s, 'y', top + r.height <= box.h - 12 ? 0 : top - max >= 32 ? max : top + r.height / 2 - box.h / 2)
+}
+
+/** Scroll so `el` sits `gap` from the top of whatever scrolls it. */
+export function toTopEdge(el: HTMLElement, gap = 72) {
+  const s = scroller(el, 'y')
+  const box = isRoot(s) ? 0 : (s as Element).getBoundingClientRect().top
+  scrollTo(s, 'y', pos(s, 'y') + el.getBoundingClientRect().top - box - gap)
 }
 
 export interface RevealOpts { block?: 'center' | 'nearest' | 'none'; inline?: 'center' | 'nearest' | 'none'; margin?: number }

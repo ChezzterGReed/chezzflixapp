@@ -12,7 +12,7 @@ const STATE_TEXT: Record<RequestState, string> = { none: '', pending: 'Requested
 function Pill({ children, onEnter, on, disabled }: { children: React.ReactNode; onEnter: () => void; on?: boolean; disabled?: boolean }) {
   return (
     <Focusable onEnter={() => !disabled && onEnter()}>
-      <div className={`whitespace-nowrap rounded-full px-5 py-2.5 text-[0.95rem] font-semibold transition-colors group-hover/f:bg-white/20 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black ${disabled ? 'bg-white/5 text-white/65' : on ? 'bg-accent text-black' : 'bg-white/10 text-white/70'}`}>{children}</div>
+      <div className={`whitespace-nowrap rounded-full px-5 py-2.5 text-md font-semibold transition-colors group-hover/f:bg-white/20 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black ${disabled ? 'bg-white/5 text-white/65' : on ? 'bg-accent text-black' : 'bg-white/10 text-white/70'}`}>{children}</div>
     </Focusable>
   )
 }
@@ -80,12 +80,12 @@ export function RequestDetail({ item, base, plexToken, tmdbKey, onClose }: Props
 
           <div className="fade-up mt-[12vh] max-w-[46rem]">
             <h1 className="mb-4 text-[clamp(2.6rem,5.2vw,5rem)] font-extrabold leading-[0.98] tracking-[-0.035em]">{item.title}</h1>
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[0.95rem] font-medium text-white/85">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-md font-medium text-white/85">
               {item.rating ? <span className="flex items-center gap-1 font-bold"><Star size={15} className="fill-accent text-accent" />{item.rating.toFixed(1)}</span> : null}
               {[item.year, item.type === 'tv' ? 'Series' : 'Movie'].filter(Boolean).map((b, i) => <span key={i} className="flex items-center gap-3">{(i > 0 || item.rating) ? <i className="size-1 rounded-full bg-white/40" /> : null}{b}</span>)}
-              <span className="rounded-full bg-white/12 px-3 py-0.5 text-[0.78rem] font-semibold text-white/80">Not in your library</span>
+              <span className="rounded-full bg-white/12 px-3 py-0.5 text-sm font-semibold text-white/80">Not in your library</span>
             </div>
-            {item.overview && <p className="mt-5 max-w-[40rem] text-[1.05rem] leading-relaxed text-white/80">{item.overview}</p>}
+            {item.overview && <p className="mt-5 max-w-[40rem] text-base leading-relaxed text-white/80">{item.overview}</p>}
 
             {phase !== 'qr' && showSeasons && !requested && (
               <div className="mt-8">
@@ -111,7 +111,7 @@ export function RequestDetail({ item, base, plexToken, tmdbKey, onClose }: Props
               ) : phase === 'qr' ? null : (
                 <>
                   <Focusable focusKey="request-btn" onEnter={() => phase === 'idle' && send()} title="Request">
-                    <div className="inline-flex h-16 min-w-72 items-center justify-center gap-3 rounded-full bg-accent px-12 text-[1.2rem] font-extrabold text-black shadow-[0_18px_44px_-12px_var(--accent)] transition-all duration-200 group-hover/f:brightness-110 group-data-[hl=true]/f:scale-105 group-data-[hl=true]/f:ring-4 group-data-[hl=true]/f:ring-white">
+                    <div className="inline-flex h-16 min-w-72 items-center justify-center gap-3 rounded-full bg-accent px-12 text-xl font-extrabold text-black shadow-[0_18px_44px_-12px_var(--accent)] transition-all duration-200 group-hover/f:brightness-110 group-data-[hl=true]/f:scale-105 group-data-[hl=true]/f:ring-4 group-data-[hl=true]/f:ring-white">
                       {phase === 'working' ? <><Loader2 size={24} className="animate-spin" />Sending…</> : <><Plus size={26} strokeWidth={3} />Request</>}
                     </div>
                   </Focusable>

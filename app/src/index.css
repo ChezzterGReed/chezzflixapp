@@ -11,6 +11,25 @@
   --color-surface-2: #1d1d23;
   --color-accent: var(--accent);
   --ease-out-expo: cubic-bezier(.16, 1, .3, 1);
+  /* The type scale: every small and medium text size in the app is one of these. TVs get larger ones (below), to be read from the couch. */
+  --text-2xs: .66rem;
+  --text-xs: .75rem;
+  --text-sm: .875rem;
+  --text-md: .95rem;
+  --text-base: 1.03rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.25rem;
+  --text-row: 1.35rem;
+}
+html[data-tv] {
+  --text-2xs: .82rem;
+  --text-xs: .95rem;
+  --text-sm: 1.05rem;
+  --text-md: 1.12rem;
+  --text-base: 1.17rem;
+  --text-lg: 1.27rem;
+  --text-xl: 1.38rem;
+  --text-row: 1.5rem;
 }
 
 :root {

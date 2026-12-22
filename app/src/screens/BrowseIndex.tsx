@@ -53,7 +53,7 @@ export function BrowseIndex({ server, sections, tab, kind, anime, section, onBac
           {loading ? Array.from({ length: 12 }, (_, i) => <div key={i} className="skeleton aspect-[16/9] rounded-2xl" />)
             : genres!.map((g) => (
               <Focusable key={g} onEnter={() => onGenre(g)} title={g} onFocus={(el) => reveal(el)}>
-                <div className="relative aspect-[16/9] overflow-hidden rounded-2xl p-4 shadow-lg transition-[transform,box-shadow] duration-300 ease-out-expo group-hover/f:scale-[1.04] group-data-[hl=true]/f:scale-[1.06] group-data-[hl=true]/f:shadow-[0_0_0_3px_var(--accent)]"
+                <div className="relative aspect-[16/9] overflow-hidden rounded-2xl p-4 shadow-lg transition-[transform,box-shadow] duration-300 ease-out-expo group-hover/f:scale-[1.04] group-data-[hl=true]/f:scale-[1.07] group-data-[hl=true]/f:shadow-[0_0_0_3px_#fff]"
                   style={{ background: `linear-gradient(135deg, hsl(${hue(g)} 55% 34%), hsl(${(hue(g) + 50) % 360} 60% 14%))` }}>
                   <div className="absolute -right-6 -top-6 size-28 rounded-full bg-white/10 blur-sm" />
                   <div className="absolute bottom-4 left-4 text-xl font-extrabold leading-tight tracking-tight drop-shadow">{g}</div>
@@ -66,11 +66,11 @@ export function BrowseIndex({ server, sections, tab, kind, anime, section, onBac
           {loading ? Array.from({ length: 12 }, (_, i) => <div key={i} className="skeleton aspect-[2/3] rounded-xl" />)
             : collections!.map((c) => (
               <Focusable key={c.ratingKey} onEnter={() => onCollection(c)} title={c.title} onFocus={(el) => reveal(el)}>
-                <div className="relative aspect-[2/3] overflow-hidden rounded-xl bg-surface transition-[transform,box-shadow] duration-300 ease-out-expo group-hover/f:scale-[1.03] group-data-[hl=true]/f:scale-[1.06] group-data-[hl=true]/f:shadow-[0_0_0_3px_var(--accent)]"
+                <div className="relative aspect-[2/3] overflow-hidden rounded-xl bg-surface transition-[transform,box-shadow] duration-300 ease-out-expo group-hover/f:scale-[1.03] group-data-[hl=true]/f:scale-[1.07] group-data-[hl=true]/f:shadow-[0_0_0_3px_#fff]"
                   style={{ background: `linear-gradient(160deg, hsl(${hue(c.title)} 50% 30%), hsl(${(hue(c.title) + 40) % 360} 55% 12%))` }}>
                   {c.thumb && <img src={imageUrl(server, c.thumb, 360, 540)} alt="" loading="lazy" draggable={false} className="absolute inset-0 size-full object-cover" />}
                 </div>
-                <div className="mt-2.5 truncate px-0.5 text-[0.95rem] font-semibold">{c.title.replace(/^_+/, '')}</div>
+                <div className="mt-2.5 truncate px-0.5 text-md font-semibold">{c.title.replace(/^_+/, '')}</div>
               </Focusable>
             ))}
         </div>

@@ -15,7 +15,7 @@ export function Choice({ icon, label, hint, onEnter, focusKey }: { icon: ReactNo
     <Focusable focusKey={focusKey} onEnter={onEnter} title={label}>
       <div className="flex items-center gap-4 rounded-2xl bg-white/[0.06] p-4 ring-1 ring-white/10 transition-all group-hover/f:bg-white/10 group-data-[hl=true]/f:scale-[1.02] group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black">
         <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-accent/20 text-accent group-data-[hl=true]/f:bg-black/10 group-data-[hl=true]/f:text-black">{icon}</span>
-        <span className="min-w-0"><span className="block text-[1.05rem] font-bold">{label}</span>{hint && <span className="block text-sm opacity-60">{hint}</span>}</span>
+        <span className="min-w-0"><span className="block text-base font-bold">{label}</span>{hint && <span className="block text-sm opacity-60">{hint}</span>}</span>
       </div>
     </Focusable>
   )
@@ -58,7 +58,7 @@ export function LetterBar({ letters, value, onPick }: { letters: string[]; value
 export function Pill({ active, onEnter, children }: { active?: boolean; onEnter: () => void; children: ReactNode }) {
   return (
     <Focusable onEnter={onEnter}>
-      <div className={`rounded-full px-5 py-2 text-[0.92rem] font-semibold transition-colors group-hover/f:bg-white/20 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black ${active ? 'bg-accent text-black' : 'bg-white/10 text-white/75'}`}>{children}</div>
+      <div className={`rounded-full px-5 py-2 text-md font-semibold transition-colors group-hover/f:bg-white/20 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black ${active ? 'bg-accent text-black' : 'bg-white/10 text-white/75'}`}>{children}</div>
     </Focusable>
   )
 }
@@ -66,7 +66,7 @@ export function Pill({ active, onEnter, children }: { active?: boolean; onEnter:
 export function Btn({ children, onEnter, primary, focusKey, disabled }: { children: ReactNode; onEnter: () => void; primary?: boolean; focusKey?: string; disabled?: boolean }) {
   return (
     <Focusable focusKey={focusKey} onEnter={disabled ? undefined : onEnter}>
-      <div className={`flex items-center gap-2 rounded-full px-6 py-2.5 text-[0.95rem] font-bold transition-all ${disabled ? 'bg-white/5/65' : primary ? 'prim text-white group-data-[hl=true]/f:scale-105 group-data-[hl=true]/f:shadow-[0_0_0_3px_var(--accent)]' : 'bg-white/12 group-hover/f:bg-white/20 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black'}`}>{children}</div>
+      <div className={`flex items-center gap-2 rounded-full px-6 py-2.5 text-md font-bold transition-all ${disabled ? 'bg-white/5/65' : primary ? 'prim text-white group-data-[hl=true]/f:scale-105' : 'bg-white/12 group-hover/f:bg-white/20 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black'}`}>{children}</div>
     </Focusable>
   )
 }
@@ -76,10 +76,10 @@ export function NameField({ value, onChange, placeholder, focusKey = 'name-field
   const input = useRef<HTMLInputElement>(null)
   return (
     <Focusable focusKey={focusKey} onEnter={() => input.current?.focus()} title={placeholder}>
-      <div className="rounded-2xl bg-white/[0.07] px-5 py-3.5 ring-1 ring-white/10 transition-all group-data-[hl=true]/f:ring-2 group-data-[hl=true]/f:ring-accent">
+      <div className="rounded-2xl bg-white/[0.07] px-5 py-3.5 ring-1 ring-white/10 transition-all group-data-[hl=true]/f:ring-2 group-data-[hl=true]/f:ring-white">
         <input ref={input} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} enterKeyHint="done"
           onKeyDown={(e) => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') e.currentTarget.blur(); else if (e.key === 'Enter' || e.key === 'Escape') { e.currentTarget.blur(); setFocus(focusKey) } }}
-          className="w-full bg-transparent text-[1.15rem] font-semibold outline-none placeholder:text-white/30" />
+          className="w-full bg-transparent text-lg font-semibold outline-none placeholder:text-white/30" />
       </div>
     </Focusable>
   )

@@ -24,7 +24,7 @@ export function MorphLabel({ text }: { text: string }) {
   }, [text, shown])
   return (
     <span className="relative inline-block overflow-hidden whitespace-nowrap py-1 -my-1 transition-[width] duration-300 ease-out" style={{ width: w }}>
-      <span className={`inline-block whitespace-nowrap transition-opacity duration-150 ${vis ? 'opacity-100' : 'opacity-0'}`}>{shown}</span>
+      <span className={`inline-block whitespace-nowrap transition-opacity duration-200 ${vis ? 'opacity-100' : 'opacity-0'}`}>{shown}</span>
       <span ref={probe} aria-hidden className="invisible absolute left-0 top-0 whitespace-nowrap">{text}</span>
     </span>
   )

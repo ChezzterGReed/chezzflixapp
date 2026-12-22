@@ -23,7 +23,7 @@ export function AlphaRail({ letters, onPick, busy }: { letters: string[]; onPick
           {busy && <Loader2 size={14} className="mb-1 animate-spin text-accent" />}
           {letters.map((l) => (
             <Focusable key={l} onEnter={() => onPick(l)} onFocus={() => setHot(l)} title={`Jump to ${l}`}>
-              <div className="grid w-[2.1em] place-items-center rounded-full font-extrabold leading-[1.55] text-white/90 transition-colors group-hover/f:bg-white/20 group-data-[hl=true]/f:bg-accent group-data-[hl=true]/f:text-black">{l}</div>
+              <div className="grid w-[2.1em] place-items-center rounded-full font-extrabold leading-[1.55] text-white/90 transition-colors group-hover/f:bg-white/20 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black">{l}</div>
             </Focusable>
           ))}
         </div>

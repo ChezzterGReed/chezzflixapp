@@ -136,7 +136,7 @@ function NativeClip({ server, media, segments, heading, subheading, onClose, onF
         {done && (
           <div className="fade-in absolute inset-0 grid place-items-center bg-black/55">
             <Focusable focusKey="clip-replay" onEnter={replay} title="Replay">
-              <div className="flex items-center gap-2.5 rounded-full prim px-8 py-3.5 text-[1.05rem] font-bold transition-transform group-hover/f:scale-105 group-data-[hl=true]/f:scale-110 group-data-[hl=true]/f:shadow-[0_0_0_3px_var(--accent)]"><RotateCcw size={20} />Replay</div>
+              <div className="flex items-center gap-2.5 rounded-full prim px-8 py-3.5 text-base font-bold transition-transform group-hover/f:scale-105 group-data-[hl=true]/f:scale-105"><RotateCcw size={20} />Replay</div>
             </Focusable>
           </div>
         )}
@@ -259,7 +259,7 @@ function WebClip({ server, media, segments, heading, subheading, onClose, onFini
           {done && (
             <div className="fade-in absolute inset-0 grid place-items-center bg-black/65 backdrop-blur-sm">
               <Focusable focusKey="clip-replay" onEnter={replay} title="Replay">
-                <div className="flex items-center gap-2.5 rounded-full prim px-8 py-3.5 text-[1.05rem] font-bold transition-transform group-hover/f:scale-105 group-data-[hl=true]/f:scale-110 group-data-[hl=true]/f:shadow-[0_0_0_3px_var(--accent)]"><RotateCcw size={20} />Replay</div>
+                <div className="flex items-center gap-2.5 rounded-full prim px-8 py-3.5 text-base font-bold transition-transform group-hover/f:scale-105 group-data-[hl=true]/f:scale-105"><RotateCcw size={20} />Replay</div>
               </Focusable>
             </div>
           )}

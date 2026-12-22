@@ -531,7 +531,7 @@ export function ChannelPlayer({ server, channels, start, onClose, onIdle, onWatc
             <div data-nopause className="pop flex gap-2 rounded-2xl bg-[#17171c]/95 p-3 shadow-2xl ring-1 ring-white/10 backdrop-blur-xl">
               {([['Audio', tracks.filter((t) => t.type === 'audio')], ['Subtitles', tracks.filter((t) => t.type === 'sub')]] as const).map(([name, list]) => (
                 <div key={name} className="min-w-0 flex-1">
-                  <div className="px-3 pb-1 pt-1 text-[0.68rem] font-bold uppercase tracking-[0.06em] text-white/65">{name}</div>
+                  <div className="px-3 pb-1 pt-1 text-xs font-bold uppercase tracking-[0.06em] text-white/65">{name}</div>
                   <div className="max-h-[40vh] overflow-y-auto overscroll-contain">
                     {name === 'Subtitles' && (
                       <Focusable onEnter={() => pickTrack('off')} title="Subtitles off">
@@ -548,20 +548,20 @@ export function ChannelPlayer({ server, channels, start, onClose, onIdle, onWatc
                 </div>
               ))}
               <div className="w-48 shrink-0">
-                <div className="px-3 pb-1 pt-1 text-[0.68rem] font-bold uppercase tracking-[0.06em] text-white/65">Volume</div>
+                <div className="px-3 pb-1 pt-1 text-xs font-bold uppercase tracking-[0.06em] text-white/65">Volume</div>
                 <Focusable onEnter={() => { if (!settings.guideLeveling) level.rescan(); update({ guideLeveling: !settings.guideLeveling }); setTracksOpen(false); flash() }} title="Audio scan">
-                  <div className="rounded-lg px-3 py-2.5 text-sm font-semibold transition-colors group-hover/f:bg-white/10 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black"><div className="flex items-center gap-2"><span className="flex-1">Audio scan</span><span className="text-xs font-bold">{settings.guideLeveling ? 'On' : 'Off'}</span></div><div className="mt-0.5 text-[0.7rem] font-medium opacity-60">{settings.guideLeveling ? 'OK turns it off' : 'OK scans this program'}</div></div>
+                  <div className="rounded-lg px-3 py-2.5 text-sm font-semibold transition-colors group-hover/f:bg-white/10 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black"><div className="flex items-center gap-2"><span className="flex-1">Audio scan</span><span className="text-xs font-bold">{settings.guideLeveling ? 'On' : 'Off'}</span></div><div className="mt-0.5 text-xs font-medium opacity-60">{settings.guideLeveling ? 'OK turns it off' : 'OK scans this program'}</div></div>
                 </Focusable>
                 {settings.guideLeveling && (
                   <div className="px-3 pt-2.5">
                     <Focusable onEnter={() => { level.rescan(); if (typeof level.boost === 'number') level.setBoost('auto'); level.remeasure(); setTracksOpen(false); flash() }} title="Redo scan"><div className="mb-2 flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition-colors group-hover/f:bg-white/10 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black"><RotateCw size={15} />Redo scan</div></Focusable>
-                    <div className="pb-1 text-[0.68rem] font-bold uppercase tracking-[0.06em] text-white/65">Boost</div>
+                    <div className="pb-1 text-xs font-bold uppercase tracking-[0.06em] text-white/65">Boost</div>
                     <div className="flex items-center gap-1.5">
                       <Focusable onEnter={() => nudge(-1)} title="Quieter by 1 dB"><div className="grid size-9 place-items-center rounded-full bg-white/12 text-lg font-bold transition-colors group-hover/f:bg-white/25 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black">−</div></Focusable>
                       <span className="min-w-[3.6rem] text-center text-sm font-bold tabular-nums">{dbLabel(boostNow)}</span>
                       <Focusable onEnter={() => nudge(1)} title="Louder by 1 dB"><div className="grid size-9 place-items-center rounded-full bg-white/12 text-lg font-bold transition-colors group-hover/f:bg-white/25 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black">+</div></Focusable>
                     </div>
-                    <div className="mt-1.5 text-center text-[0.7rem] font-medium text-white/70">{level.rec !== undefined ? `Recommended: ${dbLabel(Math.round(level.rec))}` : 'Not scanned yet'}</div>
+                    <div className="mt-1.5 text-center text-xs font-medium text-white/70">{level.rec !== undefined ? `Recommended: ${dbLabel(Math.round(level.rec))}` : 'Not scanned yet'}</div>
                     {typeof level.boost === 'number' && <div className="mt-1.5"><Focusable onEnter={() => level.setBoost('auto')} title="Back to automatic"><div className="rounded-full px-3 py-1.5 text-xs font-semibold text-white/70 transition-colors group-hover/f:bg-white/10 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black">Back to automatic</div></Focusable></div>}
                   </div>
                 )}

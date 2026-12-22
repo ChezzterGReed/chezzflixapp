@@ -32,7 +32,7 @@ function goDown(id?: TopTab) {
 function Tab({ id, active, icon, label, onEnter, round }: { id: TopTab; active: boolean; icon?: ReactNode; label?: string; onEnter: () => void; round?: boolean }) {
   return (
     <Focusable focusKey={`mtab-${id}`} onEnter={onEnter} title={label ?? id} onArrow={(d) => { if (d === 'down') { goDown(id); return false } if (d === 'up') return false; if (d === 'left' && id === 'search') { setFocus('mprofile'); return false } }}>
-      <div className={`flex h-12 items-center justify-center gap-2 rounded-full text-[1.02rem] font-semibold transition-colors duration-200 group-hover/f:bg-white/15 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black ${round ? 'w-12' : 'px-6'} ${active ? 'bg-[color-mix(in_srgb,var(--accent)_45%,transparent)] text-white' : 'text-white/75'}`}>
+      <div className={`flex h-12 items-center justify-center gap-2 rounded-full text-base font-semibold transition-colors duration-200 group-hover/f:bg-white/15 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black ${round ? 'w-12' : 'px-6'} ${active ? 'bg-[color-mix(in_srgb,var(--accent)_45%,transparent)] text-white' : 'text-white/75'}`}>
         {icon}{label}
       </div>
     </Focusable>
@@ -89,7 +89,7 @@ export function MinimalProfile({ name, thumb, onOpen }: { name: string; thumb?: 
   return (
     <div className="fixed left-10 top-[1.35rem] z-[46]">
       <Focusable focusKey="mprofile" onEnter={onOpen} title="Profile" onArrow={(d) => { if (d === 'right') { setFocus(tabNow.k && doesFocusableExist(tabNow.k) ? tabNow.k : 'mtab-home'); return false } if (d === 'down') { goDown(); return false } if (d === 'up' || d === 'left') return false }}>
-        <div className="relative rounded-full p-1 transition-all duration-200 group-hover/f:scale-105 group-data-[hl=true]/f:scale-110 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:shadow-[0_0_0_3px_var(--accent)]">
+        <div className="relative rounded-full p-1 transition-all duration-200 group-hover/f:scale-105 group-data-[hl=true]/f:scale-105 group-data-[hl=true]/f:bg-white">
           <Avatar name={name} thumb={thumb} size={46} />
           {update && <UpdateDot className="absolute right-0 top-0" />}
         </div>

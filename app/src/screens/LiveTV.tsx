@@ -17,7 +17,7 @@ const clock = (t: number) => new Date(t).toLocaleTimeString([], { hour: 'numeric
 function Option({ label, count, active, focusKey, onEnter }: { label: string; count: number; active: boolean; focusKey: string; onEnter: () => void }) {
   return (
     <Focusable focusKey={focusKey} onEnter={onEnter} title={label}>
-      <div className={`flex items-center justify-between gap-3 rounded-xl px-4 py-3 text-[1.02rem] font-semibold transition-colors group-hover/f:bg-white/20 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black ${active ? 'bg-accent text-black' : 'bg-white/10 text-white'}`}>
+      <div className={`flex items-center justify-between gap-3 rounded-xl px-4 py-3 text-base font-semibold transition-colors group-hover/f:bg-white/20 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black ${active ? 'bg-accent text-black' : 'bg-white/10 text-white'}`}>
         <span className="truncate">{label}</span><span className="shrink-0 text-sm opacity-70">{count}</span>
       </div>
     </Focusable>
@@ -43,7 +43,7 @@ const LEFT = 'w-[17rem]'   // (the channel column; the time header lines up with
 function Pill({ k, title, onEnter, children }: { k: string; title: string; onEnter: () => void; children: React.ReactNode }) {
   return (
     <Focusable focusKey={k} onEnter={onEnter} title={title} className="shrink-0">
-      <div className="flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-[0.95rem] font-semibold transition-colors group-hover/f:bg-white/20 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black">{children}</div>
+      <div className="flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-md font-semibold transition-colors group-hover/f:bg-white/20 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black">{children}</div>
     </Focusable>
   )
 }
@@ -68,10 +68,10 @@ const Row = memo(function Row({ c, i, fav, start, onPlay, onFav, onFocus }: { c:
               {c.logo && !bad ? <img src={c.logo} alt="" loading="lazy" decoding="async" draggable={false} onError={() => setBad(true)} className="max-h-full max-w-full object-contain" /> : <Tv size={18} className="opacity-40" />}
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-[0.98rem] font-bold leading-tight">{c.name}</span>
+              <span className="block truncate text-md font-bold leading-tight">{c.name}</span>
               <span className="mt-0.5 flex items-center gap-1.5">
-                {c.quality && <span className="rounded bg-white/15 px-1 py-px text-[0.58rem] font-bold tracking-wider opacity-70 group-data-[hl=true]/f:bg-black/10">{c.quality.toUpperCase()}</span>}
-                {c.notes?.map((t) => <span key={t} className="rounded bg-amber-400/20 px-1 py-px text-[0.58rem] font-bold text-amber-200 group-data-[hl=true]/f:bg-amber-600/20 group-data-[hl=true]/f:text-amber-900">{t}</span>)}
+                {c.quality && <span className="rounded bg-white/15 px-1 py-px text-2xs font-bold tracking-wider opacity-70 group-data-[hl=true]/f:bg-black/10">{c.quality.toUpperCase()}</span>}
+                {c.notes?.map((t) => <span key={t} className="rounded bg-amber-400/20 px-1 py-px text-2xs font-bold text-amber-200 group-data-[hl=true]/f:bg-amber-600/20 group-data-[hl=true]/f:text-amber-900">{t}</span>)}
                 {fav && <Star size={13} className="fill-accent text-accent group-data-[hl=true]/f:fill-black group-data-[hl=true]/f:text-black" />}
               </span>
             </span>
@@ -83,8 +83,8 @@ const Row = memo(function Row({ c, i, fav, start, onPlay, onFav, onFocus }: { c:
                   return (
                     <div key={p.s} className="absolute inset-y-0 px-px" style={{ left: `${l}%`, width: `${w}%` }}>
                       <div className={`relative h-full overflow-hidden rounded-lg px-2.5 py-1 ${on ? 'bg-accent/25 ring-1 ring-accent/60' : p.e <= at ? 'bg-white/[0.04] opacity-60' : 'bg-white/10'} group-data-[hl=true]/f:bg-black/10`}>
-                        <span className="block truncate text-[0.88rem] font-semibold leading-tight">{p.t}</span>
-                        <span className="block truncate text-[0.7rem] opacity-60">{clock(p.s)} – {clock(p.e)}</span>
+                        <span className="block truncate text-sm font-semibold leading-tight">{p.t}</span>
+                        <span className="block truncate text-xs opacity-60">{clock(p.s)} – {clock(p.e)}</span>
                         {on && <span className="absolute inset-x-0 bottom-0 h-[3px] bg-white/15"><span className="block h-full bg-accent" style={{ width: `${Math.max(0, Math.min(100, (at - p.s) / (p.e - p.s) * 100))}%` }} /></span>}
                       </div>
                     </div>
@@ -249,7 +249,7 @@ export function LiveTV({ onHome }: { onHome: () => void }) {
             <div className={`${LEFT} shrink-0 px-3`}>Channel</div>
             <div className="relative mr-[calc(0.375rem+3.5rem)] h-5 min-w-0 flex-1">
               {[0, 1, 2, 3, 4].filter((i) => Math.abs(i * 20 - nowPct) > 11).map((i) => <span key={i} className="absolute top-0 whitespace-nowrap border-l border-white/20 pl-1.5 leading-5" style={{ left: `${i * 20}%` }}>{clock(start + i * 1_800_000)}</span>)}
-              <span className="absolute -top-0.5 bottom-0 border-l-2 border-accent" style={{ left: `${nowPct}%` }}><span className="absolute -top-0.5 left-1 whitespace-nowrap rounded bg-accent px-1.5 text-[0.62rem] font-bold leading-4 text-black">{clock(tick)}</span></span>
+              <span className="absolute -top-0.5 bottom-0 border-l-2 border-accent" style={{ left: `${nowPct}%` }}><span className="absolute -top-0.5 left-1 whitespace-nowrap rounded bg-accent px-1.5 text-2xs font-bold leading-4 text-black">{clock(tick)}</span></span>
             </div>
           </div>
           <div ref={pane} className="-mx-2 min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-6 [scrollbar-width:none]">

@@ -15,7 +15,7 @@ interface Props {
 function Item({ icon, label, onEnter, danger }: { icon: React.ReactNode; label: string; onEnter: () => void; danger?: boolean }) {
   return (
     <Focusable onEnter={onEnter}>
-      <div className={`flex h-12 items-center gap-3 rounded-xl px-3.5 text-[0.95rem] font-semibold transition-colors group-hover/f:bg-white/10 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black ${danger ? 'text-red-300 group-data-[hl=true]/f:text-red-700' : ''}`}>{icon}{label}</div>
+      <div className={`flex h-12 items-center gap-3 rounded-xl px-3.5 text-md font-semibold transition-colors group-hover/f:bg-white/10 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black ${danger ? 'text-red-300 group-data-[hl=true]/f:text-red-700' : ''}`}>{icon}{label}</div>
     </Focusable>
   )
 }
@@ -52,7 +52,7 @@ export function ItemMenu({ item, server, token, say, fromContinue, fromRecs, onC
       <div className="pop overflow-hidden rounded-3xl bg-[#17171c]/95 shadow-[0_30px_80px_-10px_rgba(0,0,0,.9)] ring-1 ring-white/10 backdrop-blur-2xl">
         <div className="flex items-center gap-3.5 p-4 pb-3">
           <img src={imageUrl(server, posterPath(item), 160, 240)} alt="" draggable={false} className="h-16 w-11 shrink-0 rounded-md bg-surface object-cover" />
-          <div className="min-w-0 flex-1"><div className="truncate text-[1.02rem] font-bold">{title}</div><div className="truncate text-sm text-white/70">{sub}</div></div>
+          <div className="min-w-0 flex-1"><div className="truncate text-base font-bold">{title}</div><div className="truncate text-sm text-white/70">{sub}</div></div>
           <Focusable onEnter={onClose} title="Close"><div className="grid size-9 place-items-center rounded-full transition-colors group-hover/f:bg-white/10 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black"><X size={18} /></div></Focusable>
         </div>
         <div className="space-y-0.5 p-2 pt-0">

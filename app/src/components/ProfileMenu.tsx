@@ -9,7 +9,7 @@ import type { PlexProfile } from '../lib/plex'
 function Item({ onEnter, children, danger }: { onEnter: () => void; children: React.ReactNode; danger?: boolean }) {
   return (
     <Focusable onEnter={onEnter}>
-      <div className={`flex h-12 items-center gap-3 rounded-xl px-3 text-[0.95rem] font-semibold transition-colors group-hover/f:bg-white/10 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black ${danger ? 'text-white/70' : ''}`}>{children}</div>
+      <div className={`flex h-12 items-center gap-3 rounded-xl px-3 text-md font-semibold transition-colors group-hover/f:bg-white/10 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black ${danger ? 'text-white/70' : ''}`}>{children}</div>
     </Focusable>
   )
 }
@@ -76,11 +76,11 @@ export function ProfileMenu({ right, profiles, currentName, onClose, onSwitch, o
   return (
     <Layer onClose={onClose} scrim="bg-black/40" className={`absolute w-[300px] ${right ? 'bottom-24 right-10' : 'bottom-6 left-[calc(var(--rail)+12px)]'}`}>
       <div className="pop rounded-2xl bg-[#17171c]/95 p-2 shadow-[0_30px_80px_-10px_rgba(0,0,0,.9)] ring-1 ring-white/10 backdrop-blur-2xl">
-        <div className="px-3 pb-1 pt-2 text-[0.68rem] font-bold uppercase tracking-[0.06em] text-white/65">Who's watching?</div>
+        <div className="px-3 pb-1 pt-2 text-xs font-bold uppercase tracking-[0.06em] text-white/65">Who's watching?</div>
         {profiles.map((p) => (
           <Item key={p.uuid} onEnter={() => choose(p)}>
             <Avatar name={p.title} thumb={p.thumb} size={32} /><span className="flex-1 truncate">{p.title}</span>
-            {p.protected && <span className="text-[0.7rem] text-white/65">PIN</span>}
+            {p.protected && <span className="text-xs text-white/65">PIN</span>}
             {p.title === currentName && <Check size={18} className="text-accent" />}
           </Item>
         ))}

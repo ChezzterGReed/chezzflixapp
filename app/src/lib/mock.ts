@@ -244,7 +244,7 @@ export function mockGet(rawPath: string): unknown {
   }
   if (path.startsWith('/hubs/search')) {
     const term = (q.get('query') ?? '').toLowerCase()
-    return { Hub: [{ title: 'Results', hubIdentifier: 'r', type: 'movie', Metadata: S.filter((s) => s.title.toLowerCase().includes(term)).map((s) => item(s)) }] }
+    return { Hub: [{ title: 'Results', hubIdentifier: 'r', type: 'movie', Metadata: S.filter((s) => s.title.toLowerCase().includes(term)).map((s) => item(s)) }, { title: 'Actors', hubIdentifier: 'actor', type: 'actor', Directory: ['Mara Ellison', 'Theo Navarro', 'Priya Anand', 'Jonas Webb', 'Lena Okafor', 'Daniel Ruiz', 'Ines Falk'].filter((n) => n.toLowerCase().includes(term)).map((tag) => ({ tag })) }] }
   }
   const rel = path.match(/^\/hubs\/metadata\/(\d+)\/related/)
   if (rel) return { Hub: [{ title: 'More like this', hubIdentifier: 'rel', Metadata: S.filter((s) => String(s.id) !== rel[1]).slice(0, 8).map((s) => item(s)) }] }

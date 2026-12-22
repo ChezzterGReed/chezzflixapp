@@ -79,7 +79,7 @@ export function ListView({ server, token, title, subtitle, load, missing, onOpen
       {items && shown.length === 0 && <p className="py-16 text-white/70">Nothing matches. Try another year.</p>}
       {items && wanted.filter((r) => !year || r.year === year).length > 0 && (
         <section className="mt-16">
-          <h2 className="text-[1.3rem] font-bold tracking-tight">Request what's missing</h2>
+          <h2 className="text-row font-bold tracking-tight">Request what's missing</h2>
           <p className="mb-5 mt-1 text-sm text-white/70">On this list but not in your library yet. Request one and it will be added.</p>
           <div className="grid gap-x-4 gap-y-8 [grid-template-columns:repeat(auto-fill,minmax(var(--card-w),1fr))]">
             {wanted.filter((r) => !year || r.year === year).map((r) => <div key={`${r.type}:${r.tmdbId}`} data-grid-cell className="[--card-w:100%]"><RequestCard item={r} onEnter={() => setRequesting(r)} onFocus={(el) => reveal(el)} /></div>)}

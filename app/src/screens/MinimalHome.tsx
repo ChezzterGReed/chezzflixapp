@@ -1,6 +1,7 @@
 import { memo, useCallback, useEffect, useRef, useState } from 'react'
 import { Film, Info, Play, Tv } from 'lucide-react'
 import { FocusContext, doesFocusableExist, getCurrentFocusKey, setFocus, useFocusable } from '@noriginmedia/norigin-spatial-navigation'
+import { Badge } from '../components/Card'
 import { Focusable } from '../components/Focusable'
 import { useItemMenu } from '../lib/itemMenu'
 import { useFocusedKey } from '../lib/input'
@@ -72,10 +73,10 @@ function Meta({ m }: { m: PlexMedia }) {
   const length = m.type === 'show' ? (m.childCount ? `${m.childCount} Season${m.childCount > 1 ? 's' : ''}` : '') : formatRuntime(m.duration)
   const bits = [m.year, length].filter(Boolean)
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[1.02rem] font-medium text-white/85">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-base font-medium text-white/85">
       {isEp && <span className="font-bold text-white">{episodeLabel(m)}</span>}
       {score ? <span className="flex items-center gap-1 font-bold text-white"><span className="text-accent">★</span>{score.toFixed(1)}</span> : null}
-      {m.contentRating && <span className="rounded border border-white/40 px-1.5 py-px text-[0.75rem] font-semibold">{m.contentRating}</span>}
+      {m.contentRating && <span className="rounded border border-white/40 px-1.5 py-px text-xs font-semibold">{m.contentRating}</span>}
       {bits.map((b, i) => <span key={i} className="flex items-center gap-3">{i > 0 || isEp || score || m.contentRating ? <i className="size-1 rounded-full bg-white/40" /> : null}{b}</span>)}
     </div>
   )
@@ -122,10 +123,11 @@ const MCard = memo(function MCard({ m, server, rowId, n, track, wide, near, from
     <Focusable focusKey={cardKey(rowId, n)} plain onEnter={() => onPick(m, fromContinue)} onFocus={(el) => { onAt(rowId, n, false); keepInView(track.current, el) }} title={m.title} className="shrink-0"
       onLongPress={m.type === 'collection' ? undefined : () => openMenu(m, { fromContinue, fromRecs })}
       onArrow={(d) => onArrow(rowId, n, false, d)}>
-      <div className={`relative h-[var(--mh)] overflow-hidden rounded-2xl bg-white/8 transition-[transform,box-shadow] duration-200 ease-out group-data-[hl=true]/f:scale-[1.07] group-data-[hl=true]/f:shadow-[0_0_0_3px_#fff,0_18px_40px_-8px_rgba(0,0,0,.8)] ${wide ? 'aspect-video' : 'aspect-[2/3]'}`}>
+      <div className={`relative h-[var(--mh)] overflow-hidden rounded-xl bg-white/8 transition-[transform,box-shadow] duration-200 ease-out group-data-[hl=true]/f:scale-[1.07] group-data-[hl=true]/f:shadow-[0_0_0_3px_#fff,0_18px_40px_-8px_rgba(0,0,0,.8)] ${wide ? 'aspect-video' : 'aspect-[2/3]'}`}>
         {!loaded && <div className="absolute inset-0 grid place-items-center text-white/25">{m.type === 'movie' ? <Film size={40} /> : <Tv size={40} />}</div>}
         {art && want && <img key={art} src={retry.src} alt="" loading="lazy" decoding="async" draggable={false} onLoad={() => setLoaded(art)} onError={retry.onError} className={`absolute inset-0 size-full object-cover transition-opacity duration-300 ${loaded ? 'opacity-100' : 'opacity-0'}`} />}
-        {m.newSeason && <div className="absolute left-2 top-2 rounded-full bg-accent px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-white">New</div>}
+        {m.newSeason && <div className="absolute left-2 top-2 rounded-full bg-accent px-2 py-0.5 text-xs font-extrabold uppercase tracking-wide text-white">New</div>}
+        <Badge m={m} />
         {p > 0 && <div className="absolute inset-x-0 bottom-0 h-1.5 bg-white/25"><div className="h-full bg-accent" style={{ width: `${p * 100}%` }} /></div>}
       </div>
     </Focusable>
@@ -143,9 +145,9 @@ const MRow = memo(function MRow({ row, cur, opacity, server, continueWide, onAt,
         <div className="flex h-[2.7rem] items-center px-[var(--mg)]">
           {onTitle
             ? <Focusable focusKey={titleKey(row.id)} plain onEnter={onTitle} title={row.title} onFocus={() => onAt(row.id, 0, true)} onArrow={(d) => onArrow(row.id, 0, true, d)}>
-                <div className="flex items-center gap-1.5 rounded-full px-4 py-1 text-[1.25rem] font-bold tracking-tight transition-colors group-hover/f:bg-white/15 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black">{themed && <SeasonIcon size={24} className="-translate-y-px" />}<span className={themed ? 'text-accent group-data-[hl=true]/f:text-black' : ''}>{row.title}</span>{row.seasonal && <span className="ml-1 text-[0.9rem] font-semibold text-white/70 group-data-[hl=true]/f:text-black/60">See all {row.seasonal.total}</span>}<span className="text-white/70 group-data-[hl=true]/f:text-black/60">›</span></div>
+                <div className="-ml-4 flex items-center gap-1.5 rounded-full px-4 py-1 text-xl font-bold tracking-tight transition-colors group-hover/f:bg-white/15 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black">{themed && <SeasonIcon size={24} className="-translate-y-px" />}<span className={themed ? 'text-accent group-data-[hl=true]/f:text-black' : ''}>{row.title}</span>{row.seasonal && <span className="ml-1 text-sm font-semibold text-white/70 group-data-[hl=true]/f:text-black/60">See all {row.seasonal.total}</span>}<span className="text-white/70 group-data-[hl=true]/f:text-black/60">›</span></div>
               </Focusable>
-            : <h2 className={`flex items-center gap-1.5 px-4 text-[1.25rem] font-bold tracking-tight ${themed ? 'text-accent' : 'text-white/90'}`}>{themed && <SeasonIcon size={24} className="-translate-y-px" />}{row.title}</h2>}
+            : <h2 className={`flex items-center gap-1.5 text-xl font-bold tracking-tight ${themed ? 'text-accent' : 'text-white/90'}`}>{themed && <SeasonIcon size={24} className="-translate-y-px" />}{row.title}</h2>}
         </div>
         <div ref={track} className="m-hide-scroll flex gap-4 overflow-x-auto px-[var(--mg)] py-4 -my-1">
           {row.holiday && holidayEntries(row.holiday).map((e, n) => (
@@ -351,22 +353,22 @@ export function MinimalHome({ server, sections, anime, tab, hero, rows, rotate, 
         {m && (
           <div className="mb-7 max-w-[min(820px,62vw)] px-[var(--mg)]">
            <div key={m.ratingKey} className="m-fade">
-            {heroMode && m.newSeason && <div className="mb-3 inline-flex rounded-full bg-accent px-3.5 py-1 text-[0.8rem] font-extrabold uppercase tracking-[0.04em] text-white">New Season</div>}
-            {heroMode && m.holidaySlide && <div className="mb-3 inline-flex rounded-full bg-accent px-3.5 py-1 text-[0.8rem] font-extrabold uppercase tracking-[0.04em] text-white [text-shadow:0_1px_2px_rgba(0,0,0,.4)]">{m.holidaySlide.label}</div>}
+            {heroMode && m.newSeason && <div className="mb-3 inline-flex rounded-full bg-accent px-3.5 py-1 text-sm font-extrabold uppercase tracking-[0.04em] text-white">New Season</div>}
+            {heroMode && m.holidaySlide && <div className="mb-3 inline-flex rounded-full bg-accent px-3.5 py-1 text-sm font-extrabold uppercase tracking-[0.04em] text-white [text-shadow:0_1px_2px_rgba(0,0,0,.4)]">{m.holidaySlide.label}</div>}
             {logo
               ? <img src={imageUrl(server, logo, 800, 300)} alt={title} className="mb-4 max-h-32 max-w-[26rem] object-contain object-left drop-shadow-2xl" />
               : <h1 className={`mb-3 text-balance font-extrabold leading-[1.02] tracking-[-0.03em] drop-shadow-2xl ${long ? 'text-[clamp(2rem,3.6vw,3.4rem)]' : 'text-[clamp(2.4rem,4.6vw,4.4rem)]'}`}>{title}</h1>}
-            {isEp && <div className="mb-1.5 text-[1.15rem] font-semibold text-white/90">{m.title}</div>}
+            {isEp && <div className="mb-1.5 text-lg font-semibold text-white/90">{m.title}</div>}
             <Meta m={m} />
-            {settings.showInfo && m.summary && <p className="clamp-2 mt-3 max-w-[36rem] text-[1.02rem] leading-relaxed text-white/75">{m.summary}</p>}
+            {settings.showInfo && m.summary && <p className="clamp-2 mt-3 max-w-[36rem] text-base leading-relaxed text-white/75">{m.summary}</p>}
            </div>
             {heroMode && (
               <div className="mt-6 flex items-center gap-3">
                 <Focusable focusKey="hero-play" onEnter={() => onPlay(m)} title="Play" onArrow={(d) => { if (d === 'up') return toTop(); if (d === 'down') return toRows(); if (d === 'left') return false }}>
-                  <div className="flex h-13 items-center gap-2.5 whitespace-nowrap rounded-full prim px-8 text-[1.05rem] font-bold transition-all duration-200 group-data-[hl=true]/f:scale-105 group-data-[hl=true]/f:shadow-[0_0_0_3px_var(--accent)]"><Play size={20} fill="currentColor" className="shrink-0" /><MorphLabel text={playLabel(m)} /></div>
+                  <div className="flex h-13 items-center gap-2.5 whitespace-nowrap rounded-full prim px-8 text-base font-bold transition-all duration-200 group-data-[hl=true]/f:scale-105"><Play size={20} fill="currentColor" className="shrink-0" /><MorphLabel text={playLabel(m)} /></div>
                 </Focusable>
                 <Focusable focusKey="hero-info" onEnter={() => onOpen(m)} title="More info" onArrow={(d) => { if (d === 'up') return toTop(); if (d === 'down') return toRows() }}>
-                  <div className="flex h-13 items-center gap-2.5 whitespace-nowrap rounded-full bg-white/18 px-7 text-[1.05rem] font-semibold transition-all duration-200 group-data-[hl=true]/f:scale-105 group-data-[hl=true]/f:bg-white/30 group-data-[hl=true]/f:shadow-[0_0_0_3px_var(--accent)]"><Info size={20} className="shrink-0" /><MorphLabel text={m.holidaySlide ? m.holidaySlide.explore : 'More info'} /></div>
+                  <div className="flex h-13 items-center gap-2.5 whitespace-nowrap rounded-full bg-white/18 px-7 text-base font-semibold transition-all duration-200 group-data-[hl=true]/f:scale-105 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black"><Info size={20} className="shrink-0" /><MorphLabel text={m.holidaySlide ? m.holidaySlide.explore : 'More info'} /></div>
                 </Focusable>
                 {hero!.length > 1 && (
                   <div className="ml-3 flex items-center">
@@ -387,7 +389,7 @@ export function MinimalHome({ server, sections, anime, tab, hero, rows, rotate, 
         {/* One row in full, the top of the next peeking up behind it */}
         <div className="h-[calc(var(--mrow)+4.2rem)] shrink-0 overflow-hidden">
           {!rows
-            ? <div className="flex gap-4 px-[var(--mg)] pt-12">{Array.from({ length: 8 }, (_, i) => <div key={i} className="skeleton h-[var(--mh)] aspect-[2/3] shrink-0 rounded-2xl" />)}</div>
+            ? <div className="flex gap-4 px-[var(--mg)] pt-12">{Array.from({ length: 8 }, (_, i) => <div key={i} className="skeleton h-[var(--mh)] aspect-[2/3] shrink-0 rounded-xl" />)}</div>
             : (
               <div className="ease-out" style={{ transform: `translateY(calc(var(--mrow) * ${-active}))`, transition: `transform ${isFast() ? 90 : LOW_POWER ? 240 : 380}ms ease-out` }}>
                 {all.length === 0 && <p className="px-[var(--mg)] pt-10 text-white/70">Nothing to show here yet.</p>}

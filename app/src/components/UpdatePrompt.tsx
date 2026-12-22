@@ -39,7 +39,7 @@ export function UpdatePrompt() {
         : (
           <div className="mt-4 flex gap-2.5">
             <Focusable focusKey="update-now" onEnter={installUpdate} title="Update now">
-              <div className="flex items-center gap-2 rounded-full prim px-5 py-2.5 text-sm font-bold transition-transform group-hover/f:scale-105 group-data-[hl=true]/f:scale-105 group-data-[hl=true]/f:shadow-[0_0_0_3px_var(--accent)]"><Download size={16} />Update now</div>
+              <div className="flex items-center gap-2 rounded-full prim px-5 py-2.5 text-sm font-bold transition-transform group-hover/f:scale-105 group-data-[hl=true]/f:scale-105"><Download size={16} />Update now</div>
             </Focusable>
             <Focusable focusKey="update-later" onEnter={() => setLater(u.version)} title="Later">
               <div className="rounded-full bg-white/10 px-5 py-2.5 text-sm font-semibold transition-colors group-hover/f:bg-white/20 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black">Later</div>
