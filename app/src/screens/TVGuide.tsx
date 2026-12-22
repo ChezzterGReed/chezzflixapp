@@ -6,7 +6,7 @@ import { ChannelEditor } from '../components/ChannelEditor'
 import { ChannelPlayer } from '../components/ChannelPlayer'
 import { Focusable } from '../components/Focusable'
 import { Layer } from '../components/Layer'
-import { getMetadata, getWatchedItems, imageUrl, type PlexSection, type PlexServer } from '../lib/plex'
+import { getMetadata, getWatchedItems, imageUrl, type PlexMedia, type PlexSection, type PlexServer } from '../lib/plex'
 import { reveal } from '../lib/scroll'
 import { noteMove } from '../lib/input'
 import { useSettings, useSeason, useTheme } from '../lib/settings'
@@ -23,10 +23,10 @@ const SLOW_MS = 8000 // after this long, offer to leave while the guide keeps bu
 const clock = (t: number) => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
 const until = (ms: number) => { const m = Math.max(0, Math.round(ms / MIN)); return m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m} min` }
 
-interface Props { server: PlexServer; sections: PlexSection[]; scope: string; /** Start watching this channel (by id) as soon as the guide is ready. */ tune?: string; onLeave: () => void; /** Open a scheduled program's page (a movie, or the show at that episode). */ onOpenInfo: (slot: Slot) => void }
+interface Props { server: PlexServer; sections: PlexSection[]; scope: string; /** Start watching this channel (by id) as soon as the guide is ready. */ tune?: string; onLeave: () => void; /** Open a scheduled program's page (a movie, or the show at that episode). */ onOpenInfo: (slot: Slot) => void; /** Carry on with a program the normal way (as if started from the library), from this point. */ onWatch: (m: PlexMedia, offsetMs: number) => void }
 
 /** The TV Guide: channels built from your library, an endless schedule, and a classic grid to browse it. */
-export function TVGuide({ server, sections, scope, tune, onLeave, onOpenInfo }: Props) {
+export function TVGuide({ server, sections, scope, tune, onLeave, onOpenInfo, onWatch }: Props) {
   const { settings, update } = useSettings()
   const guide = useGuide()
   const season = useSeason()
@@ -338,7 +338,7 @@ export function TVGuide({ server, sections, scope, tune, onLeave, onOpenInfo }: 
         onOpen={() => { const s = info.slot; setInfo(undefined); onOpenInfo(s) }} onTune={() => { const r = info.row; setInfo(undefined); setWatching(r) }} onOptions={() => { const c = channels[info.row]; setInfo(undefined); if (c) setMenu(c) }} />}
       {adding && <AddChannel server={server} sections={sections} existing={settings.channels} onClose={() => setAdding(false)} onCreate={draftsDone} />}
       {suggesting && <Suggestions server={server} sections={sections} existing={settings.channels} genres={settings.genres} onClose={() => { setSuggesting(false); if (!settings.guideOffered) update({ guideOffered: true }) }} onAdd={(d) => { create(d); setSuggesting(false) }} />}
-      {watching !== undefined && <ChannelPlayer server={server} channels={channels} start={watching} onClose={(at) => { setWatching(undefined); setSel({ row: at, t: Date.now() }); setTimeout(() => setFocus('guide-grid'), 150) }} onIdle={() => { setWatching(undefined); onLeave() }} />}
+      {watching !== undefined && <ChannelPlayer server={server} channels={channels} start={watching} onClose={(at) => { setWatching(undefined); setSel({ row: at, t: Date.now() }); setTimeout(() => setFocus('guide-grid'), 150) }} onIdle={() => { setWatching(undefined); onLeave() }} onWatch={(m, ms) => { setWatching(undefined); onWatch(m, ms) }} />}
 
       {menu && (
         <Layer onClose={() => setMenu(undefined)} scrim="bg-black/55 backdrop-blur-sm" className="absolute left-1/2 top-1/2 w-[min(380px,92vw)] -translate-x-1/2 -translate-y-1/2">

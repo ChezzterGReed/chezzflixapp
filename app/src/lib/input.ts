@@ -75,6 +75,9 @@ const subscribe = (cb: () => void) => { subs.add(cb); return () => { subs.delete
 /** The key of the one focused element (null if none): the source of truth for "where is the cursor". */
 export function useFocusedKey(): string | null { return useSyncExternalStore(subscribe, () => focusedKey) }
 
+/** A yes / no about where the cursor is (is it in the side menu?). Re-draws only when the answer changes, not on every step of the cursor. */
+export function useFocusedWhere(test: (key: string | null) => boolean): boolean { return useSyncExternalStore(subscribe, () => test(focusedKey)) }
+
 export function useInputMode(): InputMode {
   return useSyncExternalStore(subscribe, () => mode)
 }

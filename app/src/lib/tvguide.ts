@@ -6,6 +6,7 @@ import {
   DEMO_URI, getAllLeaves, getAllSectionItems, getChildren, getGenreItems, getGenres, isOtherSection, type PlexMedia, type PlexSection, type PlexServer,
 } from './plex'
 import { shuffled } from './session'
+import { maxRating, ratingFits } from './ratings'
 
 // ---------- Channels ----------
 export interface Channel {
@@ -114,8 +115,8 @@ export function cloneChannel(c: Channel, existing: Channel[]): Channel {
 }
 /** What the schedule depends on: when this changes, the channel's schedule is rebuilt. */
 /** Bump when how schedules are built changes, so every device rebuilds its guide once instead of keeping an out-of-date one. */
-export const GUIDE_VERSION = 4
-const signature = (c: Channel) => JSON.stringify([GUIDE_VERSION, c.kind, c.shows?.map((s) => `${s.key}:${s.seasons?.join('.') ?? ''}`), c.perBlock, c.episodeOrder, c.genres, c.movieItems?.map((m) => m.key + (m.ep ? 'e' : '')), c.movieOrder, c.ratings, c.years])
+export const GUIDE_VERSION = 5
+const signature = (c: Channel) => JSON.stringify([GUIDE_VERSION, c.kind, c.shows?.map((s) => `${s.key}:${s.seasons?.join('.') ?? ''}`), c.perBlock, c.episodeOrder, c.genres, c.movieItems?.map((m) => m.key + (m.ep ? 'e' : '')), c.movieOrder, c.ratings, c.years, maxRating()])
 
 // ---------- Schedule ----------
 export interface Slot {
@@ -132,7 +133,7 @@ interface ShowState { start: number; seed: number; pos: number }
 interface ChanState { rot: number; inBlock: number; shows: Record<string, ShowState>; movie?: ShowState }
 interface Stored { sig: string; slots: Slot[]; st: ChanState; /** What the channel could play when this schedule was last built (see fingerprint). */ fp?: string }
 interface Source { eps?: Record<string, Ep[]>; movies?: Movie[] }
-interface Ep { key: string; dur: number; label: string; title: string; season: number }
+interface Ep { key: string; dur: number; label: string; title: string; season: number; /** Air date (yyyy-mm-dd) when known. */ date?: string }
 interface Movie { key: string; dur: number; title: string; year?: number; date: string; th?: string; ar?: string; rating?: string; ep?: EpInfo }
 
 // ---------- Seeded randomness (so a saved position can be resumed exactly) ----------
@@ -182,13 +183,21 @@ async function loadEpisodes(server: PlexServer, showKey: string): Promise<Ep[]> 
     const seasons = await getChildren(server, showKey).catch(() => [] as PlexMedia[])
     leaves = (await Promise.all(seasons.map((s) => getChildren(server, s.ratingKey).catch(() => [] as PlexMedia[])))).flat()
   }
-  const eps = leaves
-    .filter((e) => e.type === 'episode')   // (every season incl. specials; which of them play is decided per show, see sources())
-    .sort((a, b) => (a.parentIndex ?? 0) - (b.parentIndex ?? 0) || (a.index ?? 0) - (b.index ?? 0))
-    .map((e): Ep => ({
-      key: e.ratingKey, dur: e.duration && e.duration > 60_000 ? e.duration : 30 * MIN, title: e.title, season: e.parentIndex ?? 1,
-      label: `S${String(e.parentIndex ?? 0).padStart(2, '0')}E${String(e.index ?? 0).padStart(2, '0')}`,
-    }))
+  const toEp = (e: PlexMedia): Ep => ({
+    key: e.ratingKey, dur: e.duration && e.duration > 60_000 ? e.duration : 30 * MIN, title: e.title, season: e.parentIndex ?? 1, date: e.originallyAvailableAt,
+    label: `S${String(e.parentIndex ?? 0).padStart(2, '0')}E${String(e.index ?? 0).padStart(2, '0')}`,
+  })
+  const all = leaves.filter((e) => e.type === 'episode')   // (every season incl. specials; which of them play is decided per show, see sources())
+  const regular = all.filter((e) => (e.parentIndex ?? 1) !== 0).sort((a, b) => (a.parentIndex ?? 0) - (b.parentIndex ?? 0) || (a.index ?? 0) - (b.index ?? 0)).map(toEp)
+  // Specials go where they aired: after the last regular episode that aired before them (a special between seasons 1 and 2 plays between them).
+  // One with no air date has no place to go, so it follows the last episode.
+  const eps = [...regular]
+  const specials = all.filter((e) => e.parentIndex === 0).sort((a, b) => (a.originallyAvailableAt ?? '9999').localeCompare(b.originallyAvailableAt ?? '9999') || (a.index ?? 0) - (b.index ?? 0)).map(toEp)
+  for (const sp of specials) {
+    let at = eps.length
+    if (sp.date) for (let i = 0; i < eps.length; i++) if (eps[i].date && eps[i].date! > sp.date) { at = i; break }
+    eps.splice(at, 0, sp)
+  }
   episodeCache.set(server.uri + showKey, { at: Date.now(), eps })
   return eps
 }
@@ -256,7 +265,7 @@ async function sources(server: PlexServer, sections: PlexSection[], ch: Channel)
   const seen = new Set(own.map((m) => m.key))
   // One copy of each film: the same title and year from two libraries (say regular and 4K) counts once.
   const byName = new Set<string>()
-  const movies = [...own, ...fromGenres.filter((m) => !seen.has(m.key))].filter((m) => ratingAllowed(ch.ratings, m.rating)).filter((m) => yearAllowed(ch.years, m)).filter((m) => { const k = `${lower(m.title)}:${m.year ?? ''}`; if (byName.has(k)) return false; byName.add(k); return true })
+  const movies = [...own, ...fromGenres.filter((m) => !seen.has(m.key))].filter((m) => ratingAllowed(ch.ratings, m.rating)).filter((m) => m.rating === undefined || ratingFits(m.rating)).filter((m) => yearAllowed(ch.years, m)).filter((m) => { const k = `${lower(m.title)}:${m.year ?? ''}`; if (byName.has(k)) return false; byName.add(k); return true })
   return { movies: ch.movieOrder === 'release' ? [...movies].sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title)) : ch.movieOrder === 'shows' ? rotateByShow(movies, ch.id) : movies }
 }
 

@@ -45,6 +45,8 @@ export const CHRISTMAS: [string, number][] = [
   ['Home Alone', 1990],
   ['Home Alone 2: Lost in New York', 1992],
   ['Home Alone 3', 1997],
+  ['Home Alone 4: Taking Back the House', 2002],
+  ['Daddy\'s Home 2', 2017],
   ['How the Grinch Stole Christmas', 2000],
   ['How the Grinch Stole Christmas!', 1966],
   ['It\'s a Very Merry Muppet Christmas Movie', 2002],

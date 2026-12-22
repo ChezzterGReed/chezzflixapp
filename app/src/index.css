@@ -189,3 +189,8 @@ html[data-on-accent="light"] .prim { color: #fff; }
 /* Loading screen: the poster wall drifts sideways (a transform only, so it costs almost nothing; still on small devices). */
 .wall-row { animation: wall var(--dur, 150s) linear infinite; will-change: transform; }
 @keyframes wall { to { transform: translateX(-50%) } }
+
+/* A dark accent colour forces white text on anything with the accent background (above); an item that turns white while the cursor is on it
+   (an active tab, a chosen pill) has to go back to dark text then, or it is white on white. */
+html[data-on-accent="light"] .group\/f[data-hl="true"] .bg-accent[class*="group-data-[hl=true]/f:bg-white"] { color: #000 !important; }
+html[data-on-accent="light"] .group\/f[data-hl="true"] .bg-accent[class*="group-data-[hl=true]/f:bg-white"] * { color: inherit; }

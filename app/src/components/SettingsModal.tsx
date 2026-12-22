@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ArrowDown, ArrowUp, Check, Download, Eye, Film, Home, Inbox, Info, Loader2, MonitorPlay, Palette, Radio, Sparkles, Play, Plus, RotateCcw, Trash2, Type, X } from 'lucide-react'
+import { MAX_RATINGS } from '../lib/ratings'
 import { FocusContext, getCurrentFocusKey, setFocus, useFocusable } from '@noriginmedia/norigin-spatial-navigation'
 import { Layer } from './Layer'
 import { resetGuide } from '../lib/tvguide'
@@ -21,14 +22,14 @@ import { getLive, loadEpg, loadLive, useLive } from '../lib/live'
 
 const ring = 'group-data-[hl=true]/f:ring-2 group-data-[hl=true]/f:ring-white'
 
-function Row({ label, hint, children, onEnter }: { label: ReactNode; hint?: string; children: ReactNode; onEnter?: () => void }) {
+function Row({ label, hint, children, onEnter, focusKey, onArrow }: { label: ReactNode; hint?: string; children: ReactNode; onEnter?: () => void; focusKey?: string; onArrow?: (d: 'left' | 'right' | 'up' | 'down') => boolean | void }) {
   const inner = (
     <div className={`flex items-center gap-4 rounded-xl px-4 py-3.5 transition-colors ${onEnter ? `group-hover/f:bg-white/8 group-data-[hl=true]/f:bg-white/15 ${ring}` : ''}`}>
       <div className="min-w-0 flex-1"><div className="font-semibold">{label}</div>{hint && <div className="text-sm text-white/70">{hint}</div>}</div>
       {children}
     </div>
   )
-  return onEnter ? <Focusable onEnter={onEnter}>{inner}</Focusable> : inner
+  return onEnter ? <Focusable focusKey={focusKey} onArrow={onArrow} onEnter={onEnter}>{inner}</Focusable> : inner
 }
 
 function Switch({ on }: { on: boolean }) {
@@ -46,10 +47,12 @@ function Pill({ active, onEnter, children, title }: { active?: boolean; onEnter:
   )
 }
 
-function IconBtn({ onEnter, label, children, disabled }: { onEnter: () => void; label: string; children: ReactNode; disabled?: boolean }) {
+function IconBtn({ onEnter, label, children, disabled, focusKey, onArrow }: { onEnter: () => void; label: string; children: ReactNode; disabled?: boolean; focusKey?: string; onArrow?: (d: 'left' | 'right' | 'up' | 'down') => boolean | void }) {
+  // A button that can't do anything here (the top row's "move up") is only drawn, never landed on.
+  if (disabled) return <div className="grid size-9 place-items-center rounded-lg text-white/70 opacity-25">{children}</div>
   return (
-    <Focusable onEnter={disabled ? undefined : onEnter} title={label}>
-      <div className={`grid size-9 place-items-center rounded-lg transition-colors group-hover/f:bg-white/15 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black ${disabled ? 'opacity-25' : 'text-white/70'}`}>{children}</div>
+    <Focusable focusKey={focusKey} onArrow={onArrow} onEnter={onEnter} title={label}>
+      <div className="grid size-9 place-items-center rounded-lg text-white/70 transition-colors group-hover/f:bg-white/15 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black">{children}</div>
     </Focusable>
   )
 }
@@ -385,7 +388,12 @@ function HomeEditor({ server, sections }: { server: PlexServer; sections: PlexSe
   const rows = mergeRows(saved, rowCatalog(tab, settings.genres)).filter((r) => r.kind !== 'hub' && (!own || own.has(r.id)))
   const save = (next: HomeRowCfg[]) => update({ homeRows: { ...settings.homeRows, [tab]: next } })
   const reset = () => { const { [tab]: _drop, ...rest } = settings.homeRows; void _drop; update({ homeRows: rest }) }
-  const move = (i: number, d: -1 | 1) => { const n = [...rows]; [n[i], n[i + d]] = [n[i + d], n[i]]; save(n) }
+  const move = (i: number, d: -1 | 1) => {
+    const n = [...rows]; [n[i], n[i + d]] = [n[i + d], n[i]]; save(n)
+    // The cursor follows the row it just moved (on the same arrow, or the other one when it has reached an end).
+    const to = i + d
+    setTimeout(() => setFocus(`hr-${to}-${d < 0 ? (to === 0 ? 'd' : 'u') : (to === rows.length - 1 ? 'u' : 'd')}`), 60)
+  }
   const add = (kind: HomeRowCfg['kind'], ref: string, title: string) => {
     const id = `${kind}:${ref}`
     save(rows.some((r) => r.id === id) ? rows.map((r) => (r.id === id ? { ...r, enabled: true } : r)) : [...rows, { id, kind, ref, title, enabled: true }])
@@ -393,6 +401,22 @@ function HomeEditor({ server, sections }: { server: PlexServer; sections: PlexSe
   }
   const choices = adding === 'genre' ? genres.map((g) => ({ ref: g, title: g })) : adding === 'playlist' ? playlists.map((p) => ({ ref: p.id, title: p.title })) : adding === 'collection' ? collections.map((c) => ({ ref: c.id, title: c.title })) : []
   const kindLabel = (r: HomeRowCfg) => (r.kind === 'builtin' ? undefined : r.kind[0].toUpperCase() + r.kind.slice(1))
+  // Moving about the row list follows straight lines: Up / Down keep to the same column (the switch, the arrows, the bin), Left / Right step along the row.
+  const COLS = ['t', 'u', 'd', 'x'] as const
+  const removable = (r: HomeRowCfg) => ['genre', 'playlist', 'collection'].includes(r.kind) && !defaultIds(tab, settings.genres).has(r.id)
+  const colsOf = (i: number): string[] => COLS.filter((c) => c === 't' || (c === 'u' && i > 0) || (c === 'd' && i < rows.length - 1) || (c === 'x' && removable(rows[i])))
+  const hk = (i: number, c: string) => `hr-${i}-${c}`
+  const rowArrow = (i: number, c: string) => (d: 'left' | 'right' | 'up' | 'down') => {
+    const mine = colsOf(i), at = mine.indexOf(c)
+    if (d === 'left') { if (at > 0) { setFocus(hk(i, mine[at - 1])); return false } return }   // (the first column goes on to the side menu)
+    if (d === 'right') { if (at < mine.length - 1) setFocus(hk(i, mine[at + 1])); return false }
+    const j = i + (d === 'up' ? -1 : 1)
+    if (j < 0 || j >= rows.length) return
+    const there = colsOf(j)
+    const target = hk(j, there.includes(c) ? c : [...COLS].slice(0, COLS.indexOf(c as typeof COLS[number])).reverse().find((x) => there.includes(x)) ?? 't')
+    setFocus(target)
+    return false
+  }
 
   return (
     <>
@@ -404,10 +428,10 @@ function HomeEditor({ server, sections }: { server: PlexServer; sections: PlexSe
       <div className="space-y-0.5">
         {rows.map((r, i) => (
           <div key={r.id} className="flex items-center gap-1 rounded-xl pr-2 transition-colors hover:bg-white/5">
-            <div className="min-w-0 flex-1"><Row label={r.title} hint={kindLabel(r)} onEnter={() => save(rows.map((x) => (x.id === r.id ? { ...x, enabled: !x.enabled } : x)))}><Switch on={r.enabled} /></Row></div>
-            <IconBtn label="Move up" disabled={i === 0} onEnter={() => move(i, -1)}><ArrowUp size={18} /></IconBtn>
-            <IconBtn label="Move down" disabled={i === rows.length - 1} onEnter={() => move(i, 1)}><ArrowDown size={18} /></IconBtn>
-            {['genre', 'playlist', 'collection'].includes(r.kind) && !defaultIds(tab, settings.genres).has(r.id) && <IconBtn label="Remove" onEnter={() => save(rows.filter((x) => x.id !== r.id))}><Trash2 size={18} /></IconBtn>}
+            <div className="min-w-0 flex-1"><Row focusKey={hk(i, 't')} onArrow={rowArrow(i, 't')} label={r.title} hint={kindLabel(r)} onEnter={() => save(rows.map((x) => (x.id === r.id ? { ...x, enabled: !x.enabled } : x)))}><Switch on={r.enabled} /></Row></div>
+            <IconBtn focusKey={hk(i, 'u')} onArrow={rowArrow(i, 'u')} label="Move up" disabled={i === 0} onEnter={() => move(i, -1)}><ArrowUp size={18} /></IconBtn>
+            <IconBtn focusKey={hk(i, 'd')} onArrow={rowArrow(i, 'd')} label="Move down" disabled={i === rows.length - 1} onEnter={() => move(i, 1)}><ArrowDown size={18} /></IconBtn>
+            {removable(r) && <IconBtn focusKey={hk(i, 'x')} onArrow={rowArrow(i, 'x')} label="Remove" onEnter={() => save(rows.filter((x) => x.id !== r.id))}><Trash2 size={18} /></IconBtn>}
           </div>
         ))}
       </div>
@@ -467,6 +491,12 @@ function Content() {
   return (
     <>
       <Toggle label="Hide spoilers" hint="Blur thumbnails and descriptions of episodes you haven't watched. You can reveal one at a time." on={settings.hideSpoilers} onChange={(v) => update({ hideSpoilers: v })} />
+      <Heading>Age rating</Heading>
+      <p className="px-4 pb-2 text-sm text-white/70">The highest rating this profile is recommended: Home rows, the banner, holiday lists and the TV Guide leave out anything above it (and anything unrated). Browsing a library or searching still shows everything.</p>
+      <div className="flex flex-wrap gap-2 px-4 pb-2">
+        {MAX_RATINGS.map((r) => <Pill key={r.id} active={(settings.maxRating ?? 'all') === r.id} onEnter={() => update({ maxRating: r.id })} title={r.hint}>{r.label}</Pill>)}
+      </div>
+      <p className="px-4 pb-3 text-sm text-white/70">{MAX_RATINGS.find((r) => r.id === (settings.maxRating ?? 'all'))?.hint}</p>
       <Heading>Trending</Heading>
       <TmdbKey />
       <Heading>Home</Heading>

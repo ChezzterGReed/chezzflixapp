@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { BIG_IMAGE } from '../lib/perf'
-import { reveal, scrollToTopOf } from '../lib/scroll'
+import { reveal, scrollTo as glide, scrollToTopOf } from '../lib/scroll'
 import { VersionRows, focusFirstVersion } from '../components/VersionPicker'
 import { findVersions, type Version } from '../lib/versions'
 import { useBack } from '../lib/back'
@@ -26,9 +26,12 @@ import {
   resolvePlayable,
 } from '../lib/plex'
 
+/** On the season buttons, the Episodes heading goes to the top of the screen and the episodes stay underneath it (not the buttons sliding to the bottom). */
+const toSeasons = (el: HTMLElement) => { const sec = el.closest('section'); if (sec) glide(window, 'y', window.scrollY + sec.getBoundingClientRect().top - 72) }
+
 function Pill({ children, onEnter, active, focusKey, onArrow }: { children: React.ReactNode; onEnter: () => void; active?: boolean; focusKey?: string; onArrow?: (d: 'left' | 'right' | 'up' | 'down') => boolean | void }) {
   return (
-    <Focusable focusKey={focusKey} onEnter={onEnter} onArrow={onArrow} onFocus={(el) => reveal(el, { block: 'center' })}>
+    <Focusable focusKey={focusKey} onEnter={onEnter} onArrow={onArrow} onFocus={toSeasons}>
       <div className={`whitespace-nowrap rounded-full px-5 py-2 text-[0.92rem] font-semibold transition-colors group-hover/f:bg-white/20 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black ${active ? 'bg-accent text-black' : 'bg-white/8 text-white/70'}`}>{children}</div>
     </Focusable>
   )
@@ -45,11 +48,11 @@ function SeasonSelect({ seasons, season, onPick, onArrow }: { seasons: PlexMedia
   const round = 'grid size-10 place-items-center rounded-full transition-colors group-hover/f:bg-white/20 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black'
   return (
     <>
-      <Focusable focusKey="season-prev" onEnter={() => step(-1)} onArrow={onArrow} title="Previous season"><div className={`${round} ${at > 0 ? 'bg-white/10' : 'bg-white/5 text-white/65'}`}><ChevronLeft size={20} /></div></Focusable>
-      <Focusable focusKey="season-select" onEnter={() => setOpen(true)} onArrow={onArrow} title="Choose a season">
+      <Focusable focusKey="season-prev" onFocus={toSeasons} onEnter={() => step(-1)} onArrow={onArrow} title="Previous season"><div className={`${round} ${at > 0 ? 'bg-white/10' : 'bg-white/5 text-white/65'}`}><ChevronLeft size={20} /></div></Focusable>
+      <Focusable focusKey="season-select" onFocus={toSeasons} onEnter={() => setOpen(true)} onArrow={onArrow} title="Choose a season">
         <div className="flex items-center gap-2 whitespace-nowrap rounded-full bg-accent px-5 py-2 text-[0.92rem] font-semibold text-black transition-colors group-hover/f:bg-accent/85 group-data-[hl=true]/f:bg-white">{cur?.title ?? 'Seasons'}<ChevronDown size={16} /></div>
       </Focusable>
-      <Focusable focusKey="season-next" onEnter={() => step(1)} onArrow={onArrow} title="Next season"><div className={`${round} ${at >= 0 && at < seasons.length - 1 ? 'bg-white/10' : 'bg-white/5 text-white/65'}`}><ChevronRight size={20} /></div></Focusable>
+      <Focusable focusKey="season-next" onFocus={toSeasons} onEnter={() => step(1)} onArrow={onArrow} title="Next season"><div className={`${round} ${at >= 0 && at < seasons.length - 1 ? 'bg-white/10' : 'bg-white/5 text-white/65'}`}><ChevronRight size={20} /></div></Focusable>
       {open && (
         <Layer onClose={() => { setOpen(false); setTimeout(() => setFocus('season-select'), 30) }} scrim="bg-black/60 backdrop-blur-sm" className="absolute left-1/2 top-1/2 w-[min(360px,92vw)] -translate-x-1/2 -translate-y-1/2">
           <div className="pop rounded-3xl bg-[#17171c]/95 p-2 shadow-[0_30px_80px_-10px_rgba(0,0,0,.9)] ring-1 ring-white/10">

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import { Focusable } from './Focusable'
-import { useFocusedKey } from '../lib/input'
+import { useFocusedWhere } from '../lib/input'
 
 /** The first letter a title is filed under (digits and symbols go under #). */
 export const alphaOf = (title: string) => { const c = title.trim().charAt(0).toUpperCase(); return c >= 'A' && c <= 'Z' ? c : '#' }
@@ -12,8 +12,7 @@ export const alphaOf = (title: string) => { const c = title.trim().charAt(0).toU
  */
 export function AlphaRail({ letters, onPick, busy }: { letters: string[]; onPick: (l: string) => void; busy?: boolean }) {
   const [hot, setHot] = useState<string>()
-  const focused = useFocusedKey()
-  const onRail = !!focused && !!document.querySelector(`[data-alpha] [data-fk="${focused}"]`)   // is the cursor on the strip right now?
+  const onRail = useFocusedWhere((k) => !!k && !!document.querySelector(`[data-alpha] [data-fk="${k}"]`))   // is the cursor on the strip right now?
   if (letters.length < 2) return null
   // Size to the screen: all the letters fit the height, as large as that allows (never tiny, never silly).
   const font = `clamp(12px, calc(88vh / ${letters.length * 1.55}), 24px)`

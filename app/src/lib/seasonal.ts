@@ -3,6 +3,7 @@
 // registering it below; it appears whenever its season is active (and the profile has Seasonal themes on).
 import { getSectionWithGuids, isOtherSection, type PlexMedia, type PlexSection, type PlexServer } from './plex'
 import type { Channel } from './tvguide'
+import { mediaFits } from './ratings'
 import { guidIndex, tmdbMovieMeta, type MovieMeta } from './tmdb'
 import type { RequestItem } from './overseerr'
 import type { Season } from './settings'
@@ -41,7 +42,7 @@ const violentXmas = (m: PlexMedia) => !familyPG13(m) && hasDarkGenre(m)
 export const SEASONAL_LISTS: SeasonalList[] = [
   { id: 'spooky', season: 'halloween', title: 'Spooky Season', subtitle: 'Halloween favourites and spooky-season vibes', entries: SPOOKY,
     channels: [{ id: 'family', number: -2, name: 'Spooky Season', keep: family }, { id: 'afterdark', number: -1, name: 'Spooky Season After Dark', keep: adult }] },
-  { id: 'xmas', season: 'christmas', title: 'Holiday Movies', subtitle: 'Holiday favourites for the whole family', entries: CHRISTMAS, keep: familyPG13, min: 8,
+  { id: 'xmas', season: 'christmas', title: 'Holiday Movies', subtitle: 'Holiday favourites for the whole family', entries: CHRISTMAS, min: 8,
     channels: [{ id: 'a', number: -2, name: 'Holiday Movies' }, { id: 'b', number: -1, name: 'Holiday Movies 2' }] },
   { id: 'xmas-violent', season: 'christmas', title: 'Violent Night', subtitle: 'The holidays with a bite: slashers, thrillers and action', entries: CHRISTMAS, keep: violentXmas, min: 8 },
 ]
@@ -93,7 +94,7 @@ export async function matchList(server: PlexServer, sections: PlexSection[], lis
     const hit = findEntry(idx, title, year)
     if (hit && !seen.has(hit.ratingKey)) { seen.add(hit.ratingKey); out.push(hit) }
   }
-  const kept = list.keep ? out.filter(list.keep) : out
+  const kept = (list.keep ? out.filter(list.keep) : out).filter((m) => mediaFits(m))   // (and what this profile's age limit allows)
   return kept.length >= (list.min ?? 3) ? kept : []   // a list with only a handful of films isn't worth showing
 }
 
@@ -113,7 +114,7 @@ export async function missingFromList(server: PlexServer, sections: PlexSection[
     if (!m || seen.has(m.item.tmdbId) || owned.has(`movie:${m.item.tmdbId}`)) continue
     seen.add(m.item.tmdbId)
     const stand: PlexMedia = { ratingKey: '', title: m.item.title, type: 'movie', year: m.item.year, contentRating: m.cert, Genre: m.genres.map((tag) => ({ tag })) }
-    if (!list.keep || list.keep(stand)) out.push(m.item)
+    if ((!list.keep || list.keep(stand)) && mediaFits(stand)) out.push(m.item)
   }
   return out
 }
@@ -131,7 +132,7 @@ export async function seasonalChannels(server: PlexServer, sections: PlexSection
   for (const list of listsFor(season)) {
     if (!list.channels?.length) continue
     const have = await matchList(server, sections, list).catch(() => [] as PlexMedia[])
-    const entry = (m: PlexMedia) => ({ key: m.ratingKey, title: m.title, year: m.year, dur: m.duration ?? 100 * 60_000, date: m.originallyAvailableAt, thumb: m.thumb, art: m.art })
+    const entry = (m: PlexMedia) => ({ key: m.ratingKey, title: m.title, year: m.year, dur: m.duration ?? 100 * 60_000, date: m.originallyAvailableAt, thumb: m.thumb, art: m.art, rating: m.contentRating ?? '' })
     for (const c of list.channels) {
       const items = c.keep ? have.filter(c.keep) : have
       if (items.length < (list.min ?? 3)) continue

@@ -5,6 +5,7 @@ import { setActiveProfile } from './profile'
 import { initialMeta, isSynced, mergeSettings, pullSettings, pushSettings, syncedValues, SYNC_URL, type Meta, type SyncAuth } from './sync'
 import type { Channel, ChannelPrefs } from './tvguide'
 import { bindTrackPrefs, type TrackPref } from './trackPrefs'
+import { setMaxRating } from './ratings'
 import { bindLevels, type Mem as LevelMem } from './leveling'
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 
@@ -66,6 +67,8 @@ export interface Settings {
   guideSession: boolean
   /** TV only: the app's overall look. 'classic' is the full Netflix-style layout, 'minimal' a cleaner full-screen one. */
   layout: 'classic' | 'minimal'
+  /** Highest age rating this profile is recommended (see lib/ratings.ts): 'all', 'G', 'PG', 'PG-13' or 'R'. */
+  maxRating: string
   /** Show the short description under the title on the banner (both layouts). */
   showInfo: boolean
   /** Minimal layout: Home ends with short Movies / TV Shows / Anime rows (the row's name opens that whole section). */
@@ -168,7 +171,7 @@ export interface Settings {
 export const DEFAULT_BRAND = 'CHEZZ'
 const DEFAULTS: Settings = {
   accent: ACCENTS[0].value, hero: true, heroRotate: true, hideWatched: false, hideWatchedTabs: {}, hideSpoilers: false, brand: DEFAULT_BRAND, avatarLogo: false,
-  hiddenLibraries: [], homeRows: {}, seasonal: true, tvGuide: true, liveUrl: '', liveEpgUrl: '', liveFavs: [], liveSort: 'number', guideHours: 12, guideSubs: 'off', guideSubLang: 'en', guideAudioLang: '', guideLeveling: false, guideSession: false, layout: 'classic', trackPrefs: {}, levels: {}, libView: {}, showInfo: true, minimalTypeRows: true, guideZap: 'updown', seasonalPrefs: {}, channels: [], guideOffered: false, lightEffects: false, setupDone: false, genres: [], requests: true, recs: true, notInterested: {}, overseerrUrl: '', tmdbKey: '', dismissedContinue: {}, pinned: {}, continueDays: 90, collapseCollections: {}, player: 'app', autoLevel: false, syncSettings: true, recapNudge: true, recapNudgeDays: 9, recapNudgeOff: {}, recapNudgeSkipped: {}, holidayStyle: 'festive', spoilerFreeShows: {}, quietHintOff: true, dialogueBoost: false, autoplayNext: true, resumePrompt: true, screensaver: true, screensaverMins: 10, waitForScenes: true, endsAt: 'file', nextCountdown: 10, seekBack: 10, seekForward: 30, continueStyle: 'episode', continueOpen: 'play', movieSuggestions: true, navSounds: true, infoStyle: 'full', unwatchedOnly: {}, autoSkipIntro: false, subSize: 'medium', subFont: 'sans', subColor: 'white', subEdge: 'outline', subBackground: false, subLift: 0,
+  hiddenLibraries: [], homeRows: {}, seasonal: true, tvGuide: true, liveUrl: '', liveEpgUrl: '', liveFavs: [], liveSort: 'number', guideHours: 12, guideSubs: 'off', guideSubLang: 'en', guideAudioLang: '', guideLeveling: false, guideSession: false, layout: 'classic', maxRating: 'all', trackPrefs: {}, levels: {}, libView: {}, showInfo: true, minimalTypeRows: true, guideZap: 'updown', seasonalPrefs: {}, channels: [], guideOffered: false, lightEffects: false, setupDone: false, genres: [], requests: true, recs: true, notInterested: {}, overseerrUrl: '', tmdbKey: '', dismissedContinue: {}, pinned: {}, continueDays: 90, collapseCollections: {}, player: 'app', autoLevel: false, syncSettings: true, recapNudge: true, recapNudgeDays: 9, recapNudgeOff: {}, recapNudgeSkipped: {}, holidayStyle: 'festive', spoilerFreeShows: {}, quietHintOff: true, dialogueBoost: false, autoplayNext: true, resumePrompt: true, screensaver: true, screensaverMins: 10, waitForScenes: true, endsAt: 'file', nextCountdown: 10, seekBack: 10, seekForward: 30, continueStyle: 'episode', continueOpen: 'play', movieSuggestions: true, navSounds: true, infoStyle: 'full', unwatchedOnly: {}, autoSkipIntro: false, subSize: 'medium', subFont: 'sans', subColor: 'white', subEdge: 'outline', subBackground: false, subLift: 0,
 }
 
 export const PUMPKIN = '#ff7a1a'
@@ -331,6 +334,7 @@ export function SettingsProvider({ profileKey, shared: sharedValues, syncAuth, c
   // The audio / subtitle choices live in these settings (so they sync); the code that reads and writes them sits outside React and goes through this.
   const trackPending = useRef<Record<string, TrackPref> | undefined>(undefined)   // (two saves in a row, before the screen has caught up, must not lose the first)
   useEffect(() => { trackPending.current = undefined }, [settings.trackPrefs])
+  useEffect(() => { setMaxRating(settings.maxRating) }, [settings.maxRating])
   useEffect(() => {
     bindTrackPrefs({ get: () => trackPending.current ?? settingsRef.current.trackPrefs ?? {}, set: (v) => { trackPending.current = v; update({ trackPrefs: v }) } })
     return () => bindTrackPrefs(undefined)

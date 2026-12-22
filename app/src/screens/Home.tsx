@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { setFocus, getCurrentFocusKey } from '@noriginmedia/norigin-spatial-navigation'
 import { Hero, HeroSkeleton } from '../components/Hero'
 import { MinimalHome } from './MinimalHome'
+import { mediaFits } from '../lib/ratings'
 import { forgetPosters, rememberPosters } from '../lib/loadPosters'
 import { useMinimal } from '../lib/layout'
 import { Clock } from '../components/Clock'
@@ -174,13 +175,24 @@ export function Home({ server, sections, token, profileName, refreshKey, watchKe
     if (!settings.hero && rows && !focusedOnce.current) { focusedOnce.current = true; setTimeout(() => setFocus(`tab-${activeTab}`), 60) }
   }, [settings.hero, rows, activeTab])
 
+  // The profile's age-rating limit: what is shown (rows, recommendations, banner) leaves out anything above it. (The data itself stays whole, so changing the limit takes effect at once.)
+  const lim = settings.maxRating
+  const heroV = useMemo(() => (lim === 'all' || !hero ? hero : hero.filter((m) => mediaFits(m, lim))), [hero, lim])
+  const rowsV = useMemo(() => {
+    if (lim === 'all' || !rows) return rows
+    return rows.map((r) => { const items = r.items.filter((m) => mediaFits(m, lim)); return items.length === r.items.length ? r : { ...r, items } }).filter((r) => r.items.length || r.holiday)
+  }, [rows, lim])
+  const recRowsV = useMemo(() => {
+    if (lim === 'all') return recRows
+    return recRows.map((r) => { const items = r.items.filter((m) => mediaFits(m, lim)); return items.length === r.items.length ? r : { ...r, items } }).filter((r) => r.items.length)
+  }, [recRows, lim])
   // For You: the genres your picks lean towards.
-  const topGenres = useMemo(() => { const n = new Map<string, number>(); for (const m of hero ?? []) for (const g of m.Genre ?? []) n.set(g.tag, (n.get(g.tag) ?? 0) + 1); return [...n].sort((a, b) => b[1] - a[1]).map(([g]) => g) }, [hero])
+  const topGenres = useMemo(() => { const n = new Map<string, number>(); for (const m of heroV ?? []) for (const g of m.Genre ?? []) n.set(g.tag, (n.get(g.tag) ?? 0) + 1); return [...n].sort((a, b) => b[1] - a[1]).map(([g]) => g) }, [heroV])
   const switchTab = (t: Tab) => { if (t === activeTab) return; setRows(undefined); setHero(undefined); heroFor.current = ''; setTab(t) }
 
   // Home shows the first couple of personalized rows under Continue Watching; the For You tab shows them all.
-  const shownRecs = wantsRecs ? recRows.slice(0, activeTab === 'foryou' ? 12 : 2) : []
-  const ci = (rows ?? []).findIndex((r) => r.continue)
+  const shownRecs = wantsRecs ? (recRowsV ?? []).slice(0, activeTab === 'foryou' ? 12 : 2) : []
+  const ci = (rowsV ?? []).findIndex((r) => r.continue)
   let after = ci + 1   // the holiday and seasonal rows (and New Season) sit right under Continue Watching, ahead of the recommendations
   while ((rows ?? [])[after] && ((rows ?? [])[after].holiday || (rows ?? [])[after].seasonal || (rows ?? [])[after].newSeason)) after++
   // The first rows appear at once and the rest are added a few at a time right behind them, so a big Home never holds up the first screen.
@@ -208,7 +220,7 @@ export function Home({ server, sections, token, profileName, refreshKey, watchKe
     }, 150)
     return () => clearInterval(t)
   }, [booted, settled])
-  const merged: (HomeRow & { subtitle?: string; recs?: boolean })[] = rows ? [...rows.slice(0, after), ...shownRecs.map((r) => ({ ...r, recs: true })), ...rows.slice(after)] : []
+  const merged: (HomeRow & { subtitle?: string; recs?: boolean })[] = rowsV ? [...rowsV.slice(0, after), ...shownRecs.map((r) => ({ ...r, recs: true })), ...rowsV.slice(after)] : []
 
   // Holiday slides: Play, and the second button (the season's movie list, or the shows with holiday episodes).
   const slidePlay = (m: PlexMedia) => { const h = m.holidaySlide; if (h?.kind === 'show' && h.showKey) onHoliday({ kind: 'play', id: h.holiday, show: h.showKey }); else onPlay(m) }
@@ -217,7 +229,7 @@ export function Home({ server, sections, token, profileName, refreshKey, watchKe
   if (error) return <div className="grid h-screen place-items-center px-8 text-center text-white/70">Couldn't load your library.<br />{error}</div>
 
   if (minimal && activeTab !== 'trending') return (
-    <MinimalHome server={server} sections={visible} anime={rowsAnime ?? anime} tab={activeTab} hero={hero} rows={rows ? merged : undefined} rotate={settings.heroRotate}
+    <MinimalHome server={server} sections={visible} anime={rowsAnime ?? anime} tab={activeTab} hero={heroV} rows={rows ? merged : undefined} rotate={settings.heroRotate}
       onPlay={(m, c) => (m.holidaySlide ? slidePlay(m) : onPlay(m, c))} onOpen={(m) => (m.holidaySlide ? slideMore(m) : onOpen(m))} onType={onType} onSeasonal={onSeasonal} onHoliday={onHoliday} continueWide={settings.continueStyle === 'episode'} />
   )
 
@@ -227,7 +239,7 @@ export function Home({ server, sections, token, profileName, refreshKey, watchKe
       {!minimal && <div className="absolute left-[var(--gutter)] top-7 z-20 flex items-center gap-3">
         <div data-tabs className="flex gap-1 rounded-full bg-black/50 p-1">
           {TABS.filter((t) => (t.id !== 'anime' || showAnime) && (t.id !== 'foryou' || settings.recs) && (t.id !== 'trending' || !!settings.tmdbKey)).map((t) => (
-            <Focusable key={t.id} focusKey={`tab-${t.id}`} onEnter={() => switchTab(t.id)} title={t.label} leftToRail={t.id === 'all'} onArrow={(d) => { if (d === 'down' && hero?.length && activeTab !== 'trending') { setFocus('hero-play'); return false } }}>
+            <Focusable key={t.id} focusKey={`tab-${t.id}`} onEnter={() => switchTab(t.id)} title={t.label} leftToRail={t.id === 'all'} onArrow={(d) => { if (d === 'down' && heroV?.length && activeTab !== 'trending') { setFocus('hero-play'); return false } }}>
               <div className={`rounded-full px-5 py-2 text-[0.92rem] font-semibold transition-colors group-hover/f:bg-white/15 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black ${activeTab === t.id ? 'bg-accent text-black' : 'text-white/75'}`}>{t.label}</div>
             </Focusable>
           ))}
@@ -236,10 +248,10 @@ export function Home({ server, sections, token, profileName, refreshKey, watchKe
 
       {activeTab === 'trending'
         ? <TrendingBanner server={server} posters={(rows ?? []).filter((r) => r.id.startsWith('builtin:tmdb')).flatMap((r) => r.items)} count={(rows ?? []).filter((r) => r.id.startsWith('builtin:tmdb')).reduce((n, r) => n + r.items.length, 0)} loading={!rows} />
-        : hasTabBanner(activeTab) ? <TabBanner tab={activeTab} server={server} visible={visible} anime={rowsAnime ?? anime} picks={hero ?? []} rotate={settings.heroRotate} topGenres={topGenres} count={recRows.reduce((n, r) => n + r.items.length, 0)} profileName={profileName} tabKey={`tab-${activeTab}`} onPlay={onPlay} onInfo={onOpen} />
+        : hasTabBanner(activeTab) ? <TabBanner tab={activeTab} server={server} visible={visible} anime={rowsAnime ?? anime} picks={heroV ?? []} rotate={settings.heroRotate} topGenres={topGenres} count={recRows.reduce((n, r) => n + r.items.length, 0)} profileName={profileName} tabKey={`tab-${activeTab}`} onPlay={onPlay} onInfo={onOpen} />
         : !settings.hero ? <div className="h-28" />
-        : hero?.length ? <Hero key={activeTab} tabKey={`tab-${activeTab}`} items={hero} server={server} rotate={settings.heroRotate} onPlay={slidePlay} onInfo={slideMore} />
-          : hero ? <div className="h-28" /> : <HeroSkeleton />}
+        : heroV?.length ? <Hero key={activeTab} tabKey={`tab-${activeTab}`} items={heroV} server={server} rotate={settings.heroRotate} onPlay={slidePlay} onInfo={slideMore} />
+          : heroV ? <div className="h-28" /> : <HeroSkeleton />}
       <div className="relative z-10 pt-2">
         {!rows
           ? <><RowSkeleton landscape /><RowSkeleton /><RowSkeleton /></>

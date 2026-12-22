@@ -6,7 +6,9 @@ import { useBooted } from '../lib/boot'
 import { Bookmark, Film, MonitorPlay, Radio, RefreshCw, Library as LibraryIcon, Home, LayoutDashboard, Search, Tv } from 'lucide-react'
 import { FocusContext, useFocusable } from '@noriginmedia/norigin-spatial-navigation'
 import { Focusable } from './Focusable'
-import { useFocusedKey, useInputMode, useTyping } from '../lib/input'
+import { useFocusedWhere, useInputMode, useTyping } from '../lib/input'
+
+const onRail = (k: string | null) => !!k && (k.startsWith('nav-') || k === 'SIDEBAR')
 import { useSeason } from '../lib/settings'
 import { SeasonIcon } from './SeasonIcon'
 import { Layer } from './Layer'
@@ -72,8 +74,7 @@ export function Sidebar({ sections, everySection, view, onNavigate, profileName,
   // With a mouse, the rail follows the pointer; with a remote/keyboard it follows focus. (Fixes it staying open after you click away.)
   // With a remote or keyboard it follows focus only: a pointer that merely rests over the rail (or a TV that reports a phantom hover) must
   // never hold it open once you've moved off it. With a mouse it follows the pointer.
-  const focusedKey = useFocusedKey()
-  const railFocused = !!focusedKey && (focusedKey.startsWith('nav-') || focusedKey === 'SIDEBAR')   // where the cursor really is, not a cached flag
+  const railFocused = useFocusedWhere(onRail)   // where the cursor really is, not a cached flag
   const open = mode === 'mouse' ? hover : (hasFocusedChild || railFocused) && railFocused && !typing
   useEffect(() => { if (mode === 'key') setHover(false) }, [mode])
   const isLib = (k: string) => view.type === 'library' && view.section.key === k

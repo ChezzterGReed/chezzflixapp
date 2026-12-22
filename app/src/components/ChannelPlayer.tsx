@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Captions, Check, Loader2, RotateCw, TriangleAlert } from 'lucide-react'
+import { Captions, Check, Loader2, Play, RotateCw, TriangleAlert } from 'lucide-react'
 import { useInputMode } from '../lib/input'
 import { askStill, useStillWatching } from '../lib/stillWatching'
 import { Layer } from './Layer'
@@ -18,7 +18,7 @@ import { getTrackPref, pickTracks, saveTrackPref } from '../lib/trackPrefs'
 import { listedInContinue } from '../lib/continueState'
 import { chooseTracks, slotAt, useGuide, type Channel, type Slot } from '../lib/tvguide'
 
-interface Props { server: PlexServer; channels: Channel[]; start: number; /** Closed; `idx` is the channel that was on screen. */ onClose: (idx: number) => void; /** Nobody answered "Are you still watching?" */ onIdle?: (idx: number) => void }
+interface Props { server: PlexServer; channels: Channel[]; start: number; /** Closed; `idx` is the channel that was on screen. */ onClose: (idx: number) => void; /** Nobody answered "Are you still watching?" */ onIdle?: (idx: number) => void; /** Carry on watching this program the normal way, from where it is now (the guide closes first). */ onWatch?: (m: PlexMedia, offsetMs: number) => void }
 
 const RESTORE_KEY = 'chezzflix_guide_restore'
 const REFRESH_MS = 25 * 60_000   // how often the stream is quietly asked for again
@@ -31,7 +31,7 @@ const clock = (t: number) => new Date(t).toLocaleTimeString([], { hour: 'numeric
  * Full-screen live-TV viewing: tunes a channel to whatever is "on" right now (part-way through, like cable) and flips channels with Up / Down.
  * Back returns to the guide. No pausing or seeking, and nothing is reported to Plex: no watch history, no Continue Watching.
  */
-export function ChannelPlayer({ server, channels, start, onClose, onIdle }: Props) {
+export function ChannelPlayer({ server, channels, start, onClose, onIdle, onWatch }: Props) {
   const { settings, update } = useSettings()
   const guide = useGuide()
   const [mode, setMode] = useState<'pending' | 'native' | 'web'>('pending')
@@ -58,7 +58,7 @@ export function ChannelPlayer({ server, channels, start, onClose, onIdle }: Prop
 
   // A stream that drops (the server closed the connection, the network blinked, a transcode was reaped) is rejoined quietly at the live position
   // instead of showing an error: a few tries with growing pauses, and the count starts over once it has played steadily again.
-  const tuneRef = useRef<(i: number, quiet?: boolean) => void>(() => {})
+  const tuneRef = useRef<(i: number, quiet?: boolean, auto?: boolean) => void>(() => {})
   const fails = useRef(0)
   const recovering = useRef(0)
   const warming = useRef(false)   // another channel's picture is being fetched for a moment (silently); the engine's events are not for the screen
@@ -132,6 +132,10 @@ export function ChannelPlayer({ server, channels, start, onClose, onIdle }: Prop
   // The controls pair of arrows (Left / Right or Up / Down, per the Guide setting) brings up the controls (the info banner, with its Audio & subtitles button highlighted, and the volume pill above it); the other pair changes channel.
   const [ctl, setCtl] = useState(false)
   const ctlRef = useRef(false); ctlRef.current = ctl
+  const [ctlSel, setCtlSel] = useState(0)   // which control is lit while they are showing: 0 audio & subtitles, 1 watch normally
+  const ctlSelRef = useRef(0); ctlSelRef.current = ctlSel
+  useEffect(() => { if (!ctl) setCtlSel(0) }, [ctl])
+  const handoff = useRef(false)
   // The info banner (channel, title, episode, and the audio & subtitles button): it goes away 5 seconds after the last button press or mouse move,
   // and takes the audio & subtitles menu with it if that was left open.
   const bannerOn = useRef(true)
@@ -170,15 +174,18 @@ export function ChannelPlayer({ server, channels, start, onClose, onIdle }: Prop
   const loadWatch = useRef(0)   // a load that never answers (a dead connection that doesn't even report an error) is treated as a failure too
   const sidecars = useRef<ReturnType<typeof sidecarSubs>>([])   // the sidecar subtitle files of what's loading
   const quietLoad = useRef(false)   // the next 'loaded' is a refresh of what's already playing: no fade-up, nothing else to redo
-  const tune = useCallback(async (i: number, quiet = false) => {
+  // `auto`: the program simply ended and the next one follows: no "Tuning" cover and no info banner, it just carries on (they come with a channel change or a button press).
+  const autoLoad = useRef(false)
+  const tune = useCallback(async (i: number, quiet = false, auto = false) => {
     if (gone.current) return
     const my = ++seq.current
+    autoLoad.current = auto && !quiet
     clearTimeout(advance.current)
     const ch = channels[i]
     quietLoad.current = quiet
     clearTimeout(loadWatch.current)
     loadWatch.current = window.setTimeout(() => { if (my === seq.current) recover('no response') }, 15_000)
-    if (!quiet) { setStatus('tuning'); flash() }
+    if (!quiet && !auto) { setStatus('tuning'); flash() }
     const now = Date.now()
     const list = slotsRef.current[ch.id]
     // Whatever is on now; if the schedule has a gap (it was being rebuilt, or ran out), the next program, else the last one, rather than an error.
@@ -192,7 +199,7 @@ export function ChannelPlayer({ server, channels, start, onClose, onIdle }: Prop
       setMedia(media)
       const dur = (media.duration ?? s.end - s.start) / 1000
       const offset = Math.max(0, Math.min(Math.max(0, Date.now() - s.start) / 1000, Math.max(0, dur - 8)))
-      advance.current = window.setTimeout(() => { if (my === seq.current) tune(idxRef.current) }, Math.max(1000, s.end - Date.now()))
+      advance.current = window.setTimeout(() => { if (my === seq.current) tune(idxRef.current, false, true) }, Math.max(1000, s.end - Date.now()))
       if (modeRef.current === 'native') {
         const url = directPlayUrl(server, media)
         if (!url) throw new Error('no file')
@@ -271,7 +278,7 @@ export function ChannelPlayer({ server, channels, start, onClose, onIdle }: Prop
     const shown = () => { const a = awaitFrame.current; if (!a) return; clearTimeout(a.timer); awaitFrame.current = null; setStatus('playing') }
     onMpv((p) => {
       if (warming.current) return
-      if (p.name === 'eof-reached' && p.value === true) tune(idxRef.current)
+      if (p.name === 'eof-reached' && p.value === true) tune(idxRef.current, false, true)
       const a = awaitFrame.current
       if (a && p.name === 'time-pos' && typeof p.value === 'number') { if (a.first === null) a.first = p.value; else if (p.value - a.first >= 0.25) shown() }
     }, (e) => {
@@ -279,7 +286,7 @@ export function ChannelPlayer({ server, channels, start, onClose, onIdle }: Prop
       if (e.event === 'loaded') { addSidecars(); clearTimeout(loadWatch.current); if (!nativeOn.current) { nativeOn.current = true; setNativeVideoActive(true) }
         if (isAndroid || quietLoad.current) setStatus('playing')   // (Android reports "loaded" only once the first frame is on screen)
         else { if (awaitFrame.current) clearTimeout(awaitFrame.current.timer); awaitFrame.current = { first: null, timer: window.setTimeout(shown, 4000) } }
-        if (quietLoad.current) { quietLoad.current = false; applyTracks() } else { flash(); applyTracks(); setLoadedTick((n) => n + 1); fadeIn() } }
+        if (quietLoad.current) { quietLoad.current = false; applyTracks() } else { if (!autoLoad.current) flash(); autoLoad.current = false; applyTracks(); setLoadedTick((n) => n + 1); fadeIn() } }
       if ((e.event === 'end' && e.reason === 4) || e.event === 'error') recover(`player ${e.message ?? ''}`.trim())
     }).then((u) => { if (dead) u(); else off = u })
     mpvSet('volume', 100).catch(() => {}); mpvSet('mute', false).catch(() => {})
@@ -362,7 +369,7 @@ export function ChannelPlayer({ server, channels, start, onClose, onIdle }: Prop
     }, 10_000)
     return () => {
       over = true; clearInterval(t); setReported(false)
-      if (!sent) return
+      if (!sent || handoff.current) return
       // Done reporting: end the stream, then put the resume position back to what it was, so it doesn't sit in Continue Watching.
       void (async () => {
         await reportProgress(server, media, 'stopped', last)
@@ -417,6 +424,23 @@ export function ChannelPlayer({ server, channels, start, onClose, onIdle }: Prop
     if (modeRef.current === 'native') { clearInterval(fade.current); mpvSet('volume', 0).catch(() => {}); mpvCmd('stop').catch(() => {}) }
     else { video.current?.pause(); hls.current?.destroy(); hls.current = null }
     setLeaving(true); const at = idxRef.current; setTimeout(() => (idle && onIdle ? onIdle(at) : onClose(at)), 300) }
+  // Carry on watching this program as if it had been started from the library, from the same spot: Back, skip, Plex's own progress and next / previous episode all work as usual.
+  const watchNormally = async () => {
+    const m = mediaRef.current
+    if (!m || !onWatch || leaving) return
+    let pos = NaN
+    if (modeRef.current === 'native') pos = Number(await mpvGet('time-pos').catch(() => null))
+    else pos = video.current?.currentTime ?? NaN
+    if (!isFinite(pos) || pos < 0) pos = Math.max(0, (Date.now() - (slot?.start ?? Date.now())) / 1000)
+    handoff.current = true   // the usual player reports from here: nothing of the guide's own reporting is put back afterwards
+    try { localStorage.removeItem(RESTORE_KEY) } catch { /* nothing saved */ }
+    gone.current = true; seq.current++
+    clearTimeout(loadWatch.current); clearTimeout(recovering.current); clearTimeout(advance.current)
+    if (modeRef.current === 'native') { clearInterval(fade.current); mpvSet('volume', 0).catch(() => {}); mpvCmd('stop').catch(() => {}) }
+    else { video.current?.pause(); hls.current?.destroy(); hls.current = null }
+    setLeaving(true)
+    setTimeout(() => onWatch(m, Math.round(pos * 1000)), 300)
+  }
   const { asking: askingStill, confirm: stillHere } = useStillWatching(status === 'playing' && !leaving)
   // Four hours of watching: leave the channel as Back would, and let the guide ask "Are you still watching?" (Resume tunes back in).
   useEffect(() => {
@@ -431,10 +455,10 @@ export function ChannelPlayer({ server, channels, start, onClose, onIdle }: Prop
   return (
     <Layer player onClose={() => { if (level.note?.kind === 'offer') level.declineOffer(); else if (level.note) level.closeNote(); else if (ctlRef.current) { setCtl(false); setBanner(false) } else close() }} scrim="bg-transparent">
       <div className="absolute inset-0" onMouseMove={(e) => { const t = Date.now(), d = Math.abs(e.clientX - ptr.current.x) + Math.abs(e.clientY - ptr.current.y); ptr.current = { x: e.clientX, y: e.clientY }; if (d > 4 && t - lastMove.current > 500) { lastMove.current = t; flash() } }}>
-        {mode === 'web' && <video ref={video} playsInline className="absolute inset-0 size-full bg-black object-contain" onPlaying={() => { clearTimeout(loadWatch.current); setStatus('playing'); flash() }} onEnded={() => tune(idxRef.current)} onError={() => recover('video')} />}
+        {mode === 'web' && <video ref={video} playsInline className="absolute inset-0 size-full bg-black object-contain" onPlaying={() => { clearTimeout(loadWatch.current); setStatus('playing'); if (!autoLoad.current) flash(); autoLoad.current = false }} onEnded={() => tune(idxRef.current)} onError={() => recover('video')} />}
         {/* Receives the remote: Up / Down (or Left / Right, per the Guide setting) flip channels, OK shows the banner */}
         <Focusable focusKey="channel-surface" title="Channel"
-          onEnter={() => { if (pillRef.current >= 0 && pillIdsRef.current[pillRef.current]) { pillAct(pillIdsRef.current[pillRef.current]); return } if (level.note?.kind === 'offer') { level.acceptOffer(); return } if (banner && status === 'playing' && mode === 'native' && inputMode === 'key') openTracks(); else flash() }}   // OK shows the info; OK again, with it showing, opens audio & subtitles
+          onEnter={() => { if (pillRef.current >= 0 && pillIdsRef.current[pillRef.current]) { pillAct(pillIdsRef.current[pillRef.current]); return } if (level.note?.kind === 'offer') { level.acceptOffer(); return } if (ctlRef.current && ctlSelRef.current === 1 && onWatch) { void watchNormally(); return } if (banner && status === 'playing' && mode === 'native' && inputMode === 'key') openTracks(); else flash() }}   // OK shows the info; OK again, with it showing, opens audio & subtitles
           onArrow={(raw) => {
             // Two of the arrows flip channels and the other two work the controls: which pair is which is a Guide setting (Up / Down by default).
             const vert = settings.guideZap !== 'sides'
@@ -448,7 +472,11 @@ export function ChannelPlayer({ server, channels, start, onClose, onIdle }: Prop
             }
             if (ctlAxis) {
               flash()
-              if (ctlRef.current) { if (toward && ids.length) { setPill(0); level.holdNote() } else if (!toward) setCtl(false) }   // controls up: toward reaches the pill (when one is showing), away puts them away
+              if (ctlRef.current) {
+                if (toward) { if (ctlSelRef.current === 1) setCtlSel(0); else if (ids.length) { setPill(0); level.holdNote() } }
+                else if (ctlSelRef.current === 0 && onWatch && mediaRef.current) setCtlSel(1)
+                else setCtl(false)
+              }   // controls up: toward reaches the pill (when one is showing), away puts them away
               else if (ids.length) { setPill(0); level.holdNote() }   // a volume question is waiting: straight to it
               else setCtl(true)
               return false
@@ -485,7 +513,10 @@ export function ChannelPlayer({ server, channels, start, onClose, onIdle }: Prop
               {slot?.sub && <div className="truncate text-lg text-white/70">{slot.sub}</div>}
             </div>
             {mode === 'native' && status === 'playing' && (
-              <button onClick={openTracks} className={`${banner ? 'pointer-events-auto' : 'pointer-events-none'} flex shrink-0 items-center gap-2 rounded-full px-4 py-2.5 text-sm font-semibold transition ${inputMode === 'key' && ctl ? 'scale-105 bg-white text-black' : 'bg-white/15 hover:bg-white/25'}`}><Captions size={18} />Audio & subtitles{inputMode === 'key' && ctl && <span className="rounded bg-black/10 px-1.5 text-xs font-bold">OK</span>}</button>
+              <button onClick={openTracks} className={`${banner ? 'pointer-events-auto' : 'pointer-events-none'} flex shrink-0 items-center gap-2 rounded-full px-4 py-2.5 text-sm font-semibold transition ${inputMode === 'key' && ctl && ctlSel === 0 ? 'scale-105 bg-white text-black' : 'bg-white/15 hover:bg-white/25'}`}><Captions size={18} />Audio & subtitles{inputMode === 'key' && ctl && ctlSel === 0 && <span className="rounded bg-black/10 px-1.5 text-xs font-bold">OK</span>}</button>
+            )}
+            {onWatch && media && status === 'playing' && (
+              <button onClick={() => void watchNormally()} className={`${banner ? 'pointer-events-auto' : 'pointer-events-none'} flex shrink-0 items-center gap-2 rounded-full px-4 py-2.5 text-sm font-semibold transition ${inputMode === 'key' && ctl && ctlSel === 1 ? 'scale-105 bg-white text-black' : 'bg-white/15 hover:bg-white/25'}`}><Play size={18} fill="currentColor" />Watch normally</button>
             )}
             {slot && <div className="shrink-0 text-right text-sm text-white/70">{clock(slot.start)} – {clock(slot.end)}<div className="text-xs">{Math.max(0, Math.round((slot.end - now) / 60000))} min left</div>{reported && <div className="mt-0.5 text-xs text-accent">● Reported to Plex</div>}</div>}
           </div>
