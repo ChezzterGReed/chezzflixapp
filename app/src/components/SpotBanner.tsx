@@ -24,7 +24,7 @@ export function SpotBanner({ server }: { server: PlexServer }) {
   // The words follow the cursor (once it isn't racing); the picture follows a moment later, and only once it has been fetched.
   const [m, setM] = useState<PlexMedia>()
   useEffect(() => { if (!live) return; if (!isFast()) { setM(live); return } return whenCalm(() => setM(live)) }, [live])
-  const src = m ? imageUrl(server, backdropPath(m) ?? m.art ?? m.thumb, Math.round(BIG_IMAGE.w * 0.75), Math.round(BIG_IMAGE.h * 0.75)) : undefined
+  const src = m ? imageUrl(server, backdropPath(m) ?? m.art ?? m.thumb, BIG_IMAGE.w, BIG_IMAGE.h) : undefined
   // The picture is taller than the banner: the rest of it carries on behind the row you're in.
   const front = useRef<HTMLDivElement>(null), behind = useRef<HTMLDivElement>(null)
   useDissolveArt([front, behind], src, ART_WAIT, on)

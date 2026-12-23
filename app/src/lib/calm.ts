@@ -2,7 +2,7 @@
 // up with the finger, and pictures / the banner catch up once it has been still for half a second.
 const FAST_GAP = 300   // ms between presses that counts as holding / mashing
 const SETTLE = 500     // ms of stillness before it counts as stopped
-let last = 0, fast = false, timer = 0
+let last = 0, streak = 0, fast = false, timer = 0
 const waiting = new Set<() => void>()
 
 /** True while the cursor is being moved quickly. */
@@ -30,9 +30,11 @@ if (typeof window !== 'undefined') {
   window.addEventListener('keydown', (e) => {
     if (!e.key.startsWith('Arrow')) return
     const now = performance.now()
-    if (now - last < FAST_GAP) fast = true
+    // Holding the button (its repeats), or a real run of quick presses. Two quick presses are just two moves, and glide like any other.
+    streak = now - last < FAST_GAP ? streak + 1 : 0
+    fast = e.repeat || streak >= 3
     last = now
     clearTimeout(timer)
-    if (fast) timer = window.setTimeout(() => { fast = false; const run = [...waiting]; waiting.clear(); run.forEach((f) => { try { f() } catch { /* one failing mustn't stop the rest */ } }) }, SETTLE)
+    if (waiting.size || fast) timer = window.setTimeout(() => { fast = false; const run = [...waiting]; waiting.clear(); run.forEach((f) => { try { f() } catch { /* one failing mustn't stop the rest */ } }) }, SETTLE)
   }, true)
 }

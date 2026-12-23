@@ -80,15 +80,17 @@ export function Row({ title, items, server, variant = 'poster', onSelect, themed
   // The latest of everything the cards' handlers need, so the handlers themselves never change.
   const now = { items, entries, count, limit, onSelect, onHoliday, onMore, upKey, downKey, spotlight }
   const live = useRef(now); live.current = now
+  const held = useRef<{ id?: string; top: number }>({ top: 0 })   // the title under the cursor, and where on the page its row was
   const [api] = useState<RowApi>(() => ({
     pick: (n) => { const { items, entries, onSelect, onHoliday, onMore } = live.current; if (entries) { const e = entries[n]; if (e && !e.loading) onHoliday?.(e.action) } else if (items[n]) onSelect(items[n]); else onMore?.() },
     at: (n, el) => {
       const { items, entries, limit, spotlight } = live.current
       last.current = n
+      held.current.id = entries ? undefined : items[n]?.ratingKey
       const section = ref.current as HTMLElement | null
       if (section) section.dataset.last = String(n)
       if (spotlight && !entries && items[n]) setSpot(items[n])
-      if (section && track.current) revealRow(section, track.current, el, spotlight ? spotInset() : 0)
+      if (section && track.current) { held.current.top = section.getBoundingClientRect().top + window.scrollY; revealRow(section, track.current, el, spotlight ? spotInset() : 0) }
       if (n >= limit - 5 && limit < items.length) more()
     },
     // The next card is known, so go straight to it instead of having every card on the page measured to find what's nearest.
@@ -107,6 +109,21 @@ export function Row({ title, items, server, variant = 'poster', onSelect, themed
       if (d === 'down' && downKey && doesFocusableExist(downKey)) { setFocus(downKey); return false }
     },
   }))
+
+  // Home is read again behind your back. If that moves the title you're on along its row, the cursor goes with it; if rows appear above, the page does.
+  useEffect(() => {
+    const n = last.current, id = held.current.id, section = ref.current as HTMLElement | null
+    if (!section || getCurrentFocusKey() !== cardKey(rowId, n)) return
+    if (id && items[n]?.ratingKey !== id) {
+      const to = items.findIndex((m) => m.ratingKey === id)
+      if (to >= 0) { if (to >= limit) setLimit(to + 6); else setFocus(cardKey(rowId, to)); return }
+      held.current.id = items[n]?.ratingKey   // (it left the row altogether: the one now in its place)
+      if (spotlight && items[n]) setSpot(items[n])
+    }
+    const top = section.getBoundingClientRect().top + window.scrollY
+    const card = track.current?.children[n] as HTMLElement | undefined
+    if (Math.abs(top - held.current.top) > 2 && card && track.current) { held.current.top = top; revealRow(section, track.current, card, spotlight ? spotInset() : 0) }
+  })
 
   // The row got shorter while the cursor was on its last card (a title was finished or taken off): step back onto what is now the last one.
   useEffect(() => { if (count > 0 && last.current >= count) { const was = cardKey(rowId, last.current); last.current = count - 1; const s = ref.current as HTMLElement | null; if (s) s.dataset.last = String(count - 1); const k = getCurrentFocusKey(); if (k === was || k === focusKey) setFocus(cardKey(rowId, count - 1)) } }, [count]) // eslint-disable-line react-hooks/exhaustive-deps

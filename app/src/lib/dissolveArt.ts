@@ -23,7 +23,9 @@ const place = () => { const W = window.innerWidth, w = Math.min(window.innerHeig
  */
 function paint(img: HTMLImageElement) {
   const { W: cssW, w, h } = place()
-  const scale = LOW_POWER ? 0.75 : Math.min(window.devicePixelRatio || 1, 1.5)
+  // One canvas pixel per screen pixel. (On Android the page is laid out 1440 wide and then stretched to the screen, so the screen's width is what counts.)
+  const dpr = window.devicePixelRatio || 1
+  const scale = Math.max(1, Math.min(dpr, (window.screen.width * dpr) / cssW, LOW_POWER ? 1.5 : 2))
   const W = Math.round(cssW * scale), H = Math.round(h * scale), aw = Math.round(w * scale), left = W - aw
   const [c, x] = sheet(W, H)
   c.className = 'absolute left-0 top-0 w-full'

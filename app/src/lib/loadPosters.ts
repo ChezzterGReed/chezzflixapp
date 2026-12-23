@@ -1,4 +1,5 @@
 // The loading screen's backdrop: a muted wall of posters from the library as it was last time (there is nothing else to show yet at launch).
+import { POSTER_SIZE } from './perf'
 import { imageUrl, posterPath, type PlexServer } from './plex'
 import type { HomeRow } from './homeData'
 
@@ -15,7 +16,7 @@ export function rememberPosters(server: PlexServer, rows: HomeRow[]) {
         if (!m) continue
         any = true
         const path = posterPath(m)
-        if (path && !seen.has(path)) { seen.add(path); out.push(imageUrl(server, path, 240, 360)) }
+        if (path && !seen.has(path)) { seen.add(path); out.push(imageUrl(server, path, ...POSTER_SIZE)) }
         if (out.length >= 18) break
       }
       if (!any) break

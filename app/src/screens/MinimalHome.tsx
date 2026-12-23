@@ -6,7 +6,7 @@ import { Focusable } from '../components/Focusable'
 import { useItemMenu } from '../lib/itemMenu'
 import { useFocusedKey } from '../lib/input'
 import { scrollTo } from '../lib/scroll'
-import { BIG_IMAGE, LOW_POWER } from '../lib/perf'
+import { BIG_IMAGE, LOW_POWER, POSTER_SIZE } from '../lib/perf'
 import { useSeason, useSettings } from '../lib/settings'
 import { SeasonIcon } from '../components/SeasonIcon'
 import { backdropPath, episodeLabel, formatRuntime, getSectionItems, imageUrl, logoPath, posterPath, progressOf, type PlexMedia, type PlexSection, type PlexServer } from '../lib/plex'
@@ -20,7 +20,7 @@ import { pendingFocus, tabDown } from '../lib/layout'
 
 type MRowData = HomeRow & { recs?: boolean; typeTab?: Tab }
 
-const POSTER = LOW_POWER ? [240, 360] as const : [360, 540] as const
+const POSTER = POSTER_SIZE
 const WIDE = LOW_POWER ? [480, 270] as const : [640, 360] as const
 const ROTATE_MS = 8000
 const IDLE_MS = 2500   // rows read again in the background wait for the remote to be quiet this long before they're swapped in
@@ -236,6 +236,19 @@ export function MinimalHome({ server, sections, anime, tab, hero, rows, rotate, 
   const seen = isFast() && settled ? settled : seenNow
   // The row in view always follows the cursor, even if that card's own focus callback didn't run in time.
   useEffect(() => { const p = parseKey(key); if (p) setAt((a) => (a?.row === p.row && (p.title || a.n === p.n) ? a : { row: p.row, n: p.title ? places.get(p.row) ?? 0 : p.n })) }, [key])
+  // A re-read that moves the title you're on along its row takes the cursor with it (it follows the title, not the position).
+  const under = useRef<{ row: string; id: string } | undefined>(undefined)
+  useEffect(() => { const p = parseKey(key); const r = p && !p.title ? allRef.current.find((x) => x.id === p.row) : undefined; const id = r && !r.holiday ? r.items[p!.n]?.ratingKey : undefined; if (p) under.current = id ? { row: p.row, id } : undefined }, [key])
+  useEffect(() => {
+    const u = under.current, p = parseKey(getCurrentFocusKey())
+    if (!u || !p || p.title || p.row !== u.row) return
+    const r = all.find((x) => x.id === u.row)
+    if (!r || r.holiday || r.items[p.n]?.ratingKey === u.id) return
+    const to = r.items.findIndex((m) => m.ratingKey === u.id)
+    if (to < 0) return
+    const t = setTimeout(() => setFocus(cardKey(u.row, to)), 30)
+    return () => clearTimeout(t)
+  }, [held]) // eslint-disable-line react-hooks/exhaustive-deps
   // If the spot the cursor was on is gone after a re-read (a shorter row, a row that left), it moves to the nearest one.
   useEffect(() => {
     const p = parseKey(lastRow.current)

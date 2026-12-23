@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { LOW_POWER } from '../lib/perf'
+import { LOW_POWER, POSTER_SIZE } from '../lib/perf'
 import { useImgRetry } from '../lib/img'
 import { isFast, whenCalm } from '../lib/calm'
 import { Check, Pin } from 'lucide-react'
@@ -45,7 +45,7 @@ function Progress({ p }: { p: number }) {
 }
 
 // Smaller pictures on weak devices: less to download, decode and hold in memory, and the cards are small on screen anyway.
-const POSTER = LOW_POWER ? [240, 360] as const : [360, 540] as const
+const POSTER = POSTER_SIZE
 const LAND = LOW_POWER ? [480, 270] as const : [640, 360] as const
 
 export const focusRing = LOW_POWER
