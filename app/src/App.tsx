@@ -8,6 +8,7 @@ import {
 import { loadAnime, tabOk } from './lib/homeData'
 import { setBooted, useBooted } from './lib/boot'
 import { useBack } from './lib/back'
+import { warmAvatar } from './lib/avatars'
 import { restoreHeld } from './lib/keepAlive'
 import { forgetLibraryIndex, matchList, missingFromList, seasonalList } from './lib/seasonal'
 import { forgetGuidIndex } from './lib/tmdb'
@@ -104,7 +105,7 @@ function Main({ token, server, allSections, profiles, me, onSwitch, onSignOut }:
   const [details, setDetails] = useState<string[]>([])
   const [layer, setLayer] = useState<'profile' | 'account' | 'settings' | null>(null)
   // The settings, the player and the editor load as separate pieces: fetch them quietly while the loading screen is up, so opening one is instant (otherwise the whole screen blanks while it arrives).
-  useEffect(() => { const t = setTimeout(() => { void import('./components/SettingsModal'); void import('./components/Player'); void import('./components/EditInfo') }, 0); return () => clearTimeout(t) }, [])
+  useEffect(() => { const t = setTimeout(() => { void import('./components/SettingsModal'); void import('./components/Player'); void import('./components/EditInfo'); if (settings.tvGuide) void import('./screens/TVGuide') }, 0); return () => clearTimeout(t) }, [])
   const [playing, setPlaying] = useState<PlexMedia>()
   const streams = useStreamCount(server, !!server.owned)
   const [refreshKey, setRefreshKey] = useState(0)
@@ -146,8 +147,9 @@ function Main({ token, server, allSections, profiles, me, onSwitch, onSignOut }:
 
   // Rail navigation starts fresh; drilling in (browse -> genre -> title) keeps a back stack.
   const spots = useRef<string[]>([])   // where the cursor was on each screen we drilled in from, so Back puts it there again
+  const beforeGuide = useRef<View | null>(null)    // the same for the TV Guide
   const beforeSearch = useRef<View | null>(null)   // the screen you were on before opening Search, so Back from Search returns there
-  const navigate = (v: View) => { if (v.type === 'search' && view.type !== 'search') beforeSearch.current = view; spots.current = []; setView(v); setHistory([]); setDetails([]); window.scrollTo({ top: 0 }) }
+  const navigate = (v: View) => { if (v.type === 'search' && view.type !== 'search') beforeSearch.current = view; if (v.type === 'guide' && view.type !== 'guide') beforeGuide.current = view.type === 'search' ? null : view; spots.current = []; setView(v); setHistory([]); setDetails([]); window.scrollTo({ top: 0 }) }
   const push = (v: View) => { spots.current.push(getCurrentFocusKey() ?? ''); setHistory((h) => [...h, view]); setView(v); setDetails([]); window.scrollTo({ top: 0 }) }
   // A holiday playlist: these episodes in order, so Next goes to the next holiday episode (not the show's next episode).
   const playList = (items: PlexMedia[], from: PlexMedia) => { setQueue(items, true); play(from) }   // (untracked: like the TV Guide, it doesn't change where you are in the show)
@@ -168,7 +170,9 @@ function Main({ token, server, allSections, profiles, me, onSwitch, onSignOut }:
   useBack(() => {
     if (history.length > 0) return back()
     if (view.type === 'search' && !String(getCurrentFocusKey() ?? '').startsWith('nav-')) { navigate(beforeSearch.current ?? { type: 'home' }); return }   // Search: Back returns to whatever you were on before
-    if (view.type === 'guide' || view.type === 'live') { navigate({ type: 'home' }); return }   // the guide has no tabs or menu to step through: Back is Home
+    // The TV Guide: from the channels, up to the buttons along the top (however far down you are); from there, back to where you were.
+    if (view.type === 'guide') { if (getCurrentFocusKey() === 'guide-grid') setFocus('guide-home'); else navigate(beforeGuide.current ?? { type: 'home' }); return }
+    if (view.type === 'live') { navigate({ type: 'home' }); return }
     if (minimal) {
       // Nothing further back: first the cursor goes up to the tabs; from the tabs, Home; from Home's tabs, a question about closing the app.
       const k = getCurrentFocusKey() ?? ''
@@ -387,9 +391,9 @@ function Main({ token, server, allSections, profiles, me, onSwitch, onSignOut }:
           {view.type === 'libraries' && <Libraries server={server} token={token} all={allSections} onOpen={open} onShuffle={shuffle} onScan={scanLibrary}
             onBrowse={(sec, kind) => push({ type: 'browse', kind, tab: sec.type === 'movie' ? 'movie' : 'show', section: sec })}
             onCollection={(c) => push({ type: 'list', title: c.title.replace(/^_+/, ''), subtitle: 'Collection', source: { kind: 'collection', id: c.ratingKey } })} />}
-          {view.type === 'dashboard' && server.owned && <Dashboard server={server} onOpen={open} />}
+          {view.type === 'dashboard' && server.owned && <Suspense fallback={null}><Dashboard server={server} onOpen={open} /></Suspense>}
           {view.type === 'live' && settings.liveUrl && <Suspense fallback={null}><LiveTV onHome={() => navigate({ type: 'home' })} /></Suspense>}
-          {view.type === 'guide' && settings.tvGuide && <TVGuide server={server} sections={sections} scope={me.key} tune={view.tune} onLeave={() => navigate({ type: 'home' })} onWatch={async (m, ms) => { const full = m.versionIndex !== undefined ? m : await resolvePlayable(server, m); if (full) await startNow({ ...full, viewOffset: ms }) }} onOpenInfo={async (slot) => { if (slot.show) { setEpFocus({ show: slot.show, ep: slot.key }); setDetails((d) => (d[d.length - 1] === slot.show ? d : [...d, slot.show!])) } else { try { const m = await getMetadata(server, slot.key); if (m.type === 'episode') { const show = m.grandparentRatingKey ?? m.ratingKey; setEpFocus({ show, season: m.parentRatingKey, ep: m.ratingKey }); setDetails((d) => (d[d.length - 1] === show ? d : [...d, show])) } else open(m) } catch { setDetails((d) => (d[d.length - 1] === slot.key ? d : [...d, slot.key])) } } }} />}
+          {view.type === 'guide' && settings.tvGuide && <Suspense fallback={null}><TVGuide server={server} sections={sections} scope={me.key} tune={view.tune} onLeave={() => navigate({ type: 'home' })} onWatch={async (m, ms) => { const full = m.versionIndex !== undefined ? m : await resolvePlayable(server, m); if (full) await startNow({ ...full, viewOffset: ms }) }} onOpenInfo={async (slot) => { if (slot.show) { setEpFocus({ show: slot.show, ep: slot.key }); setDetails((d) => (d[d.length - 1] === slot.show ? d : [...d, slot.show!])) } else { try { const m = await getMetadata(server, slot.key); if (m.type === 'episode') { const show = m.grandparentRatingKey ?? m.ratingKey; setEpFocus({ show, season: m.parentRatingKey, ep: m.ratingKey }); setDetails((d) => (d[d.length - 1] === show ? d : [...d, show])) } else open(m) } catch { setDetails((d) => (d[d.length - 1] === slot.key ? d : [...d, slot.key])) } } }} /></Suspense>}
           {view.type === 'watchlist' && <Watchlist server={server} token={token} sections={allSections} onOpen={open} />}
           {view.type === 'search' && <Search server={server} token={token} sections={allSections} profileKey={me.key} onOpen={open} onActor={openActor}
             onCollection={(c) => push({ type: 'list', title: c.title, subtitle: 'Collection', source: { kind: 'collection', id: c.ratingKey } })}
@@ -504,6 +508,8 @@ function Session({ token, onToken, onSignOut }: { token: string; onToken: (t: st
     }
   }, [token])
   useEffect(() => { connect() }, [connect])
+  // Everyone's profile picture is fetched as soon as it is known who there is, so the profile list never has to wait for them.
+  useEffect(() => { for (const p of profiles) warmAvatar(p.thumb); warmAvatar(me?.thumb) }, [profiles, me?.thumb])
 
   // Moved to a different network (home -> away)? Re-pick the best route to the server: local, then direct remote, then relay.
   useEffect(() => {

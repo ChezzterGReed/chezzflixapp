@@ -356,11 +356,11 @@ export function MinimalHome({ server, sections, anime, tab, hero, rows, rotate, 
             {heroMode && m.newSeason && <div className="mb-3 inline-flex rounded-full bg-accent px-3.5 py-1 text-sm font-extrabold uppercase tracking-[0.04em] text-white">New Season</div>}
             {heroMode && m.holidaySlide && <div className="mb-3 inline-flex rounded-full bg-accent px-3.5 py-1 text-sm font-extrabold uppercase tracking-[0.04em] text-white [text-shadow:0_1px_2px_rgba(0,0,0,.4)]">{m.holidaySlide.label}</div>}
             {logo
-              ? <img src={imageUrl(server, logo, 800, 300)} alt={title} className="mb-4 max-h-32 max-w-[26rem] object-contain object-left drop-shadow-2xl" />
+              ? <img src={imageUrl(server, logo, 800, 300)} alt={title} className={`mb-4 object-contain drop-shadow-2xl ${heroMode && (m.newSeason || m.holidaySlide) ? 'max-h-32 max-w-[26rem] object-left' : 'h-32 w-[26rem] object-left-bottom'}`} />
               : <h1 className={`mb-3 text-balance font-extrabold leading-[1.02] tracking-[-0.03em] drop-shadow-2xl ${long ? 'text-[clamp(2rem,3.6vw,3.4rem)]' : 'text-[clamp(2.4rem,4.6vw,4.4rem)]'}`}>{title}</h1>}
             {isEp && <div className="mb-1.5 text-lg font-semibold text-white/90">{m.title}</div>}
             <Meta m={m} />
-            {settings.showInfo && m.summary && <p className="clamp-2 mt-3 max-w-[36rem] text-base leading-relaxed text-white/75">{m.summary}</p>}
+            {settings.showInfo && <p className="clamp-2 mt-3 min-h-[3.25em] max-w-[36rem] text-base leading-relaxed text-white/75">{m.summary}</p>}
            </div>
             {heroMode && (
               <div className="mt-6 flex items-center gap-3">

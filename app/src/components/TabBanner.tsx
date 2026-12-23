@@ -1,103 +1,53 @@
 import { useEffect, useState } from 'react'
-import { ArrowRight, Clapperboard, Info, Play, Sparkles, Tv, Wand2 } from 'lucide-react'
-import { setFocus } from '@noriginmedia/norigin-spatial-navigation'
-import { Focusable } from './Focusable'
-import { Meta, playLabel } from './Hero'
-import { useFocusedWhere } from '../lib/input'
-import { onHomeCard } from '../lib/spot'
+import { Clapperboard, Sparkles, TrendingUp, Tv, Wand2 } from 'lucide-react'
+import { Hero, HeroSkeleton } from './Hero'
 import { tabStats, type AnimeInfo, type Tab, type TabStat } from '../lib/homeData'
-import { backdropPath, imageUrl, type PlexMedia, type PlexSection, type PlexServer } from '../lib/plex'
+import type { PlexMedia, PlexSection, PlexServer } from '../lib/plex'
 
-type Look = { eyebrow: string; title: string; tagline: string; icon: React.ReactNode; wash: string; glow: string; chip: string }
-const LOOKS: Partial<Record<Tab, Look>> = {
-  foryou: { eyebrow: 'Made for you', title: 'Picked for you', tagline: 'Matched to what you actually watch.', icon: <Wand2 size={15} />, wash: 'from-violet-500/35 via-[#15111f] to-bg', glow: 'rgba(167,139,250,.22)', chip: 'bg-violet-400/20 text-violet-100 ring-violet-300/30' },
-  movie: { eyebrow: 'Movie night', title: 'Movies', tagline: 'Something to press play on tonight.', icon: <Clapperboard size={15} />, wash: 'from-amber-500/30 via-[#1a130d] to-bg', glow: 'rgba(251,191,36,.20)', chip: 'bg-amber-400/20 text-amber-100 ring-amber-300/30' },
-  show: { eyebrow: 'Binge-worthy', title: 'Shows', tagline: 'Pick up a series, or start a new one.', icon: <Tv size={15} />, wash: 'from-sky-500/30 via-[#0e1520] to-bg', glow: 'rgba(56,189,248,.20)', chip: 'bg-sky-400/20 text-sky-100 ring-sky-300/30' },
-  anime: { eyebrow: 'Anime', title: 'Anime', tagline: 'Series and films from your anime shelves.', icon: <Sparkles size={15} />, wash: 'from-fuchsia-500/35 via-[#1b0f1d] to-bg', glow: 'rgba(232,121,249,.22)', chip: 'bg-fuchsia-400/20 text-fuchsia-100 ring-fuchsia-300/30' },
+const LOOKS: Partial<Record<Tab, { title: string; icon: React.ReactNode }>> = {
+  foryou: { title: 'Picked for you', icon: <Wand2 size={17} /> },
+  trending: { title: 'Trending this week', icon: <TrendingUp size={17} /> },
+  movie: { title: 'Movies', icon: <Clapperboard size={17} /> },
+  show: { title: 'Shows', icon: <Tv size={17} /> },
+  anime: { title: 'Anime', icon: <Sparkles size={17} /> },
 }
 export const hasTabBanner = (t: Tab) => !!LOOKS[t]
-
 const MAX_PICKS = 10
-const ROTATE_MS = 8000
-const pill = 'flex h-11 items-center gap-2 whitespace-nowrap rounded-full px-5 text-md font-bold transition-all duration-200'
 
-/** The banner for the For You, Movies, Shows and Anime tabs: each has its own colour, a few numbers about your library, and a spotlight pick (instead of Home's rotating hero). */
-export function TabBanner({ tab, server, visible, anime, picks: all, rotate, topGenres, count, profileName, tabKey, onPlay, onInfo }: {
-  tab: Tab; server: PlexServer; visible: PlexSection[]; anime?: AnimeInfo; /** The spotlight candidates (the hero list); empty when the hero is off. */ picks: PlexMedia[]; /** Move on to the next pick by itself (the same setting as the Home hero). */ rotate: boolean
-  /** For You: titles recommended / the genres they lean towards. */ topGenres: string[]; count: number; profileName: string; tabKey: string; onPlay: (m: PlexMedia) => void; onInfo: (m: PlexMedia) => void
+/** The top of the For You, Trending, Movies, Shows and Anime tabs: the same banner as Home, with a line saying which page this is and a little about it. */
+export function TabBanner({ tab, server, visible, anime, picks, hero, rotate, topGenres, count, profileName, tabKey, note, onPlay, onInfo }: {
+  tab: Tab; server: PlexServer; visible: PlexSection[]; anime?: AnimeInfo; /** The banner's titles; not there yet while they are being picked. */ picks?: PlexMedia[]; /** The banner is switched on in Settings. */ hero: boolean; rotate: boolean
+  /** For You: the genres the picks lean towards. */ topGenres: string[]; /** For You and Trending: how many titles the page has. */ count: number; profileName: string; tabKey: string
+  /** Something about the title on show ("#3 in movies"). */ note?: (m: PlexMedia) => string | undefined; onPlay: (m: PlexMedia) => void; onInfo: (m: PlexMedia) => void
 }) {
   const look = LOOKS[tab]!
   const [stats, setStats] = useState<TabStat[]>([])
-  const picks = all.slice(0, MAX_PICKS)
-  const [i, setI] = useState(0)
-  const [hover, setHover] = useState(false)
-  const below = useFocusedWhere(onHomeCard)
-  // Moves through the picks on its own, like the Home hero (it waits while the pointer rests on the card).
-  useEffect(() => {
-    if (!rotate || hover || below || picks.length < 2 || document.documentElement.dataset.nativeVideo) return
-    const t = setTimeout(() => setI((x) => (x + 1) % picks.length), ROTATE_MS)
-    return () => clearTimeout(t)
-  }, [i, rotate, hover, below, picks.length])
+  const counted = tab !== 'foryou' && tab !== 'trending'
   useEffect(() => {
     let alive = true
     setStats([])
-    tabStats(server, visible, tab, anime).then((s) => alive && setStats(s)).catch(() => {})
+    if (counted) tabStats(server, visible, tab, anime).then((s) => alive && setStats(s)).catch(() => {})
     return () => { alive = false }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [server, tab, visible.map((s) => s.key).join(','), anime])
-  const m = picks.length ? picks[i % picks.length] : undefined
-  const up = (d: string) => { if (d === 'up') { setFocus(tabKey); return false } }
   const title = tab === 'foryou' && profileName ? `Picked for ${profileName}` : look.title
-  const shown = tab === 'foryou' ? (count > 0 ? [{ label: 'titles lined up', value: count }] : []) : stats.filter((s) => s.value > 0)
+  const facts = tab === 'foryou' ? topGenres.slice(0, 3) : tab === 'trending' ? (count > 0 ? [`${count} on your server`] : []) : stats.filter((s) => s.value > 0).map((s) => `${s.value.toLocaleString()} ${s.label}`)
 
-  return (
-    <div className="relative isolate overflow-hidden pb-10 pt-36">
-      <div className={`absolute inset-0 -z-10 bg-linear-to-br ${look.wash}`} />
-      <div className="absolute inset-0 -z-10" style={{ background: `radial-gradient(ellipse at 85% 25%, ${look.glow}, transparent 55%)` }} />
-      <div className="banner-sheen absolute inset-y-0 -z-10 w-1/3 bg-linear-to-r from-transparent via-white/8 to-transparent" />
-      <div className="absolute inset-x-0 bottom-0 -z-10 h-24 bg-linear-to-t from-bg to-transparent" />
-
-      <div className="relative flex items-end justify-between gap-8 px-[var(--gutter)]">
-        <div className="fade-up max-w-xl min-w-0">
-          <h1 className="font-display text-[clamp(2.8rem,5.2vw,4.8rem)] uppercase leading-none tracking-[0.01em]">{title}</h1>
-          <div className="mt-4 h-[3px] w-20 rounded-full bg-accent" />
-          <p className="mt-4 text-base text-white/75">{look.tagline}</p>
-          <div className="mt-4 flex flex-wrap gap-2">
-            {shown.map((s) => <span key={s.label} className={`rounded-full px-3.5 py-1.5 text-sm font-semibold ring-1 ${look.chip}`}><b className="font-extrabold tabular-nums">{s.value.toLocaleString()}</b> {s.label}</span>)}
-            {tab === 'foryou' && topGenres.slice(0, 3).map((g) => <span key={g} className="rounded-full bg-white/10 px-3.5 py-1.5 text-sm font-semibold text-white/80 ring-1 ring-white/15">{g}</span>)}
-          </div>
-        </div>
-
-        {m && (
-          <div key={m.ratingKey} onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)} className="fade-up hidden w-[min(28rem,40vw)] shrink-0 md:block">
-            <div className="relative aspect-video overflow-hidden rounded-2xl bg-surface shadow-[0_24px_60px_-12px_rgba(0,0,0,.85)] ring-1 ring-white/15">
-              <img src={imageUrl(server, backdropPath(m), 960, 540)} alt="" draggable={false} className="absolute inset-0 size-full object-cover" />
-              <div className="absolute inset-0 bg-linear-to-t from-black/90 via-black/25 to-transparent" />
-              <div className="absolute left-4 top-3 rounded-full bg-black/55 px-3 py-1 text-xs font-bold uppercase tracking-[0.06em] text-white/85">{m.newSeason ? 'New season' : tab === 'foryou' ? 'Top match' : 'Spotlight'}</div>
-              <div className="absolute inset-x-4 bottom-6">
-                <div className="truncate text-xl font-extrabold">{m.title}</div>
-                <Meta m={m} />
-              </div>
-            </div>
-            <div className="mt-3 flex items-center gap-2.5">
-              <Focusable focusKey="hero-play" onEnter={() => onPlay(m)} onArrow={up} title="Play" leftToRail>
-                <div className={`${pill} prim group-data-[hl=true]/f:scale-105`}><Play size={18} fill="currentColor" />{playLabel(m)}</div>
-              </Focusable>
-              <Focusable focusKey="hero-info" onEnter={() => onInfo(m)} onArrow={up} title="More info">
-                <div className={`${pill} bg-white/15 group-hover/f:bg-white/25 group-data-[hl=true]/f:scale-105 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black`}><Info size={18} />Info</div>
-              </Focusable>
-              {picks.length > 1 && (
-                <>
-                <Focusable focusKey="hero-another" onEnter={() => setI((x) => (x + 1) % picks.length)} onArrow={up} title="Next pick">
-                  <div className="grid size-11 place-items-center rounded-full bg-white/15 transition-all duration-200 group-hover/f:bg-white/25 group-data-[hl=true]/f:scale-105 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black"><ArrowRight size={19} /></div>
-                </Focusable>
-                <span className="ml-1 text-sm font-semibold tabular-nums text-white/70">{(i % picks.length) + 1} / {picks.length}</span>
-                </>
-              )}
-            </div>
-          </div>
-        )}
+  const line = (m?: PlexMedia) => {
+    const extra = m && note?.(m)
+    return (
+      <div className="flex items-center gap-x-3 whitespace-nowrap text-md font-semibold text-white/80">
+        <span className="flex items-center gap-2 font-extrabold text-white"><span className="text-accent">{look.icon}</span>{title}</span>
+        {(extra ? [extra] : facts).map((f) => <span key={f} className="flex items-center gap-3"><i className="size-1 rounded-full bg-white/50" />{f}</span>)}
       </div>
+    )
+  }
+  if (hero && !picks) return <HeroSkeleton short />
+  if (hero && picks?.length) return <Hero heading={line} items={picks.slice(0, MAX_PICKS)} server={server} rotate={rotate} tabKey={tabKey} onPlay={onPlay} onInfo={onInfo} />
+  return (
+    <div className="px-[var(--gutter)] pb-8 pt-28">
+      <h1 className="text-[2.4rem] font-extrabold leading-tight tracking-[-0.03em]">{title}</h1>
+      {facts.length > 0 && <p className="mt-1 text-md text-white/75">{facts.join(' · ')}</p>}
     </div>
   )
 }

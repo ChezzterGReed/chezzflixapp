@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { useGridNav } from '../lib/gridNav'
+import { useGridWindow } from '../lib/gridWindow'
+import { getCurrentFocusKey } from '@noriginmedia/norigin-spatial-navigation'
 import { ArrowDown, ArrowUp, BookmarkMinus, Check, CheckSquare, ChevronDown, Info, Plus, Tags } from 'lucide-react'
-import { setFocus } from '@noriginmedia/norigin-spatial-navigation'
+import { doesFocusableExist, setFocus } from '@noriginmedia/norigin-spatial-navigation'
 import { Focusable } from '../components/Focusable'
 import { Layer } from '../components/Layer'
 import { CheckMark, SelectionBar } from '../components/SelectionBar'
@@ -33,9 +35,9 @@ function MenuItem({ icon, label, onEnter, danger }: { icon: React.ReactNode; lab
 
 
 /** A Watchlist title that isn't in the library. */
-function RemoteCard({ item, extra, onEnter, onLongPress, selecting, checked }: { extra?: string; item: WatchItem; onEnter: () => void; onLongPress?: () => void; selecting?: boolean; checked?: boolean }) {
+function RemoteCard({ item, extra, focusKey, onFocus, onEnter, onLongPress, selecting, checked }: { extra?: string; focusKey?: string; onFocus?: () => void; item: WatchItem; onEnter: () => void; onLongPress?: () => void; selecting?: boolean; checked?: boolean }) {
   return (
-    <Focusable onEnter={onEnter} onLongPress={onLongPress ?? onEnter} onFocus={(el) => reveal(el)} title={`${item.title} — not in your library`} className="w-full shrink-0">
+    <Focusable onEnter={onEnter} onLongPress={onLongPress ?? onEnter} focusKey={focusKey} onFocus={(el) => { onFocus?.(); reveal(el) }} title={`${item.title} — not in your library`} className="w-full shrink-0">
       <div className={`relative aspect-[2/3] overflow-hidden rounded-xl bg-surface ${focusRing} ${selecting && checked ? 'ring-4 ring-accent' : ''}`}>
         {selecting && <CheckMark checked={!!checked} />}
         {item.poster
@@ -53,6 +55,11 @@ function RemoteCard({ item, extra, onEnter, onLongPress, selecting, checked }: {
   )
 }
 
+// What the page last showed, so coming back to it is instant (it is still read again behind that).
+let last: { token: string; uri: string; items: WatchItem[]; local: Map<string, PlexMedia>; at: number } | undefined
+const sameList = (a: WatchItem[] | undefined, b: WatchItem[]) => !!a && a.length === b.length && a.every((x, n) => x.key === b[n].key)
+const SHOW_ANYWAY = 8000   // ms to wait for the library before showing the list without it
+
 interface Props { server: PlexServer; token: string; sections: PlexSection[]; onOpen: (m: PlexMedia) => void }
 
 /** Your Plex Watchlist: titles you saved on Plex. Ones in your library open directly; others can be requested. Hold OK on a title to remove it. */
@@ -60,13 +67,14 @@ export function Watchlist({ server, token, sections, onOpen }: Props) {
   const { settings } = useSettings()
   const minimal = useMinimal()
   const canRequest = settings.requests && !!settings.tmdbKey && !!settings.overseerrUrl
-  const [items, setItems] = useState<WatchItem[]>()
-  const [local, setLocal] = useState<Map<string, PlexMedia>>(new Map())
+  const [kept] = useState(() => (last && last.token === token && last.uri === server.uri ? last : undefined))
+  const [items, setItems] = useState<WatchItem[] | undefined>(kept?.items)
+  const [local, setLocal] = useState<Map<string, PlexMedia>>(kept?.local ?? new Map())
   const [error, setError] = useState(false)
   const [menu, setMenu] = useState<WatchItem>()
   const [confirm, setConfirm] = useState<WatchItem[]>()
   const [tab, setTab] = useState<'all' | 'movie' | 'show'>('all')
-  const [matched, setMatched] = useState(false)   // the list has been compared with the library (sorting and genres wait for that)
+  const [matched, setMatched] = useState(!!kept)   // the list has been compared with the library (nothing is drawn before that, so no card is ever drawn twice)
   const [sort, setSort] = useState<SortKey>('added')
   const [dir, setDir] = useState<1 | -1>(1)
   const [genre, setGenre] = useState<string>()
@@ -79,12 +87,20 @@ export function Watchlist({ server, token, sections, onOpen }: Props) {
 
   useEffect(() => {
     let alive = true
-    setMatched(false)
+    const before = last && last.token === token && last.uri === server.uri ? last : undefined
+    if (!before) setMatched(false)
     getWatchlist(token, true).then(async (list) => {
       if (!alive) return
-      setItems(list)
-      const m = await matchLibrary(server, sections, list).catch(() => new Map<string, PlexMedia>())
-      if (alive) { setLocal(m); setMatched(true) }
+      if (before && sameList(before.items, list) && Date.now() - before.at < 10 * 60_000) return   // nothing changed since last time
+      if (!before) setItems(list)
+      const late = before ? 0 : window.setTimeout(() => { if (alive) setMatched(true) }, SHOW_ANYWAY)
+      const m = await matchLibrary(server, sections, list, true).catch(() => before?.local ?? new Map<string, PlexMedia>())
+      clearTimeout(late)
+      if (!alive) return
+      last = { token, uri: server.uri, items: list, local: m, at: Date.now() }
+      const k = getCurrentFocusKey()
+      setItems(list); setLocal(m); setMatched(true)
+      if (k?.startsWith('wl-t-')) setTimeout(() => { if (doesFocusableExist(k)) setFocus(k) }, 60)   // (a title that turned out to be in the library gets a new card: the cursor stays on it)
     }).catch(() => alive && (setError(true), setItems([])))
     return () => { alive = false }
   }, [server, token, sections])
@@ -93,6 +109,7 @@ export function Watchlist({ server, token, sections, onOpen }: Props) {
     setConfirm(undefined); setSelecting(false); setPicked(new Set())
     const keys = new Set(gone.map((x) => x.key))
     setItems((l) => l?.filter((x) => !keys.has(x.key)))
+    if (last) last = { ...last, items: last.items.filter((x) => !keys.has(x.key)) }
     await Promise.all(gone.map((i) => setOnWatchlist(token, i, false).catch(() => {})))
   }
   const togglePick = (k: string) => setPicked((p) => { const n = new Set(p); if (n.has(k)) n.delete(k); else n.add(k); return n })
@@ -130,6 +147,9 @@ export function Watchlist({ server, token, sections, onOpen }: Props) {
     }
     return rows.sort((a, b) => dir * cmp[sort](a, b) || a.pos - b.pos).map((x) => x.i)
   })()
+  const grid = useGridWindow(matched ? shown.length : 0)
+  useEffect(() => { grid.reset() }, [sort, dir, activeGenre, tab]) // eslint-disable-line react-hooks/exhaustive-deps
+  const barEnd = activeGenre ? 'wl-clear' : 'wl-genre'   // the last button of the sort bar
   const pickSort = (id: SortKey) => { if (id === sort) setDir((d) => (d === 1 ? -1 : 1)); else { setSort(id); setDir(1) } }
 
   const onList = menu ? local.get(menu.key) : undefined
@@ -142,7 +162,8 @@ export function Watchlist({ server, token, sections, onOpen }: Props) {
         </div>
         <div className="flex gap-2">
           {([['all', 'All'], ['movie', 'Movies'], ['show', 'TV Shows']] as const).map(([id, label], n) => (
-            <Focusable key={id} focusKey={`wl-tab-${id}`} onEnter={() => setTab(id)} title={label} leftToRail={n === 0}>
+            <Focusable key={id} focusKey={`wl-tab-${id}`} onEnter={() => setTab(id)} title={label} leftToRail={n === 0 && !doesFocusableExist(barEnd)}
+              onArrow={(d) => { if (n === 0 && d === 'left' && doesFocusableExist(barEnd)) { setFocus(barEnd); return false } if (n === 2 && d === 'right') return false }}>
               <div className={`rounded-full px-4 py-1.5 text-sm font-semibold transition-colors group-hover/f:bg-white/20 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black ${tab === id ? 'bg-accent text-black' : 'bg-white/10 text-white/70'}`}>{label}</div>
             </Focusable>
           ))}
@@ -158,19 +179,19 @@ export function Watchlist({ server, token, sections, onOpen }: Props) {
             </Focusable>
           ))}
           <span className="mx-1 h-5 w-px bg-white/15" />
-          <Focusable focusKey="wl-genre" onEnter={() => setGenreMenu(true)} title="Filter by genre">
+          <Focusable focusKey="wl-genre" onEnter={() => setGenreMenu(true)} title="Filter by genre" onArrow={(d) => { if (d === 'right' && !activeGenre) { setFocus('wl-tab-all'); return false } }}>
             <div className={`flex items-center gap-2 whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition-colors group-hover/f:bg-white/20 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black ${activeGenre ? 'bg-accent text-black' : 'bg-white/10 text-white/70'}`}><Tags size={15} />{activeGenre ?? 'Genre'}<ChevronDown size={14} /></div>
           </Focusable>
-          {activeGenre && <Focusable onEnter={() => setGenre(undefined)} title="Clear the genre filter"><div className="rounded-full bg-white/10 px-3.5 py-2 text-sm font-semibold text-white/70 transition-colors group-hover/f:bg-white/20 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black">Clear</div></Focusable>}
+          {activeGenre && <Focusable focusKey="wl-clear" onEnter={() => { setGenre(undefined); setFocus('wl-genre') }} title="Clear the genre filter" onArrow={(d) => { if (d === 'right') { setFocus('wl-tab-all'); return false } }}><div className="rounded-full bg-white/10 px-3.5 py-2 text-sm font-semibold text-white/70 transition-colors group-hover/f:bg-white/20 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black">Clear</div></Focusable>}
         </div>
       )}
-      <div className="grid gap-x-4 gap-y-8 [grid-template-columns:repeat(auto-fill,minmax(var(--card-w),1fr))]">
-        {!items ? Array.from({ length: 12 }, (_, i) => <div key={i} className="skeleton aspect-[2/3] rounded-xl" />)
-          : shown.map((i) => {
-            const m = local.get(i.key)
+      <div ref={grid.ref} style={grid.style} className="grid gap-x-4 gap-y-8 [grid-template-columns:repeat(auto-fill,minmax(var(--card-w),1fr))]">
+        {!items || !matched ? Array.from({ length: 12 }, (_, i) => <div key={i} className="skeleton aspect-[2/3] rounded-xl" />)
+          : shown.slice(grid.from, grid.to).map((i, n) => {
+            const m = local.get(i.key), fk = `wl-t-${i.key}`, at = grid.from + n
             return <div key={i.key} data-grid-cell className="[--card-w:100%]">
-              {m ? <PosterCard m={m} server={server} extra={runtimeText(i)} selecting={selecting} checked={picked.has(i.key)} onEnter={() => (selecting ? togglePick(i.key) : onOpen(m))} onLongPress={() => (selecting ? togglePick(i.key) : setMenu(i))} onFocus={(el) => reveal(el)} />
-                  : <RemoteCard item={i} extra={runtimeText(i)} selecting={selecting} checked={picked.has(i.key)} onEnter={() => (selecting ? togglePick(i.key) : setMenu(i))} onLongPress={() => (selecting ? togglePick(i.key) : setMenu(i))} />}
+              {m ? <PosterCard focusKey={fk} m={m} server={server} extra={runtimeText(i)} selecting={selecting} checked={picked.has(i.key)} onEnter={() => (selecting ? togglePick(i.key) : onOpen(m))} onLongPress={() => (selecting ? togglePick(i.key) : setMenu(i))} onFocus={(el) => { grid.onCursor(at); reveal(el) }} />
+                  : <RemoteCard focusKey={fk} onFocus={() => grid.onCursor(at)} item={i} extra={runtimeText(i)} selecting={selecting} checked={picked.has(i.key)} onEnter={() => (selecting ? togglePick(i.key) : setMenu(i))} onLongPress={() => (selecting ? togglePick(i.key) : setMenu(i))} />}
             </div>
           })}
       </div>

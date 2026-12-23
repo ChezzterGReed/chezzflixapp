@@ -9,7 +9,7 @@ import { Focusable } from '../components/Focusable'
 import { Layer } from '../components/Layer'
 import { getMetadata, getWatchedItems, imageUrl, type PlexMedia, type PlexSection, type PlexServer } from '../lib/plex'
 import { reveal } from '../lib/scroll'
-import { noteMove } from '../lib/input'
+import { noteMove, useFocusedWhere } from '../lib/input'
 import { useSettings, useSeason, useTheme } from '../lib/settings'
 import { hexA, seasonalChannels } from '../lib/seasonal'
 import { SeasonIcon } from '../components/SeasonIcon'
@@ -119,6 +119,8 @@ export function TVGuide({ server, sections, scope, tune, onLeave, onOpenInfo, on
   const rowSlots = (row: number): Slot[] => (channels[row] ? guide.slots[channels[row].id] ?? [] : [])
   const cur = slotAt(rowSlots(sel.row), sel.t) ?? rowSlots(sel.row).find((s) => s.end > sel.t)
   const aired = (s: Slot) => s.end > origin
+
+  const away = useFocusedWhere((k) => !!k && k !== 'guide-grid' && /^(guide-|nav-)/.test(k))   // the cursor is up on the buttons (or in the side menu): the program it left is only marked, not lit
 
   // ----- grid navigation (one focus target; the cursor is ours) -----
   const axis = useRef<'h' | 'v'>('h')   // which way the cursor last moved: going up or down never slides the timeline sideways
@@ -264,9 +266,10 @@ export function TVGuide({ server, sections, scope, tune, onLeave, onOpenInfo, on
           <div className="min-w-0 flex-1 py-1">
             {cur ? <>
               <div className="truncate text-[1.45rem] font-extrabold leading-tight">{cur.title}</div>
-              {cur.sub && <div className="truncate text-white/70">{cur.sub}</div>}
-              <p className="clamp-2 mt-1.5 text-sm leading-snug text-white/75">{summary}</p>
-              <div className="mt-2 text-sm font-semibold text-white/70">
+              {/* Every line keeps its place whether or not there is anything in it yet, so the panel (and the grid under it) never changes height. */}
+              <div className="h-[1.5em] truncate leading-normal text-white/70">{cur.sub}</div>
+              <p className="clamp-2 mt-1.5 h-[2.75em] text-sm leading-snug text-white/75">{summary}</p>
+              <div className="mt-2 truncate text-sm font-semibold text-white/70">
                 {clock(cur.start)} – {clock(cur.end)} · {cur.start <= now && now < cur.end ? <span className="text-accent">On now · {until(cur.end - now)} left</span> : cur.start > now ? `Starts in ${until(cur.start - now)}` : 'Aired'}
               </div>
             </> : <div className="text-white/70">Nothing scheduled.</div>}
@@ -293,20 +296,20 @@ export function TVGuide({ server, sections, scope, tune, onLeave, onOpenInfo, on
                   return (
                     <div key={ch.id} className="relative flex border-b border-white/[0.07]" style={{ height: ROW_H, width: CH_W + span }}>
                       <div onPointerDown={() => { selRef.current = { row, t: selRef.current.t }; setSel(selRef.current); setChan(true) }} onContextMenu={() => { selRef.current = { row, t: selRef.current.t }; setChan(true) }}
-                        className={`sticky left-0 z-[6] flex shrink-0 items-center gap-3 px-4 transition-colors ${sel.row === row && chan ? 'bg-white text-black group-data-[hl=true]/f:shadow-[inset_0_0_0_3px_var(--accent)]' : sel.row === row ? 'bg-[#26262f]' : 'bg-[#16161d]'}`} style={{ width: CH_W, boxShadow: ch.accent ? `inset 3px 0 0 ${ch.accent}` : undefined }}>
-                        {ch.seasonal ? <SeasonIcon size={26} /> : <span className={`text-xl font-extrabold tabular-nums ${sel.row === row && chan ? 'text-black' : 'text-white/90'}`}>{ch.number}</span>}
-                        <span className="min-w-0 flex-1 text-sm font-semibold leading-tight" style={{ color: ch.accent }}><span className={ch.accent ? '' : sel.row === row && chan ? 'text-black' : 'text-white/75'}>{ch.name}</span></span>
+                        className={`sticky left-0 z-[6] flex shrink-0 items-center gap-3 px-4 transition-colors ${sel.row === row && chan && !away ? 'bg-white text-black' : sel.row === row ? 'bg-[#26262f]' : 'bg-[#16161d]'}`} style={{ width: CH_W, boxShadow: ch.accent ? `inset 3px 0 0 ${ch.accent}` : undefined }}>
+                        {ch.seasonal ? <SeasonIcon size={26} /> : <span className={`text-xl font-extrabold tabular-nums ${sel.row === row && chan && !away ? 'text-black' : 'text-white/90'}`}>{ch.number}</span>}
+                        <span className="min-w-0 flex-1 text-sm font-semibold leading-tight" style={{ color: ch.accent }}><span className={ch.accent ? '' : sel.row === row && chan && !away ? 'text-black' : 'text-white/75'}>{ch.name}</span></span>
                       </div>
                       <div className="relative" style={{ width: span }}>
                         {slots.length === 0 && <div className="absolute inset-y-0 left-4 flex items-center text-sm text-white/65">Nothing to schedule: this channel has no playable content.</div>}
                         {slots.map((s) => {
                           const left = Math.max(0, ((s.start - origin) / MIN) * PPM)
                           const right = Math.min(span, ((s.end - origin) / MIN) * PPM)
-                          const on = !chan && sel.row === row && cur?.start === s.start
+                          const here = !chan && sel.row === row && cur?.start === s.start, on = here && !away
                           return (
                             <div key={s.start} id={`cell-${row}-${s.start}`} onPointerDown={() => { selRef.current = { row, t: s.start + 1 }; setSel(selRef.current); setChan(false) }} onContextMenu={() => { selRef.current = { row, t: s.start + 1 }; setSel(selRef.current); setChan(false) }}
-                              className={`absolute inset-y-[3px] rounded-lg py-1.5 ring-1 transition-colors ${on ? 'bg-white text-black ring-white' : ch.accent ? '' : 'bg-white/[0.07] ring-white/10'}`}
-                              style={{ left: left + 2, width: Math.max(8, right - left - 4), background: !on && ch.accent ? hexA(ch.accent, 0.16) : undefined, ...(!on && ch.accent ? { ['--tw-ring-color' as string]: hexA(ch.accent, 0.4) } : {}) }}>
+                              className={`absolute inset-y-[3px] rounded-lg py-1.5 ring-1 transition-colors ${on ? 'bg-white text-black ring-white' : here ? 'bg-white/20 ring-white/60' : ch.accent ? '' : 'bg-white/[0.07] ring-white/10'}`}
+                              style={{ left: left + 2, width: Math.max(8, right - left - 4), background: !here && ch.accent ? hexA(ch.accent, 0.16) : undefined, ...(!here && ch.accent ? { ['--tw-ring-color' as string]: hexA(ch.accent, 0.4) } : {}) }}>
                               {/* The text stays pinned to the left edge of the visible guide while the block scrolls past, until the block is gone */}
                               <div className="sticky w-fit px-3" style={{ left: CH_W + 2, maxWidth: Math.min(Math.max(8, right - left - 4), 380) }}>
                                 <div className="flex items-center gap-1.5 truncate text-md font-bold">{s.start < origin && <span className="opacity-60">◂</span>}<span className="truncate">{s.title}</span></div>

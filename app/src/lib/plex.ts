@@ -30,7 +30,7 @@ function baseHeaders(token?: string): Record<string, string> {
   const h: Record<string, string> = {
     Accept: 'application/json',
     'X-Plex-Product': PRODUCT,
-    'X-Plex-Version': '0.9.23',
+    'X-Plex-Version': '0.9.24',
     'X-Plex-Client-Identifier': clientId(),
     'X-Plex-Platform': DEVICE.platform,
     'X-Plex-Device': DEVICE.device,
@@ -311,11 +311,20 @@ export async function removeFromContinueWatching(server: PlexServer, ratingKey: 
   invalidateCache()
 }
 
+const guidsPath = (sectionKey: string) => `/library/sections/${sectionKey}/all?includeGuids=1&X-Plex-Container-Start=0&X-Plex-Container-Size=10000`
 /** Every item in a library with its external ids (tmdb://…), for matching against TMDB lists. */
 export async function getSectionWithGuids(server: PlexServer, sectionKey: string): Promise<PlexMedia[]> {
-  const c = await get<{ Metadata?: PlexMedia[] }>(server, `/library/sections/${sectionKey}/all?includeGuids=1&X-Plex-Container-Start=0&X-Plex-Container-Size=10000`, 300_000)
+  const c = await get<{ Metadata?: PlexMedia[] }>(server, guidsPath(sectionKey), 300_000)
   return c.Metadata ?? []
 }
+
+/** The same list, only if it has been read in the last few minutes (nothing is fetched). */
+export function peekSectionWithGuids(server: PlexServer, sectionKey: string): PlexMedia[] | undefined {
+  const hit = cache.get(`${server.uri}|${server.accessToken.slice(-8)}|${guidsPath(sectionKey)}`)
+  return hit && Date.now() - hit.at < 10 * 60_000 ? ((hit.data as { Metadata?: PlexMedia[] }).Metadata ?? []) : undefined
+}
+/** Where a worker reads the same list from. */
+export const guidsRequest = (server: PlexServer, sectionKeys: string[]) => ({ urls: sectionKeys.map((k) => `${server.uri}${guidsPath(k)}`), headers: baseHeaders(server.accessToken) })
 
 /** Look for a title (or an episode: `type=4`) in one library by its Plex guid, or by a plain query like `title=…`. */
 export async function findInSection(server: PlexServer, sectionKey: string, query: string): Promise<PlexMedia[]> {

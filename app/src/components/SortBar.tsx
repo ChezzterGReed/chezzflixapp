@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { ArrowDownAZ, CalendarDays, Check, ChevronDown, X } from 'lucide-react'
-import { setFocus } from '@noriginmedia/norigin-spatial-navigation'
+import { getCurrentFocusKey, setFocus } from '@noriginmedia/norigin-spatial-navigation'
 import { Focusable } from './Focusable'
 import { Layer } from './Layer'
 import { SORTS, type SortKey } from '../lib/plex'
@@ -8,7 +8,8 @@ import { SORTS, type SortKey } from '../lib/plex'
 /** The one button style of a list's toolbar: accent when it is switched on, white when the cursor is on it. */
 export function BarButton({ active, onEnter, children, title, focusKey, leftToRail }: { active?: boolean; onEnter: () => void; children: ReactNode; title?: string; focusKey?: string; leftToRail?: boolean }) {
   return (
-    <Focusable focusKey={focusKey} onEnter={onEnter} title={title} leftToRail={leftToRail}>
+    <Focusable focusKey={focusKey} onEnter={onEnter} title={title} leftToRail={leftToRail}
+      onArrow={(d) => { if (d === 'right' && !document.querySelector(`[data-fk="${CSS.escape(getCurrentFocusKey() ?? '')}"]`)?.nextElementSibling) return false }}   /* the last button: Right stays put instead of dropping onto a poster */>
       <div className={`flex h-10 items-center gap-2 whitespace-nowrap rounded-full px-4 text-sm font-semibold transition-colors group-hover/f:bg-white/20 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black ${active ? 'bg-accent text-black' : 'bg-white/10 text-white/80'}`}>{children}</div>
     </Focusable>
   )

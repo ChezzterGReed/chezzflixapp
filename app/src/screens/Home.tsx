@@ -7,7 +7,6 @@ import { forgetPosters, rememberPosters } from '../lib/loadPosters'
 import { useMinimal } from '../lib/layout'
 import { Clock } from '../components/Clock'
 import type { HolidayAction } from '../components/HolidayCards'
-import { TrendingBanner } from '../components/TrendingBanner'
 import { TabBanner, hasTabBanner } from '../components/TabBanner'
 import { Row, RowSkeleton } from '../components/Row'
 import { SpotBanner } from '../components/SpotBanner'
@@ -19,7 +18,7 @@ import { Focusable } from '../components/Focusable'
 import { setBooted, useBooted } from '../lib/boot'
 import { animeEnabled, loadAnime, loadHero, loadRows, refreshContinue, type AnimeInfo, type HomeNotice, type HomeRow, type Tab } from '../lib/homeData'
 import { loadRecs } from '../lib/recsData'
-import type { PlexMedia, PlexSection, PlexServer } from '../lib/plex'
+import { backdropPath, type PlexMedia, type PlexSection, type PlexServer } from '../lib/plex'
 import { hidesWatched, useSeason, useSettings } from '../lib/settings'
 
 interface Props { server: PlexServer; sections: PlexSection[]; /** The person's Plex token (for their Watchlist). */ token: string; /** Their profile name (so "trending with others" leaves out their own viewing). */ profileName: string; refreshKey: number; /** Bumped after something was watched: only Continue Watching needs re-reading. */ watchKey: number; /** Bumped when you come back to the app: Continue Watching is read again. */ returnKey: number; /** Show this tab (the Minimal layout opens Movies / TV Shows / Anime / Trending directly). */ tabOverride?: Tab; onType: (t: Tab) => void; onPlay: (m: PlexMedia, fromContinue?: boolean) => void; onOpen: (m: PlexMedia) => void; onBrowse: (kind: 'genres' | 'collections', tab: Tab) => void; onSeasonal: (id: string) => void; onOpenEpisode: (m: PlexMedia) => void; onOpenSettings: () => void; /** A holiday row's card was chosen (a show, Tune In, or Explore all). */ onHoliday: (a: HolidayAction) => void }
@@ -47,6 +46,12 @@ const readSnap = (sig: string): Cached | undefined => {
 const writeSnap = (sig: string, c: Cached) => {
   const cut = (rs: HomeRow[]) => rs.map((r) => ({ ...r, items: r.items.slice(0, 24) }))
   try { localStorage.setItem(SNAP_KEY, JSON.stringify({ sig, saved: Date.now(), c: { ...c, rows: cut(c.rows), recRows: cut(c.recRows) as Cached['recRows'] } })) } catch { /* full or private mode */ }
+}
+
+/** Trending's banner: the top movies and shows of the week, taking turns. */
+const trendingPicks = (rows: HomeRow[]) => {
+  const lists = rows.filter((r) => r.id.startsWith('builtin:tmdb')).map((r) => r.items.filter((m) => backdropPath(m)).slice(0, 5))
+  return Array.from({ length: 5 }, (_, n) => lists.flatMap((l) => (l[n] ? [l[n]] : []))).flat()
 }
 
 export function Home({ server, sections, token, profileName, refreshKey, watchKey, returnKey, tabOverride, onType, onPlay, onOpen, onBrowse, onSeasonal, onOpenEpisode, onOpenSettings, onHoliday }: Props) {
@@ -190,7 +195,8 @@ export function Home({ server, sections, token, profileName, refreshKey, watchKe
   const recItems = recRows.flatMap((r) => r.items)
   useEffect(() => {
     if (!rows || !fresh) return
-    if (!settings.hero || activeTab === 'trending') { setHero([]); return }   // Trending has a banner instead of a hero
+    if (!settings.hero) { setHero([]); return }
+    if (activeTab === 'trending') { setHero(trendingPicks(rows)); setHeroReady(true); return }   // the week's top titles, already read for the rows
     if (wantsRecs && !recsReady) return
     const sig = `${activeTab}|${settings.hiddenLibraries.join(',')}|${refreshKey}|${watchKey}|${season}|${holidayTick}`
     if (heroFor.current === sig) return
@@ -228,6 +234,8 @@ export function Home({ server, sections, token, profileName, refreshKey, watchKe
     if (lim === 'all') return recRows
     return recRows.map((r) => { const items = r.items.filter((m) => mediaFits(m, lim)); return items.length === r.items.length ? r : { ...r, items } }).filter((r) => r.items.length)
   }, [recRows, lim])
+  // Trending: where each title stands this week.
+  const trendRank = useMemo(() => { const n = new Map<string, string>(); if (activeTab === 'trending') for (const r of rowsV ?? []) if (r.id.startsWith('builtin:tmdb')) r.items.forEach((m, k) => n.set(m.ratingKey, `#${k + 1} in ${m.type === 'show' ? 'shows' : 'movies'} on your server`)); return n }, [rowsV, activeTab])
   // For You: the genres your picks lean towards.
   const topGenres = useMemo(() => { const n = new Map<string, number>(); for (const m of heroV ?? []) for (const g of m.Genre ?? []) n.set(g.tag, (n.get(g.tag) ?? 0) + 1); return [...n].sort((a, b) => b[1] - a[1]).map(([g]) => g) }, [heroV])
   const switchTab = (t: Tab) => { if (t === activeTab) return; setRows(undefined); setHero(undefined); heroFor.current = ''; setTab(t) }
@@ -250,7 +258,7 @@ export function Home({ server, sections, token, profileName, refreshKey, watchKe
 
   // The loading screen lifts only when Home has finished arriving: rows read, recommendations and banner in, every row drawn, and the pictures
   // on the first screen loaded. So the first button press lands on a page that has stopped moving.
-  const settled = !!rows && fresh && (!wantsRecs || recsReady) && (heroReady || !settings.hero || activeTab === 'trending') && shown >= rowCount
+  const settled = !!rows && fresh && (!wantsRecs || recsReady) && (heroReady || !settings.hero) && shown >= rowCount
   useEffect(() => {
     if (booted || !settled) return
     const from = Date.now()
@@ -275,13 +283,13 @@ export function Home({ server, sections, token, profileName, refreshKey, watchKe
 
   if (error) return <div className="grid h-screen place-items-center px-8 text-center text-white/70">Couldn't load your library.<br />{error}</div>
 
-  if (minimal && activeTab !== 'trending') return (
+  if (minimal && (activeTab !== 'trending' || !rows || merged.length > 0)) return (   // (nothing trending to show: the page below says why)
     <MinimalHome server={server} sections={visible} anime={rowsAnime ?? anime} tab={activeTab} hero={heroV} rows={rows ? merged : undefined} rotate={settings.heroRotate}
       onPlay={(m, c) => (m.holidaySlide ? slidePlay(m) : onPlay(m, c))} onOpen={(m) => (m.holidaySlide ? slideMore(m) : onOpen(m))} onType={onType} onSeasonal={onSeasonal} onHoliday={onHoliday} continueWide={settings.continueStyle === 'episode'} />
   )
 
-  const follow = mode === 'key' && settings.hero && activeTab !== 'trending'   // the banner follows the cursor through the rows
-  const firstUp = activeTab === 'trending' ? (minimal ? 'mtab-trending' : 'tab-trending') : heroV?.length ? 'hero-play' : `tab-${activeTab}`
+  const follow = mode === 'key' && settings.hero   // the banner follows the cursor through the rows
+  const firstUp = minimal ? 'mtab-trending' : heroV?.length ? 'hero-play' : `tab-${activeTab}`
 
   return (
     <div className={`relative pb-24 ${minimal && activeTab !== 'trending' ? 'pt-20' : ''}`}>
@@ -289,16 +297,15 @@ export function Home({ server, sections, token, profileName, refreshKey, watchKe
       {!minimal && <div className="absolute left-[var(--gutter)] top-7 z-20 flex items-center gap-3">
         <div data-tabs className="flex gap-1 rounded-full bg-black/50 p-1">
           {TABS.filter((t) => (t.id !== 'anime' || showAnime) && (t.id !== 'foryou' || settings.recs) && (t.id !== 'trending' || !!settings.tmdbKey)).map((t) => (
-            <Focusable key={t.id} focusKey={`tab-${t.id}`} onEnter={() => switchTab(t.id)} title={t.label} leftToRail={t.id === 'all'} onArrow={(d) => { if (d === 'down' && heroV?.length && activeTab !== 'trending') { setFocus('hero-play'); return false } }}>
+            <Focusable key={t.id} focusKey={`tab-${t.id}`} onEnter={() => switchTab(t.id)} title={t.label} leftToRail={t.id === 'all'} onArrow={(d) => { if (d === 'down' && heroV?.length) { setFocus('hero-play'); return false } }}>
               <div className={`rounded-full px-5 py-2 text-md font-semibold transition-colors group-hover/f:bg-white/15 group-data-[hl=true]/f:bg-white group-data-[hl=true]/f:text-black ${activeTab === t.id ? 'bg-accent text-black' : 'text-white/75'}`}>{t.label}</div>
             </Focusable>
           ))}
         </div>
       </div>}
 
-      {activeTab === 'trending'
-        ? <TrendingBanner server={server} posters={(rows ?? []).filter((r) => r.id.startsWith('builtin:tmdb')).flatMap((r) => r.items)} count={(rows ?? []).filter((r) => r.id.startsWith('builtin:tmdb')).reduce((n, r) => n + r.items.length, 0)} loading={!rows} />
-        : hasTabBanner(activeTab) ? <TabBanner tab={activeTab} server={server} visible={visible} anime={rowsAnime ?? anime} picks={heroV ?? []} rotate={settings.heroRotate} topGenres={topGenres} count={recRows.reduce((n, r) => n + r.items.length, 0)} profileName={profileName} tabKey={`tab-${activeTab}`} onPlay={onPlay} onInfo={onOpen} />
+      {hasTabBanner(activeTab)
+        ? <TabBanner key={activeTab} tab={activeTab} server={server} visible={visible} anime={rowsAnime ?? anime} hero={settings.hero} picks={heroV} rotate={settings.heroRotate} topGenres={topGenres} count={activeTab === 'trending' ? trendRank.size : 0} note={activeTab === 'trending' ? (m) => trendRank.get(m.ratingKey) : undefined} profileName={profileName} tabKey={`tab-${activeTab}`} onPlay={onPlay} onInfo={onOpen} />
         : !settings.hero ? <div className="h-28" />
         : heroV?.length ? <Hero key={activeTab} tabKey={`tab-${activeTab}`} items={heroV} server={server} rotate={settings.heroRotate} onPlay={slidePlay} onInfo={slideMore} />
           : heroV ? <div className="h-28" /> : <HeroSkeleton />}

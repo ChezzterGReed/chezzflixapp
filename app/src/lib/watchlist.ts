@@ -1,5 +1,7 @@
 // Plex Watchlist: the account-wide list kept on Plex's cloud (not on your server). Titles on it may or may not be in your library.
-import { clientId, DEMO_URI, getMetadata, getSectionWithGuids, type PlexMedia, type PlexSection, type PlexServer } from './plex'
+import { clientId, DEMO_URI, getMetadata, getSectionWithGuids, guidsRequest, peekSectionWithGuids, type PlexMedia, type PlexSection, type PlexServer } from './plex'
+import { matchTitles } from './matchTitles'
+import MatchWorker from './match.worker?worker&inline'
 
 const DISCOVER = 'https://discover.provider.plex.tv'
 
@@ -20,6 +22,8 @@ let demo: WatchItem[] = [
   { key: 'demo-remote:2', title: 'Echoes of Mars', year: 2023, type: 'movie', genres: ['Sci-Fi'], released: '2023-06-01' },
   { key: 'demo-remote:3', title: 'Paper Lanterns', year: 2022, type: 'movie', genres: ['Drama'], released: '2022-11-18' },
 ]
+// `?demo&biglist` previews a long Watchlist.
+if (typeof location !== 'undefined' && location.search.includes('biglist')) demo = [...demo, ...Array.from({ length: 400 }, (_, n): WatchItem => (n % 2 ? { key: `demo-local:${1001 + (n % 19)}`, title: `Title ${n}`, year: 2000 + (n % 25), type: 'movie' } : { key: `demo-remote:x${n}`, title: `Title ${n}`, year: 2000 + (n % 25), type: n % 3 ? 'movie' : 'show', genres: ['Drama'] }))].filter((x, n, l) => l.findIndex((y) => y.key === x.key) === n)
 
 export async function getWatchlist(token: string, fresh = false): Promise<WatchItem[]> {
   if (token === 'demo') return [...demo]
@@ -53,16 +57,25 @@ export async function setOnWatchlist(token: string, item: WatchItem, on: boolean
 }
 
 /** Which Watchlist titles are in your libraries (matched by Plex id, then by title and year), so they open directly. */
-export async function matchLibrary(server: PlexServer, sections: PlexSection[], items: WatchItem[]): Promise<Map<string, PlexMedia>> {
+export async function matchLibrary(server: PlexServer, sections: PlexSection[], items: WatchItem[], /** Read the library away from the screen if it has to be read (the Watchlist page). */ background = false): Promise<Map<string, PlexMedia>> {
   const out = new Map<string, PlexMedia>()
   if (server.uri === DEMO_URI) {
     await Promise.all(items.filter((i) => i.key.startsWith('demo-local:')).map(async (i) => { const m = await getMetadata(server, i.key.slice(11)).catch(() => null); if (m) out.set(i.key, m) }))
     return out
   }
-  const all = (await Promise.all(sections.map((s) => getSectionWithGuids(server, s.key).catch(() => [])))).flat()
-  const byGuid = new Map<string, PlexMedia>(), byTitle = new Map<string, PlexMedia>()
-  const t = (title: string, year?: number, type?: string) => `${type}:${title.toLowerCase().replace(/[^a-z0-9]/g, '')}:${year ?? ''}`
-  for (const m of all) { if (m.guid?.startsWith('plex://')) byGuid.set(m.guid.split('/').pop()!, m); byTitle.set(t(m.title, m.year, m.type), m) }
-  for (const i of items) { const m = byGuid.get(i.key) ?? byTitle.get(t(i.title, i.year, i.type)); if (m) out.set(i.key, m) }
-  return out
+  const read = sections.map((x) => peekSectionWithGuids(server, x.key))
+  if (background && read.some((l) => !l)) { try { return await matchAside(server, sections, items) } catch { /* no workers here, or the server refused: do it the ordinary way */ } }
+  return matchTitles((await Promise.all(sections.map((x) => getSectionWithGuids(server, x.key).catch(() => [])))).flat(), items)
+}
+
+/** The same, in a worker: the library is read and compared without the screen ever stopping. */
+function matchAside(server: PlexServer, sections: PlexSection[], items: WatchItem[]): Promise<Map<string, PlexMedia>> {
+  return new Promise((resolve, reject) => {
+    const w = new MatchWorker()
+    const end = () => { clearTimeout(t); w.terminate() }
+    const t = setTimeout(() => { end(); reject(new Error('timed out')) }, 60_000)
+    w.onmessage = (e: MessageEvent<{ ok: boolean; found: [string, PlexMedia][] }>) => { end(); if (e.data.ok) resolve(new Map(e.data.found)); else reject(new Error('failed')) }
+    w.onerror = () => { end(); reject(new Error('failed')) }
+    w.postMessage({ ...guidsRequest(server, sections.map((x) => x.key)), items })
+  })
 }

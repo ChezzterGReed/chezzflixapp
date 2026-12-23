@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { holdScroll, scrollTo } from '../lib/scroll'
 import { BIG_IMAGE } from '../lib/perf'
 import { Info, Play } from 'lucide-react'
@@ -11,6 +11,7 @@ import { onHomeCard } from '../lib/spot'
 import { backdropPath, episodeLabel, formatRuntime, imageUrl, logoPath, type PlexMedia, type PlexServer } from '../lib/plex'
 
 const ROTATE_MS = 8000
+const HOME_HERO = 'h-[66vh] min-h-[540px] max-h-[820px]', TAB_HERO = 'h-[60vh] min-h-[480px] max-h-[760px]'
 
 export function playLabel(m: PlexMedia): string {
   if (m.holidaySlide) return 'Play'
@@ -32,9 +33,9 @@ export function Meta({ m }: { m: PlexMedia }) {
   )
 }
 
-interface Props { items: PlexMedia[]; server: PlexServer; rotate: boolean; /** Focus key of the active tab, so Up from the banner reaches the tab bar. */ tabKey: string; onPlay: (m: PlexMedia) => void; onInfo: (m: PlexMedia) => void }
+interface Props { /** The tabs (Movies, For You, …): a line above the title saying what this page is, and a slightly shorter banner. */ heading?: (m: PlexMedia) => ReactNode; items: PlexMedia[]; server: PlexServer; rotate: boolean; /** Focus key of the active tab, so Up from the banner reaches the tab bar. */ tabKey: string; onPlay: (m: PlexMedia) => void; onInfo: (m: PlexMedia) => void }
 
-export function Hero({ items, server, rotate, tabKey, onPlay, onInfo }: Props) {
+export function Hero({ heading, items, server, rotate, tabKey, onPlay, onInfo }: Props) {
   const { settings } = useSettings()
   const [i, setI] = useState(0)
   // Pauses only while the pointer rests on the title/buttons (so you can read or click) — never because the Play button happens to hold focus.
@@ -73,7 +74,7 @@ export function Hero({ items, server, rotate, tabKey, onPlay, onInfo }: Props) {
   return (
     <FocusContext.Provider value={focusKey}>
       <header ref={ref}
-        className="relative h-[66vh] min-h-[540px] max-h-[820px] w-full overflow-hidden">
+        className={`relative w-full overflow-hidden ${heading ? TAB_HERO : HOME_HERO}`}>
         {/* Backdrops crossfade; only neighbours are mounted so we don't pull every image up front */}
         {items.map((it, n) => Math.abs(n - i) <= 1 || (i === 0 && n === items.length - 1) ? (
           <img key={it.ratingKey} src={imageUrl(server, backdropPath(it), BIG_IMAGE.w, BIG_IMAGE.h)} alt="" draggable={false}
@@ -86,13 +87,14 @@ export function Hero({ items, server, rotate, tabKey, onPlay, onInfo }: Props) {
 
         <div onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)} className="absolute bottom-[9%] left-[var(--gutter)] max-w-[min(760px,60vw)]">
           <div key={m.ratingKey} className="fade-up">
+          {heading && <div className="mb-3">{heading(m)}</div>}
           {m.newSeason && <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-accent px-3.5 py-1 text-sm font-extrabold uppercase tracking-[0.04em] text-white shadow-lg [text-shadow:0_1px_2px_rgba(0,0,0,.4)]">New Season<span className="font-semibold normal-case tracking-normal opacity-90">· S{m.newSeason.season}{m.newSeason.count > 1 ? ` · ${m.newSeason.count} new episodes` : ''}</span></div>}
           {m.holidaySlide && <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-accent px-3.5 py-1 text-sm font-extrabold uppercase tracking-[0.04em] text-white shadow-lg [text-shadow:0_1px_2px_rgba(0,0,0,.4)]">{m.holidaySlide.label}</div>}
           {logo
-            ? <img src={imageUrl(server, logo, 800, 300)} alt={m.title} className="mb-5 max-h-36 max-w-[28rem] object-contain object-left drop-shadow-2xl" />
+            ? <img src={imageUrl(server, logo, 800, 300)} alt={m.title} className={`mb-5 ${heading ? 'max-h-28' : 'max-h-36'} max-w-[28rem] object-contain object-left drop-shadow-2xl`} />
             : <h1 className={`mb-4 ${titleSize} text-balance font-extrabold leading-[1] tracking-[-0.035em] drop-shadow-2xl`}>{m.title}</h1>}
           <Meta m={m} />
-          {settings.showInfo && <p className={`${long ? 'clamp-2' : 'clamp-3'} mt-4 max-w-[34rem] text-base leading-relaxed text-white/80`}>{m.summary}</p>}
+          {settings.showInfo && <p className={`${long || heading ? 'clamp-2' : 'clamp-3'} mt-4 max-w-[34rem] text-base leading-relaxed text-white/80`}>{m.summary}</p>}
           </div>
           <div className="mt-7 flex items-center gap-3">
             <Focusable focusKey="hero-play" onEnter={() => onPlay(m)} onFocus={toTop} onArrow={up} title="Play" leftToRail>
@@ -124,9 +126,9 @@ export function Hero({ items, server, rotate, tabKey, onPlay, onInfo }: Props) {
   )
 }
 
-export function HeroSkeleton() {
+export function HeroSkeleton({ short }: { short?: boolean }) {
   return (
-    <div className="relative h-[66vh] min-h-[540px] max-h-[820px] w-full">
+    <div className={`relative w-full ${short ? TAB_HERO : HOME_HERO}`}>
       <div className="skeleton absolute inset-0" />
       <div className="absolute bottom-[12%] left-[var(--gutter)] space-y-4">
         <div className="h-16 w-96 rounded-lg bg-white/5" /><div className="h-4 w-72 rounded bg-white/5" /><div className="h-4 w-[30rem] rounded bg-white/5" />
