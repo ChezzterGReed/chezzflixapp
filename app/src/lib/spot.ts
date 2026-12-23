@@ -10,7 +10,7 @@ export function setSpot(m: PlexMedia | undefined) { if (m !== spot) { spot = m; 
 export const useSpot = () => useSyncExternalStore(subscribe, () => spot)
 
 /** How much of the screen the banner takes: rows line up just under it. */
-export const SPOT_VH = 41
+export const SPOT_VH = 46
 export const spotInset = () => Math.round(window.innerHeight * SPOT_VH / 100)
 /** Row ids on Classic Home start with this, so their cards can be told apart from rows on other pages. */
 export const HOME_ROW = 'h-'
