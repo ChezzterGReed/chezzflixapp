@@ -3,9 +3,9 @@ import { useSeason } from '../lib/settings'
 import { shuffled } from '../lib/session'
 import { useLastBrand } from '../lib/brand'
 import { SwapText } from './SwapText'
-import { readPosters } from '../lib/loadPosters'
+import { PER_LANE, readPosters } from '../lib/loadPosters'
 
-const MIN_SHOW_MS = 1200
+const MIN_SHOW_MS = 1200, FIRST_SHOW_MS = 3000   // (opening the app: long enough to see the posters)
 const PLAIN_MESSAGES = ['Connecting to your server…', 'Gathering your libraries…', 'Dimming the lights…', 'Cueing up something good…']
 
 // October: spookier status lines (in a different order each launch).
@@ -27,20 +27,44 @@ const SPOOKY_MESSAGES = [
 
 const HARVEST_MESSAGES = ['Basting the turkey…', 'Passing the potatoes…', 'Raking up the leaves…', 'Saving room for pie…', 'Counting our blessings…', 'Warming the stuffing…', 'Setting a place at the table…', 'Whisking the gravy…', 'Gathering the harvest…', 'Cooling the pies on the sill…', 'Finding the good tablecloth…', 'Waiting for the oven timer…']
 
+/** The posters, once every one of them is ready to draw (so they appear together). One that can't be had is left out; one that hangs isn't waited for past a few seconds. */
+function useWall() {
+  const [all] = useState(readPosters)   // (read while first drawing: starting up can clear the list)
+  const [wall, setWall] = useState<string[]>([])
+  useEffect(() => {
+    const good = new Set<string>()
+    if (!all.length) return
+    let over = false
+    const show = () => { if (!over) { over = true; setWall(all.filter((s) => good.has(s))) } }
+    const t = setTimeout(show, 6000)
+    void Promise.all(all.map((src) => { const i = new Image(); i.src = src; return i.decode().then(() => { good.add(src) }, () => {}) })).then(show)
+    return () => { over = true; clearTimeout(t) }
+  }, [all])
+  return wall
+}
+
 /** Full-screen loading scene: the aurora backdrop, a ringed logo, the service name easing in, and rotating status lines. */
 export function LoadingScreen({ visible }: { visible: boolean }) {
   const [mounted, setMounted] = useState(visible)
   // Whenever the loading screen appears it stays for at least a moment, even if everything is ready at once: the name has time to arrive and be seen.
   const [held, setHeld] = useState(visible)
-  const startedAt = useRef(Date.now())
+  const startedAt = useRef(Date.now()), first = useRef(true)
   useEffect(() => { if (visible) { startedAt.current = Date.now(); setHeld(true) } }, [visible])
   // Once the app says it's ready, hold on for whatever is left of the minimum (the timer must survive `visible` changing, so it is its own effect).
   useEffect(() => {
     if (visible || !held) return
-    const t = setTimeout(() => setHeld(false), Math.max(0, MIN_SHOW_MS - (Date.now() - startedAt.current)))
+    const least = first.current ? FIRST_SHOW_MS : MIN_SHOW_MS
+    const t = setTimeout(() => { first.current = false; setHeld(false) }, Math.max(0, least - (Date.now() - startedAt.current)))
     return () => clearTimeout(t)
   }, [visible, held])
   const shown = visible || held
+  // The page underneath is ready but still covered: a button press must not move a cursor nobody can see.
+  useEffect(() => {
+    if (visible || !held) return
+    const h = (e: KeyboardEvent) => { e.preventDefault(); e.stopImmediatePropagation() }
+    window.addEventListener('keydown', h, true)
+    return () => window.removeEventListener('keydown', h, true)
+  }, [visible, held])
   const [i, setI] = useState(0)
   const season = useSeason()
   const MESSAGES = season === 'halloween' ? ['Connecting to your server…', ...shuffled(SPOOKY_MESSAGES, 12)] : season === 'thanksgiving' ? ['Connecting to your server…', ...shuffled(HARVEST_MESSAGES, 12)] : season === 'christmas' ? ['Connecting to your server…', ...shuffled(HOLIDAY_MESSAGES, 12)] : PLAIN_MESSAGES
@@ -53,21 +77,23 @@ export function LoadingScreen({ visible }: { visible: boolean }) {
 
   const brand = useLastBrand()
   // Posters from last time, drifting slowly behind everything, so the wait has something to look at.
-  const [posters] = useState(readPosters)
-  const lanes = posters.length >= 6 ? [0, 1, 2].map((k) => { const r = [...posters.slice(k * 3), ...posters.slice(0, k * 3)]; return [...r, ...r] }) : []
+  const posters = useWall()
+  // Every poster is used once (each lane is then doubled so it can loop, but the second copy is well off screen while this is up). Few posters: fewer lanes.
+  const count = Math.min(3, Math.floor(posters.length / 10)), per = count ? Math.min(PER_LANE, Math.floor(posters.length / count)) : 0
+  const lanes = Array.from({ length: count }, (_, k) => { const r = posters.slice(k * per, (k + 1) * per); return [...r, ...r] })
 
   if (!mounted) return null
   return (
     <div aria-live="polite" className={`fixed inset-0 z-[90] overflow-hidden transition-opacity duration-700 ease-in-out ${shown ? 'opacity-100' : 'pointer-events-none opacity-0'}`}>
       <div className="absolute inset-0 bg-[#07070a]" />
       {lanes.length > 0 && (
-        <div aria-hidden className="absolute -inset-[8%] flex -rotate-6 flex-col justify-center gap-[2.2vw] opacity-[0.2]">
+        <div aria-hidden className="fade-in absolute inset-0" style={{ animationDuration: '.9s' }}><div className="absolute -inset-[8%] flex -rotate-6 flex-col justify-center gap-[2.2vw] opacity-[0.2]">
           {lanes.map((lane, k) => (
             <div key={k} className="wall-row flex w-max gap-[2.2vw]" style={{ ['--dur' as string]: `${150 + k * 40}s`, animationDirection: k % 2 ? 'reverse' : 'normal' }}>
               {lane.map((src, n) => <img key={n} src={src} alt="" draggable={false} className="aspect-[2/3] w-[12vw] min-w-[96px] shrink-0 rounded-xl object-cover" />)}
             </div>
           ))}
-        </div>
+        </div></div>
       )}
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(7,7,10,.82)_0%,rgba(7,7,10,.45)_45%,rgba(7,7,10,.7)_100%)]" />
       {/* just a reminder of the theme colour: a soft glow rising from the bottom edge */}

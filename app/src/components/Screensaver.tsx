@@ -23,6 +23,7 @@ const buildSlides = (pool: PlexMedia[]): PlexMedia[] => pool.filter((m) => backd
 export function Screensaver({ server, sections, enabled, minutes }: { server: PlexServer; sections: PlexSection[]; enabled: boolean; minutes: number }) {
   const [on, setOn] = useState(false)
   const [slides, setSlides] = useState<PlexMedia[]>([])
+  const nextReady = useRef(false)
   const [at, setAt] = useState(0)
   // Coming in: the app fades to black, then the slideshow fades up. Going out: the slideshow fades to black, then the app fades back.
   const [mounted, setMounted] = useState(false)   // the overlay exists
@@ -82,15 +83,20 @@ export function Screensaver({ server, sections, enabled, minutes }: { server: Pl
 
   useEffect(() => {
     if (!on || slides.length < 2) return
-    const t = setInterval(() => setAt((i) => (i + 1) % slides.length), SLIDE_MS)
+    const t = setInterval(() => { if (nextReady.current) setAt((i) => (i + 1) % slides.length) }, SLIDE_MS)
     return () => clearInterval(t)
   }, [on, slides.length])
 
-  // The next picture is fetched ahead, so a change never waits.
+  // The next picture is fetched ahead, and the change waits for it.
   useEffect(() => {
     if (!on || !slides.length) return
     const n = slides[(at + 1) % slides.length]
+    let live = true
+    nextReady.current = false
     const i = new Image(); i.src = imageUrl(server, backdropPath(n), 1280, 720)
+    const ok = () => { if (live) nextReady.current = true }
+    i.decode().then(ok, ok)
+    return () => { live = false }
   }, [on, at, slides, server])
 
   if (!mounted) return null

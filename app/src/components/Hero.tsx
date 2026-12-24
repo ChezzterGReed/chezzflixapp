@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { holdScroll, scrollTo } from '../lib/scroll'
+import { FadeArt } from './FadeArt'
 import { BIG_IMAGE } from '../lib/perf'
 import { Info, Play } from 'lucide-react'
 import { FocusContext, setFocus, useFocusable } from '@noriginmedia/norigin-spatial-navigation'
@@ -63,6 +64,11 @@ export function Hero({ heading, items, server, rotate, tabKey, onPlay, onInfo }:
   }, [i, paused, items.length])
 
   const m = items[i] ?? items[0]   // (a remade banner can be shorter than the one before)
+  const artOf = (x: PlexMedia) => imageUrl(server, backdropPath(x), BIG_IMAGE.w, BIG_IMAGE.h)
+  // The next picture is fetched ahead, so words and picture change together.
+  const ahead = items.length > 1 ? artOf(items[(i + 1) % items.length]) : ''
+  const keep = useRef<HTMLImageElement>(undefined)
+  useEffect(() => { if (ahead) { keep.current = new Image(); keep.current.src = ahead } }, [ahead])
   const logo = logoPath(m)
   // Long titles get a smaller size (and a wider column) so they wrap into fewer lines and the banner never grows up under the tab bar.
   const long = m.title.length > 34 ? 2 : m.title.length > 18 ? 1 : 0
@@ -75,11 +81,7 @@ export function Hero({ heading, items, server, rotate, tabKey, onPlay, onInfo }:
     <FocusContext.Provider value={focusKey}>
       <header ref={ref}
         className={`relative w-full overflow-hidden ${heading ? TAB_HERO : HOME_HERO}`}>
-        {/* Backdrops crossfade; only neighbours are mounted so we don't pull every image up front */}
-        {items.map((it, n) => Math.abs(n - i) <= 1 || (i === 0 && n === items.length - 1) ? (
-          <img key={it.ratingKey} src={imageUrl(server, backdropPath(it), BIG_IMAGE.w, BIG_IMAGE.h)} alt="" draggable={false}
-            className={`absolute inset-0 h-full w-full object-cover object-[50%_20%] transition-opacity duration-700 ease-in-out ${n === i ? 'opacity-100' : 'opacity-0'}`} />
-        ) : null)}
+        <FadeArt src={artOf(m)} className="object-[50%_20%]" />
         <div className="absolute inset-0 bg-linear-to-r from-bg via-bg/70 via-35% to-transparent to-75%" />
         {m.holidaySlide && <div key={`wash-${m.ratingKey}`} className="fade-up absolute inset-0 bg-[radial-gradient(ellipse_at_15%_85%,color-mix(in_srgb,var(--accent)_38%,transparent),transparent_60%)]" />}
         <div className="absolute inset-0 bg-linear-to-t from-bg via-transparent via-40% to-transparent" />

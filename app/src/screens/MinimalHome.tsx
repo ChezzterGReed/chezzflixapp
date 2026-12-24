@@ -6,6 +6,7 @@ import { Focusable } from '../components/Focusable'
 import { useItemMenu } from '../lib/itemMenu'
 import { useFocusedKey } from '../lib/input'
 import { scrollTo } from '../lib/scroll'
+import { useArtStack } from '../lib/artStack'
 import { BIG_IMAGE, LOW_POWER, POSTER_SIZE } from '../lib/perf'
 import { useSeason, useSettings } from '../lib/settings'
 import { SeasonIcon } from '../components/SeasonIcon'
@@ -83,12 +84,11 @@ function Meta({ m }: { m: PlexMedia }) {
 }
 
 /** A full-screen picture that fades in; the bottom fifth is the same picture blurred, so its colours run on past the edge. */
-function Backdrop({ m, server }: { m: PlexMedia; server: PlexServer }) {
-  const src = imageUrl(server, backdropPath(m) ?? m.thumb, BIG_IMAGE.w, BIG_IMAGE.h)
+function Backdrop({ src }: { src: string }) {
   return (
-    <div className="m-fade absolute inset-0">
-      <img src={src} alt="" draggable={false} className="absolute inset-0 size-full object-cover object-[50%_25%]" />
-      {!LOW_POWER && (
+    <div className="m-fade absolute inset-0 bg-bg">
+      {src && <img src={src} alt="" decoding="sync" draggable={false} className="absolute inset-0 size-full object-cover object-[50%_25%]" />}
+      {src && !LOW_POWER && (
         <div className="absolute inset-x-0 bottom-0 h-[26vh] overflow-hidden" style={{ WebkitMaskImage: 'linear-gradient(to top, #000 50%, transparent)', maskImage: 'linear-gradient(to top, #000 50%, transparent)' }}>
           <img src={src} alt="" draggable={false} className="absolute bottom-0 left-0 h-screen w-full object-cover object-[50%_25%]" style={{ filter: 'blur(36px) saturate(1.15)', transform: 'scale(1.12)', transformOrigin: 'bottom' }} />
         </div>
@@ -295,16 +295,8 @@ export function MinimalHome({ server, sections, anime, tab, hero, rows, rotate, 
     return () => clearTimeout(t)
   }, [hi, hasHero, hero, rotate, inRows])
 
-  // The picture crossfades: the new one fades in over the one before, which is dropped once it's covered.
-  const [stack, setStack] = useState<PlexMedia[]>([])
-  const shownKey = shown?.ratingKey
-  useEffect(() => {
-    if (!shown) return
-    setStack((s) => [...s.filter((x) => x.ratingKey !== shown.ratingKey).slice(-1), shown])
-    const t = setTimeout(() => setStack((s) => s.slice(-1)), 700)
-    return () => clearTimeout(t)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [shownKey])
+  // The picture crossfades, once the new one is ready.
+  const stack = useArtStack(shown ? imageUrl(server, backdropPath(shown) ?? shown.thumb, BIG_IMAGE.w, BIG_IMAGE.h) : undefined)
 
   // Land the cursor on something once there's something to land on (the banner's Play button when there is one, so it has been worked out first).
   const readyRows = !!rows, heroKnown = hero !== undefined
@@ -355,7 +347,7 @@ export function MinimalHome({ server, sections, anime, tab, hero, rows, rotate, 
 
   return (
     <div className="fixed inset-0 overflow-hidden bg-bg" style={{ ['--mh' as string]: 'clamp(150px, 22vh, 240px)', ['--mrow' as string]: 'calc(clamp(150px, 22vh, 240px) + 4.3rem)', ['--mg' as string]: '56px' }}>
-      {stack.map((s) => <Backdrop key={s.ratingKey} m={s} server={server} />)}
+      {stack.map((s) => <Backdrop key={s} src={s} />)}
       <div className="absolute inset-0 bg-linear-to-r from-black/75 via-black/25 via-45% to-transparent" />
       {heroMode && m?.holidaySlide && <div key={`wash-${m.ratingKey}`} className="m-fade absolute inset-0 bg-[radial-gradient(ellipse_at_15%_85%,color-mix(in_srgb,var(--accent)_38%,transparent),transparent_60%)]" />}
       <div className="absolute inset-x-0 bottom-0 h-[34vh] bg-linear-to-t from-black/60 to-transparent" />

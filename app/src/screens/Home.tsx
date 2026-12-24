@@ -174,7 +174,7 @@ export function Home({ server, sections, token, profileName, refreshKey, watchKe
     if (!rows) return
     const c: Cached = { rows, notices, rowsAnime, anime, hero, recRows, heroSig: heroFor.current, at: meta.current.at, refreshKey: meta.current.refreshKey, watchKey: meta.current.watchKey }
     homeCache.set(cacheSig, c)
-    if (c.at > 0) { let stop: (() => void) | undefined; const t = setTimeout(() => { stop = whenQuiet(() => { writeSnap(cacheSig, c); rememberPosters(server, c.rows) }, 1500) }, 1500); return () => { clearTimeout(t); stop?.() } }
+    if (c.at > 0) { let stop: (() => void) | undefined; const t = setTimeout(() => { stop = whenQuiet(() => { writeSnap(cacheSig, c); rememberPosters(server, c.rows, visible.map((v) => v.key), (m) => mediaFits(m, settings.maxRating)) }, 1500) }, 1500); return () => { clearTimeout(t); stop?.() } }
   }, [rows, notices, rowsAnime, anime, hero, recRows]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Personalized rows: built on this device from the profile's watch history (shown after Continue Watching).

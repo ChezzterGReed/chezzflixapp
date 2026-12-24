@@ -4,7 +4,12 @@ package app.chezzflix.client
 
 import android.app.Activity
 import android.graphics.Color
+import android.graphics.Canvas
+import android.graphics.ColorFilter
+import android.graphics.Paint
+import android.graphics.PixelFormat
 import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.Drawable
 import android.content.Context
 import android.graphics.Typeface
 import android.hardware.display.DisplayManager
@@ -110,16 +115,42 @@ class PlayerPlugin(private val activity: Activity) : Plugin(activity) {
   }
 
   /**
-   * The thin white frame some TVs showed around the picture after the app had been open a long while: the system's focus outline,
-   * drawn on whichever view picked up focus (focus can wander after the screen sleeps or a system overlay shows). Every view loses
-   * the outline, and the page takes focus back, each time a video starts.
+   * The thin white frame some TVs show around the picture once the app has been open a while. The likely cause is a focus outline, drawn on
+   * whatever picked up focus while the app sat idle. So: every view loses the system outline (turning it off doesn't take away one that is
+   * already drawn, so focus is given up and taken again), and while a video plays a thin black frame sits on top of everything in the window,
+   * which hides a line at the very edge whichever view it comes from.
    */
   private fun noOutlines() {
+    val decor = web?.rootView ?: activity.window.decorView   // (the window the page is in now)
     if (android.os.Build.VERSION.SDK_INT >= 26) {
       fun walk(v: View) { v.defaultFocusHighlightEnabled = false; if (v is ViewGroup) for (i in 0 until v.childCount) walk(v.getChildAt(i)) }
-      walk(activity.window.decorView)
+      walk(decor)
     }
-    web?.let { if (!it.hasFocus()) it.requestFocus() }
+    val w = web
+    val f = activity.currentFocus
+    if (w != null && f !== w) { f?.clearFocus(); w.requestFocus() }
+    decor.overlay.remove(edge)
+    edge.setBounds(0, 0, decor.width, decor.height)
+    decor.overlay.add(edge)
+    decor.removeOnLayoutChangeListener(edgeFollows); decor.addOnLayoutChangeListener(edgeFollows)
+  }
+  private fun dropEdge() {
+    val decor = web?.rootView ?: activity.window.decorView   // (the window the page is in now)
+    decor.removeOnLayoutChangeListener(edgeFollows)
+    decor.overlay.remove(edge)
+  }
+  private val edgeFollows = View.OnLayoutChangeListener { _, l, t, r, b, _, _, _, _ -> edge.setBounds(0, 0, r - l, b - t) }
+  private val edge = object : Drawable() {
+    private val thick = 3 * activity.resources.displayMetrics.density   // 6 of a 1080p screen's 1920 dots
+    private val black = Paint().apply { color = Color.BLACK }
+    override fun draw(c: Canvas) {
+      val w = bounds.width().toFloat(); val h = bounds.height().toFloat()
+      c.drawRect(0f, 0f, w, thick, black); c.drawRect(0f, h - thick, w, h, black)
+      c.drawRect(0f, 0f, thick, h, black); c.drawRect(w - thick, 0f, w, h, black)
+    }
+    override fun setAlpha(alpha: Int) {}
+    override fun setColorFilter(filter: ColorFilter?) {}
+    @Deprecated("Deprecated in Java") override fun getOpacity() = PixelFormat.TRANSLUCENT
   }
 
   private fun ensure(): ExoPlayer {
@@ -383,6 +414,7 @@ class PlayerPlugin(private val activity: Activity) : Plugin(activity) {
       swapToken++
       player?.stop(); player?.clearMediaItems()
       view?.visibility = View.GONE
+      dropEdge()
       activity.window.setBackgroundDrawable(ColorDrawable(0xFF0A0A0D.toInt()))   // back to the app's dark background
       loadedFired = false
     }

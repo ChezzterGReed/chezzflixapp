@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { FadeArt } from '../components/FadeArt'
 import { BIG_IMAGE } from '../lib/perf'
 import { reveal, scrollToTopOf, toTopEdge } from '../lib/scroll'
 import { VersionRows, focusFirstVersion } from '../components/VersionPicker'
@@ -340,7 +341,7 @@ export function Detail({ ratingKey, server, token, focusEpisode, onClose, onPlay
             ? <div aria-hidden className="absolute inset-x-0 top-0 h-[70vh] bg-[radial-gradient(900px_420px_at_18%_0%,color-mix(in_oklab,var(--accent)_16%,transparent),transparent_70%)]" />
             : (
               <div className="absolute inset-x-0 top-0 h-[78vh] min-h-[560px] overflow-hidden">
-                <img src={imageUrl(server, backdropPath(m), BIG_IMAGE.w, BIG_IMAGE.h)} alt="" draggable={false} className="fade-in h-full w-full object-cover object-[50%_20%]" />
+                <FadeArt src={imageUrl(server, backdropPath(m), BIG_IMAGE.w, BIG_IMAGE.h)} className="object-[50%_20%]" />
                 <div className="absolute inset-0 bg-linear-to-r from-bg via-bg/75 via-40% to-bg/10" />
                 <div className="absolute inset-0 bg-linear-to-t from-bg via-bg/30 via-45% to-transparent" />
               </div>

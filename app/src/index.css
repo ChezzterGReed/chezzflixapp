@@ -72,6 +72,9 @@ button, [role=button] { cursor: pointer; outline: none; }
 html[data-native-video], html[data-native-video] body { background: transparent !important; }
 html[data-native-video] #root > :not([data-player]), html[data-native-video] body > :not(#root) { visibility: hidden; }
 
+/* Never the browser's own focus ring (a thin white line on a dark page): on a box as big as the screen it is a frame around the picture. The app draws its own highlight. */
+*, *:focus, *:focus-visible { outline: none !important; }
+
 /* While a video plays, the rest of the app does nothing: no ambient animation, no blur, no shimmer. */
 html[data-native-video]:not([data-native-video="exit"]) .orb, html[data-native-video]:not([data-native-video="exit"]) .fog, html[data-native-video]:not([data-native-video="exit"]) .mote,
 html[data-native-video]:not([data-native-video="exit"]) .skeleton, html[data-native-video]:not([data-native-video="exit"]) .logo-breathe { display: none !important; }

@@ -60,13 +60,13 @@ export function useDissolveArt(boxes: RefObject<HTMLDivElement | null>[], src: s
   const all = useRef(boxes); all.current = boxes
   useEffect(() => {
     if (!src || !active || shown.current?.src === src) return
-    let img: HTMLImageElement | undefined
+    let live = true
     const t = setTimeout(() => {
-      img = new Image(); img.decoding = 'async'
-      img.onload = () => { if (img) { put(all.current, img, true); shown.current = { src, img } } }
-      img.src = src
+      const i = new Image()
+      i.src = src
+      i.decode().then(() => { if (live) { put(all.current, i, true); shown.current = { src, img: i } } }, () => {})
     }, wait)
-    return () => { clearTimeout(t); if (img) img.onload = null }
+    return () => { clearTimeout(t); live = false }
   }, [src, wait, active])
   useEffect(() => {
     let t = 0
