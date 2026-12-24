@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { holdScroll, scrollTo } from '../lib/scroll'
 import { FadeArt } from './FadeArt'
+import { TitleSwap, warmImages } from './TitleSwap'
 import { BIG_IMAGE } from '../lib/perf'
 import { Info, Play } from 'lucide-react'
 import { FocusContext, setFocus, useFocusable } from '@noriginmedia/norigin-spatial-navigation'
@@ -65,11 +66,11 @@ export function Hero({ heading, items, server, rotate, tabKey, onPlay, onInfo }:
 
   const m = items[i] ?? items[0]   // (a remade banner can be shorter than the one before)
   const artOf = (x: PlexMedia) => imageUrl(server, backdropPath(x), BIG_IMAGE.w, BIG_IMAGE.h)
-  // The next picture is fetched ahead, so words and picture change together.
-  const ahead = items.length > 1 ? artOf(items[(i + 1) % items.length]) : ''
-  const keep = useRef<HTMLImageElement>(undefined)
-  useEffect(() => { if (ahead) { keep.current = new Image(); keep.current.src = ahead } }, [ahead])
-  const logo = logoPath(m)
+  const logoOf = (x: PlexMedia) => (logoPath(x) ? imageUrl(server, logoPath(x), 800, 300) : undefined)
+  // The next picture and logo are fetched ahead, so words and picture change together.
+  const next = items.length > 1 ? items[(i + 1) % items.length] : undefined
+  const ahead = next && artOf(next), aheadLogo = next && logoOf(next)
+  useEffect(() => warmImages(ahead, aheadLogo), [ahead, aheadLogo])
   // Long titles get a smaller size (and a wider column) so they wrap into fewer lines and the banner never grows up under the tab bar.
   const long = m.title.length > 34 ? 2 : m.title.length > 18 ? 1 : 0
   const titleSize = ['text-[clamp(2.6rem,5.6vw,5.4rem)]', 'text-[clamp(2.3rem,4.6vw,4.2rem)]', 'text-[clamp(2rem,3.6vw,3.2rem)]'][long]
@@ -88,16 +89,16 @@ export function Hero({ heading, items, server, rotate, tabKey, onPlay, onInfo }:
         <div className="absolute inset-x-0 top-0 h-40 bg-linear-to-b from-black/60 to-transparent" />
 
         <div onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)} className="absolute bottom-[9%] left-[var(--gutter)] max-w-[min(760px,60vw)]">
-          <div key={m.ratingKey} className="fade-up">
+          <TitleSwap id={m.ratingKey} logo={logoOf(m)} enter="fade-up">{(logo) => <>
           {heading && <div className="mb-3">{heading(m)}</div>}
           {m.newSeason && <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-accent px-3.5 py-1 text-sm font-extrabold uppercase tracking-[0.04em] text-white shadow-lg [text-shadow:0_1px_2px_rgba(0,0,0,.4)]">New Season<span className="font-semibold normal-case tracking-normal opacity-90">· S{m.newSeason.season}{m.newSeason.count > 1 ? ` · ${m.newSeason.count} new episodes` : ''}</span></div>}
           {m.holidaySlide && <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-accent px-3.5 py-1 text-sm font-extrabold uppercase tracking-[0.04em] text-white shadow-lg [text-shadow:0_1px_2px_rgba(0,0,0,.4)]">{m.holidaySlide.label}</div>}
           {logo
-            ? <img src={imageUrl(server, logo, 800, 300)} alt={m.title} className={`mb-5 ${heading ? 'max-h-28' : 'max-h-36'} max-w-[28rem] object-contain object-left drop-shadow-2xl`} />
+            ? <img src={logo} decoding="sync" alt={m.title} className={`mb-5 ${heading ? 'max-h-28' : 'max-h-36'} max-w-[28rem] object-contain object-left drop-shadow-2xl`} />
             : <h1 className={`mb-4 ${titleSize} text-balance font-extrabold leading-[1] tracking-[-0.035em] drop-shadow-2xl`}>{m.title}</h1>}
           <Meta m={m} />
           {settings.showInfo && <p className={`${long || heading ? 'clamp-2' : 'clamp-3'} mt-4 max-w-[34rem] text-base leading-relaxed text-white/80`}>{m.summary}</p>}
-          </div>
+          </>}</TitleSwap>
           <div className="mt-7 flex items-center gap-3">
             <Focusable focusKey="hero-play" onEnter={() => onPlay(m)} onFocus={toTop} onArrow={up} title="Play" leftToRail>
               <div className="flex h-13 items-center gap-2.5 whitespace-nowrap rounded-full prim px-8 text-base font-bold transition-all duration-200 group-hover/f:brightness-110 group-data-[hl=true]/f:scale-105">

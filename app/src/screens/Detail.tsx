@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { FadeLogo } from '../components/TitleSwap'
 import { FadeArt } from '../components/FadeArt'
 import { BIG_IMAGE } from '../lib/perf'
 import { reveal, scrollToTopOf, toTopEdge } from '../lib/scroll'
@@ -355,9 +356,12 @@ export function Detail({ ratingKey, server, token, focusEpisode, onClose, onPlay
             <div className={minimal ? 'fade-up mt-8 flex items-start gap-10 max-md:flex-col' : 'fade-up mt-[12vh] max-w-[46rem]'}>
               {minimal && <img src={imageUrl(server, posterPath(m), 640, 960)} alt={m.title} draggable={false} className="w-[min(300px,26vw)] shrink-0 rounded-2xl bg-surface object-cover shadow-[0_24px_60px_-20px_rgba(0,0,0,.9)] max-md:w-48" />}
               <div className={minimal ? 'min-w-0 max-w-[50rem] flex-1' : ''}>
-              {logoPath(m) && !minimal
-                ? <img src={imageUrl(server, logoPath(m), 800, 300)} alt={m.title} className="mb-5 max-h-40 max-w-[30rem] object-contain object-left" />
-                : <h1 className="mb-4 text-[clamp(2.6rem,5.2vw,5rem)] font-extrabold leading-[0.98] tracking-[-0.035em]">{m.title}</h1>}
+              {(() => {
+                const name = <h1 className="mb-4 text-[clamp(2.6rem,5.2vw,5rem)] font-extrabold leading-[0.98] tracking-[-0.035em]">{m.title}</h1>
+                return logoPath(m) && !minimal
+                  ? <FadeLogo key={logoPath(m)} src={imageUrl(server, logoPath(m), 800, 300)} alt={m.title} className="mb-5 h-40 w-[30rem] max-w-full object-contain object-left-bottom">{name}</FadeLogo>
+                  : name
+              })()}
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-md font-medium text-white/85">
                 {score ? <span className="flex items-center gap-1 font-bold"><span className="text-accent">★</span>{score.toFixed(1)}</span> : null}
                 {m.contentRating && <span className="rounded border border-white/40 px-1.5 py-px text-xs font-semibold">{m.contentRating}</span>}

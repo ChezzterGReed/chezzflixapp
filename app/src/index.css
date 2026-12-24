@@ -192,6 +192,8 @@ html[data-on-accent="light"] .bg-accent .text-black, html[data-on-accent="light"
 /* ---------- Minimal layout (TV) ---------- */
 @keyframes mfade { from { opacity: 0 } to { opacity: 1 } }
 .m-fade { animation: mfade .4s ease-out both; }
+.title-out { animation: title-out .3s ease-out both; }
+@keyframes title-out { to { opacity: 0 } }
 .m-hide-scroll { scrollbar-width: none; }
 .m-hide-scroll::-webkit-scrollbar { display: none; }
 

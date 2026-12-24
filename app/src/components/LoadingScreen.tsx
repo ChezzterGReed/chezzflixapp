@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSeason } from '../lib/settings'
 import { shuffled } from '../lib/session'
 import { useLastBrand } from '../lib/brand'
 import { SwapText } from './SwapText'
-import { PER_LANE, readPosters } from '../lib/loadPosters'
+import { readPosters, wallLanes } from '../lib/loadPosters'
 
 const MIN_SHOW_MS = 1200, FIRST_SHOW_MS = 3000   // (opening the app: long enough to see the posters)
 const PLAIN_MESSAGES = ['Connecting to your server…', 'Gathering your libraries…', 'Dimming the lights…', 'Cueing up something good…']
@@ -27,19 +27,19 @@ const SPOOKY_MESSAGES = [
 
 const HARVEST_MESSAGES = ['Basting the turkey…', 'Passing the potatoes…', 'Raking up the leaves…', 'Saving room for pie…', 'Counting our blessings…', 'Warming the stuffing…', 'Setting a place at the table…', 'Whisking the gravy…', 'Gathering the harvest…', 'Cooling the pies on the sill…', 'Finding the good tablecloth…', 'Waiting for the oven timer…']
 
-/** The posters, once every one of them is ready to draw (so they appear together). One that can't be had is left out; one that hangs isn't waited for past a few seconds. */
+/** The posters kept from last time. They come up together once all are ready to draw; if some are slow, the full wall comes up anyway and those fade in as they arrive. */
 function useWall() {
-  const [all] = useState(readPosters)   // (read while first drawing: starting up can clear the list)
   const [wall, setWall] = useState<string[]>([])
   useEffect(() => {
-    const good = new Set<string>()
-    if (!all.length) return
-    let over = false
-    const show = () => { if (!over) { over = true; setWall(all.filter((s) => good.has(s))) } }
-    const t = setTimeout(show, 6000)
-    void Promise.all(all.map((src) => { const i = new Image(); i.src = src; return i.decode().then(() => { good.add(src) }, () => {}) })).then(show)
-    return () => { over = true; clearTimeout(t) }
-  }, [all])
+    let live = true, t = 0
+    void readPosters().then((all) => {
+      if (!live || !all.length) return
+      const show = () => { if (live) setWall(all) }
+      t = window.setTimeout(show, 1200)
+      void Promise.all(all.map((src) => { const i = new Image(); i.src = src; return i.decode().catch(() => {}) })).then(show)
+    })
+    return () => { live = false; clearTimeout(t) }
+  }, [])
   return wall
 }
 
@@ -78,9 +78,8 @@ export function LoadingScreen({ visible }: { visible: boolean }) {
   const brand = useLastBrand()
   // Posters from last time, drifting slowly behind everything, so the wait has something to look at.
   const posters = useWall()
-  // Every poster is used once (each lane is then doubled so it can loop, but the second copy is well off screen while this is up). Few posters: fewer lanes.
-  const count = Math.min(3, Math.floor(posters.length / 10)), per = count ? Math.min(PER_LANE, Math.floor(posters.length / count)) : 0
-  const lanes = Array.from({ length: count }, (_, k) => { const r = posters.slice(k * per, (k + 1) * per); return [...r, ...r] })
+  // (Each lane is doubled so it can loop; the second copy is well off screen while this is up.)
+  const lanes = useMemo(() => wallLanes(posters).map((r) => [...r, ...r]), [posters])
 
   if (!mounted) return null
   return (
@@ -90,7 +89,7 @@ export function LoadingScreen({ visible }: { visible: boolean }) {
         <div aria-hidden className="fade-in absolute inset-0" style={{ animationDuration: '.9s' }}><div className="absolute -inset-[8%] flex -rotate-6 flex-col justify-center gap-[2.2vw] opacity-[0.2]">
           {lanes.map((lane, k) => (
             <div key={k} className="wall-row flex w-max gap-[2.2vw]" style={{ ['--dur' as string]: `${150 + k * 40}s`, animationDirection: k % 2 ? 'reverse' : 'normal' }}>
-              {lane.map((src, n) => <img key={n} src={src} alt="" draggable={false} className="aspect-[2/3] w-[12vw] min-w-[96px] shrink-0 rounded-xl object-cover" />)}
+              {lane.map((src, n) => <img key={n} src={src} alt="" draggable={false} onLoad={(e) => { e.currentTarget.style.opacity = '1' }} style={{ opacity: 0, transition: 'opacity .7s ease' }} className="aspect-[2/3] w-[12vw] min-w-[96px] shrink-0 rounded-xl object-cover" />)}
             </div>
           ))}
         </div></div>

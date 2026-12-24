@@ -3,7 +3,7 @@ import { setFocus, getCurrentFocusKey } from '@noriginmedia/norigin-spatial-navi
 import { Hero, HeroSkeleton } from '../components/Hero'
 import { MinimalHome } from './MinimalHome'
 import { mediaFits } from '../lib/ratings'
-import { forgetPosters, rememberPosters } from '../lib/loadPosters'
+import { rememberPosters, renewPosters } from '../lib/loadPosters'
 import { useMinimal } from '../lib/layout'
 import { Clock } from '../components/Clock'
 import type { HolidayAction } from '../components/HolidayCards'
@@ -32,7 +32,7 @@ interface Cached { rows: HomeRow[]; notices: HomeNotice[]; rowsAnime?: AnimeInfo
 const homeCache = new Map<string, Cached>()
 const FRESH_MS = 60 * 60_000   // Home rows read again after an hour away (Continue Watching is brought up to date on its own, every time)
 /** Forget what Home last showed (switching profile or signing out: the next Home is read fresh, never the previous person's). */
-export const clearHomeCache = () => { homeCache.clear(); forgetPosters(); try { localStorage.removeItem(SNAP_KEY) } catch { /* ignore */ } }
+export const clearHomeCache = () => { homeCache.clear(); renewPosters(); try { localStorage.removeItem(SNAP_KEY) } catch { /* ignore */ } }
 
 // The last fully loaded Home also survives closing the app: the next launch paints it at once (rows, banner) and brings it up to date behind it.
 const SNAP_KEY = 'chezzflix_home_snap'

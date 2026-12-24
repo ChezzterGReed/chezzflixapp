@@ -19,6 +19,10 @@ const request = <T,>(mode: IDBTransactionMode, f: (s: IDBObjectStore) => IDBRequ
 }))
 const write = (key: string, data: unknown) => { void request('readwrite', (s) => s.put({ at: Date.now(), data }, key)) }
 
+/** One thing kept on the device as it is (no expiry; gone when signing out). */
+export const saveKept = (key: string, data: unknown) => request('readwrite', (s) => s.put(data, key))
+export const readKept = <T,>(key: string) => request<T>('readonly', (s) => s.get(key))
+
 const used = new Set<string>()
 export async function remembered<T>(key: string, load: () => Promise<T>, onFresh?: (data: T) => void): Promise<T> {
   if (!used.has(key)) {

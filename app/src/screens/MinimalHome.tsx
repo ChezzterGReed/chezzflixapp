@@ -12,6 +12,7 @@ import { useSeason, useSettings } from '../lib/settings'
 import { SeasonIcon } from '../components/SeasonIcon'
 import { backdropPath, episodeLabel, formatRuntime, getSectionItems, imageUrl, logoPath, posterPath, progressOf, type PlexMedia, type PlexSection, type PlexServer } from '../lib/plex'
 import type { AnimeInfo, HomeRow, Tab } from '../lib/homeData'
+import { TitleSwap, warmImages } from '../components/TitleSwap'
 import { playLabel } from '../components/Hero'
 import { MorphLabel } from '../components/MorphLabel'
 import { useImgRetry } from '../lib/img'
@@ -298,6 +299,14 @@ export function MinimalHome({ server, sections, anime, tab, hero, rows, rotate, 
   // The picture crossfades, once the new one is ready.
   const stack = useArtStack(shown ? imageUrl(server, backdropPath(shown) ?? shown.thumb, BIG_IMAGE.w, BIG_IMAGE.h) : undefined)
 
+  // What is likely to be shown next is fetched ahead: the next recommended title, or the names either side of the cursor.
+  const logoOf = (x?: PlexMedia) => (x && x.type !== 'episode' && logoPath(x) ? imageUrl(server, logoPath(x), 800, 300) : undefined)
+  const nextHero = heroMode && hero!.length > 1 ? hero![(hi + 1) % hero!.length] : undefined
+  const near = heroMode
+    ? [nextHero && imageUrl(server, backdropPath(nextHero) ?? nextHero.thumb, BIG_IMAGE.w, BIG_IMAGE.h), logoOf(nextHero)]
+    : [logoOf(seenRow?.items[(at?.n ?? 0) + 1]), logoOf(seenRow?.items[(at?.n ?? 0) - 1])]
+  useEffect(() => whenCalm(() => warmImages(...near)), near) // eslint-disable-line react-hooks/exhaustive-deps
+
   // Land the cursor on something once there's something to land on (the banner's Play button when there is one, so it has been worked out first).
   const readyRows = !!rows, heroKnown = hero !== undefined
   useEffect(() => {
@@ -342,7 +351,6 @@ export function MinimalHome({ server, sections, anime, tab, hero, rows, rotate, 
   const m = shown
   const isEp = m?.type === 'episode'
   const title = m ? (isEp ? m.grandparentTitle ?? m.title : m.title) : ''
-  const logo = m && !isEp ? logoPath(m) : undefined
   const long = title.length > 28 ? 1 : 0
 
   return (
@@ -357,16 +365,16 @@ export function MinimalHome({ server, sections, anime, tab, hero, rows, rotate, 
         <div className="flex-1" />
         {m && (
           <div className="mb-7 max-w-[min(820px,62vw)] px-[var(--mg)]">
-           <div key={m.ratingKey} className="m-fade">
+           <TitleSwap id={m.ratingKey} logo={logoOf(m)} enter="m-fade">{(logo) => <>
             {heroMode && m.newSeason && <div className="mb-3 inline-flex rounded-full bg-accent px-3.5 py-1 text-sm font-extrabold uppercase tracking-[0.04em] text-white">New Season</div>}
             {heroMode && m.holidaySlide && <div className="mb-3 inline-flex rounded-full bg-accent px-3.5 py-1 text-sm font-extrabold uppercase tracking-[0.04em] text-white [text-shadow:0_1px_2px_rgba(0,0,0,.4)]">{m.holidaySlide.label}</div>}
             {logo
-              ? <img src={imageUrl(server, logo, 800, 300)} alt={title} className={`mb-4 object-contain drop-shadow-2xl ${heroMode && (m.newSeason || m.holidaySlide) ? 'max-h-32 max-w-[26rem] object-left' : 'h-32 w-[26rem] object-left-bottom'}`} />
+              ? <img src={logo} decoding="sync" alt={title} className={`mb-4 object-contain drop-shadow-2xl ${heroMode && (m.newSeason || m.holidaySlide) ? 'max-h-32 max-w-[26rem] object-left' : 'h-32 w-[26rem] object-left-bottom'}`} />
               : <h1 className={`mb-3 text-balance font-extrabold leading-[1.02] tracking-[-0.03em] drop-shadow-2xl ${long ? 'text-[clamp(2rem,3.6vw,3.4rem)]' : 'text-[clamp(2.4rem,4.6vw,4.4rem)]'}`}>{title}</h1>}
             {isEp && <div className="mb-1.5 text-lg font-semibold text-white/90">{m.title}</div>}
             <Meta m={m} />
             {settings.showInfo && <p className="clamp-2 mt-3 min-h-[3.25em] max-w-[36rem] text-base leading-relaxed text-white/75">{m.summary}</p>}
-           </div>
+           </>}</TitleSwap>
             {heroMode && (
               <div className="mt-6 flex items-center gap-3">
                 <Focusable focusKey="hero-play" onEnter={() => onPlay(m)} title="Play" onArrow={(d) => { if (d === 'up') return toTop(); if (d === 'down') return toRows(); if (d === 'left') return false }}>

@@ -1,4 +1,5 @@
 import { clearRemembered } from './lib/diskCache'
+import { forgetPosters } from './lib/loadPosters'
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { FocusContext, GetBoundingClientRectAdapter, doesFocusableExist, getCurrentFocusKey, init, setFocus, useFocusable } from '@noriginmedia/norigin-spatial-navigation'
 import {
@@ -537,7 +538,7 @@ function Session({ token, onToken, onSignOut }: { token: string; onToken: (t: st
     const t = sw ? sw.authToken : 'demo'
     if (sw && server) hint.current = { server, profiles, user: sw.title ? { title: sw.title, thumb: sw.thumb, uuid: sw.uuid } : undefined }
     // The new profile gets a completely fresh start: the loading screen, then its own Continue Watching, hero and recommendations. (connect() clears everything read for the last profile.)
-    demoPick.current = p; clearResume()
+    demoPick.current = p; clearResume(); forgetPosters()
     if (t !== token) onToken(t); else connect()
   }
 
@@ -561,7 +562,7 @@ function Session({ token, onToken, onSignOut }: { token: string; onToken: (t: st
 export default function App() {
   const [token, setToken] = useState(() => (DEMO ? 'demo' : localStorage.getItem('plex_token')))
   const onToken = useCallback((t: string) => { if (!DEMO) localStorage.setItem('plex_token', t); setToken(t) }, [])
-  const signOut = () => { localStorage.removeItem('plex_token'); store.removeItem(CHOSEN_KEY); invalidateCache(); clearHomeCache(); clearRecsCache(); clearRemembered(); clearBoot(); clearResume(); setToken(null) }
+  const signOut = () => { localStorage.removeItem('plex_token'); store.removeItem(CHOSEN_KEY); invalidateCache(); clearHomeCache(); clearRecsCache(); forgetPosters(); clearRemembered(); clearBoot(); clearResume(); setToken(null) }
   const booted = useBooted()
   // The loading screen never lasts past 15 seconds, however slow or stuck the server is: whatever is ready by then is shown.
   useEffect(() => { if (booted || !token) return; const t = setTimeout(() => setBooted(true), 15_000); return () => clearTimeout(t) }, [booted, token])
